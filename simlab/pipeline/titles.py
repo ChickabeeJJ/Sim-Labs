@@ -143,16 +143,28 @@ def _llm(template, facts, recent, model):
     body = json.dumps({"model": model, "temperature": 0.95, "max_tokens": 120,
                        "response_format": {"type": "json_object"},
                        "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": user}]}).encode()
-    req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=body, method="POST",
-                                 headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json",
-                                          "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=40) as r:
-            raw = r.read().decode()
-        try:
-            out = json.loads(raw)
-        except Exception:
-            raise ValueError(f"non-JSON response: {raw[:160]!r}")
+        out, err = None, None
+        for url, mdl in (("https://models.github.ai/inference/chat/completions", model),
+                         ("https://models.inference.ai.azure.com/chat/completions", model.split("/")[-1])):
+            payload = json.loads(body)
+            payload["model"] = mdl
+            req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
+                                         headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json",
+                                                  "Accept": "application/vnd.github+json",
+                                                  "X-GitHub-Api-Version": "2022-11-28"})
+            try:
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    raw = r.read().decode()
+                out = json.loads(raw)
+                if "choices" in out:
+                    break
+                err = f"unexpected: {raw[:160]!r}"
+            except Exception as e:
+                err = repr(e)[:200]
+                out = None
+        if not out or "choices" not in out:
+            raise ValueError(err)
         content = out["choices"][0]["message"]["content"] or ""
         m = re.search(r"\{.*\}", content, re.S)
         if not m:
