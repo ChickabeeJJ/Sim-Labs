@@ -1,0 +1,121 @@
+"""0% vs 100% soft: a gold/chrome/glass capsule drops onto a marble ring or a
+concrete block with a hole. Rigid stays stuck; softer ones squeeze through.
+Studio look: grey backdrop, concrete pedestal, marble, polished metal."""
+NAME = "squeeze"
+STAGE_FRAMES = 120
+
+BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#d6d4cf"]
+
+
+def sample_params(rng):
+    sets = [[0, 25, 50, 75, 100], [0, 50, 100], [0, 25, 50, 100], [10, 40, 70, 100]]
+    return {"levels": sets[int(rng.integers(len(sets)))], "bg": int(rng.integers(len(BGS))),
+            "obstacle": str(rng.choice(["ring", "hole", "ring"])),
+            "shape": str(rng.choice(["capsule", "capsule", "sphere"])),
+            "material": str(rng.choice(["gold", "chrome", "gold", "glass"])),
+            "ring_mat": str(rng.choice(["marble", "concrete", "chrome"])), "cam_x": float(rng.uniform(-.4, .4))}
+
+
+def plan(P):
+    return [{"frames": STAGE_FRAMES, "label": f"{lv}% Soft", "sub": "", "level": lv}
+            for lv in P["levels"]]
+
+
+def facts(P):
+    return {"levels": P["levels"], "obstacle": P["obstacle"], "shape": P["shape"], "material": P["material"]}
+
+
+def build(P, shot, quality):
+    import bpy
+    from simlab.three_d import bl
+
+    frames = shot["frames"]
+    lv = shot["level"] / 100.0
+    bl.reset(frames=frames, samples=14, quality=quality)
+    bl.studio(BGS[P["bg"]], light="soft", world_strength=0.5)
+    colliders = []
+    # concrete pedestal (with a hole for the 'hole' variant)
+    ped_top = 0.9
+    ped = bl.box("pedestal", (0.9, 0.9, ped_top), (0, 0, ped_top / 2), bevel=0.01)
+    bl.assign(ped, bl.textured("concrete", "concrete"))
+    hole_r = 0.15
+    if P["obstacle"] == "hole":
+        bpy.ops.mesh.primitive_cylinder_add(radius=hole_r, depth=1.0, location=(0, 0, ped_top), vertices=64)
+        cutter = bpy.context.active_object
+        mod = ped.modifiers.new("hole", "BOOLEAN")
+        mod.object = cutter
+        mod.operation = "DIFFERENCE"
+        bpy.context.view_layer.objects.active = ped
+        for m in list(ped.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.data.objects.remove(cutter)
+        drop_z = ped_top + 0.9
+    else:
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.09, location=(0, 0, ped_top + 0.55),
+                                         major_segments=72, minor_segments=24)
+        ring = bpy.context.active_object
+        bl.smooth(ring)
+        bl.assign(ring, bl.textured("ring", P["ring_mat"]))
+        colliders.append(ring)
+        drop_z = ped_top + 1.35
+    bl.smooth(ped)
+    colliders.append(ped)
+    floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
+    floor.hide_render = True
+    colliders.append(floor)
+
+    r = 0.2 if P["obstacle"] == "ring" else 0.19
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=40, ring_count=24, location=(0, 0, drop_z))
+    obj = bpy.context.active_object
+    if P["shape"] == "capsule":
+        # stretch the cylinder part only: move upper/lower hemispheres apart
+        import bmesh
+        me = obj.data
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        for v in bm.verts:
+            v.co.z += 0.16 if v.co.z > 0 else -0.16
+        bm.to_mesh(me)
+        bm.free()
+    bl.smooth(obj)
+    if P["material"] == "glass":
+        mat = bl.material("obj", "#ffffff", "glass")
+    else:
+        mat = bl.textured("obj", P["material"])
+    bl.assign(obj, mat)
+
+    if lv <= 0.001:
+        bl.rb_world(frames, substeps=20)
+        for c in colliders:
+            bl.rb_add(c, "PASSIVE", "MESH", friction=.5, margin=0.002)
+        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=2.0, friction=.4, bounce=.2, damping=(0.05, 0.3))
+        sound, deform, th = ("glass" if P["material"] == "glass" else "metal"), False, 1.2
+    else:
+        for c in colliders:
+            c.modifiers.new("col", "COLLISION")
+            c.collision.thickness_outer = 0.008
+            c.collision.cloth_friction = 2
+        k = 1.0 - lv
+        cl = obj.modifiers.new("cloth", "CLOTH")
+        s = cl.settings
+        s.quality = 12
+        s.mass = 0.6
+        s.air_damping = 0.5
+        s.tension_stiffness = 1 + 50 * k ** 2
+        s.compression_stiffness = 1 + 50 * k ** 2
+        s.shear_stiffness = 1 + 25 * k ** 2
+        s.bending_stiffness = 0.02 + 3 * k ** 2
+        s.tension_damping = 4 + 15 * k
+        s.use_pressure = True
+        s.uniform_pressure_force = 0.6 + 10 * k ** 1.5
+        cs = cl.collision_settings
+        cs.distance_min = 0.006
+        cs.use_self_collision = False
+        cl.point_cache.frame_start = 1
+        cl.point_cache.frame_end = frames
+        sub = obj.modifiers.new("smooth", "SUBSURF")
+        sub.levels = 1
+        sub.render_levels = 1
+        sound, deform, th = "squish", True, 0.9
+    bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)
+    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": []}

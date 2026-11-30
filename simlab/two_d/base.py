@@ -26,7 +26,7 @@ from simlab.two_d.canvas import Canvas
 
 TEMPLATES_2D = [
     "escape_rings", "multiply_race", "grow_ball", "ellipse_foci",
-    "chaos_balls", "pendulum_wave", "galton_board", "double_pendulum",
+    "chaos_balls", "pendulum_wave", "galton_board", "double_pendulum", "orbit_string", "paint_ball",
 ]
 
 

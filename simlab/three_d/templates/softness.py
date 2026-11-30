@@ -8,6 +8,8 @@ PALETTES = [
     {"bg": "#1c1d22", "obj": ["#ff5fa2", "#b388ff", "#5ad1ff", "#64ffda", "#ffd166"]},
     {"bg": "#f0ebe3", "obj": ["#ef476f", "#f78c6b", "#ffd166", "#06d6a0", "#118ab2"]},
     {"bg": "#e9e6f2", "obj": ["#9b5de5", "#f15bb5", "#fee440", "#00bbf9", "#00f5d4"]},
+    {"bg": "#b8b8bb", "obj": ["gold"], "luxe": True},
+    {"bg": "#c9c7c2", "obj": ["chrome"], "luxe": True},
 ]
 
 
@@ -38,7 +40,8 @@ def build(P, shot, quality):
     bl.reset(frames=frames, samples=48, quality=quality)
     dark = pal["bg"] < "#5"
     bl.studio(pal["bg"], light="dramatic" if dark else "soft")
-    obst_mat = bl.material("obst", "#f4f4f6" if not dark else "#3a3b44", "plastic", rough=.35)
+    luxe = pal.get("luxe", False)
+    obst_mat = bl.textured("obst", "concrete") if luxe else bl.material("obst", "#f4f4f6" if not dark else "#3a3b44", "plastic", rough=.35)
     colliders = []
     if P["obstacle"] == "spikes":
         for i, x in enumerate([-0.42, -0.14, 0.14, 0.42]):
@@ -76,7 +79,7 @@ def build(P, shot, quality):
     obj.rotation_euler = (0.12, 0.18, 0.1)
     bl.smooth(obj)
     color = pal["obj"][shot["i"] % len(pal["obj"])]
-    bl.assign(obj, bl.material("soft", color, P["material"]))
+    bl.assign(obj, bl.textured("soft", color) if luxe else bl.material("soft", color, P["material"]))
 
     if lv <= 0.001:
         bl.rb_world(frames, substeps=20)

@@ -145,6 +145,45 @@ def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color
     return m
 
 
+def textured(name, kind, color=None, scale=6.0):
+    """Studio 'luxe' materials: concrete, marble, gold, chrome, brushed (procedural, no image files)."""
+    if kind == "gold":
+        return material(name, color or "#e8b04a", "metal", rough=0.16)
+    if kind == "chrome":
+        return material(name, color or "#e9ecf0", "metal", rough=0.05)
+    if kind == "brushed":
+        return material(name, color or "#c9ccd2", "metal", rough=0.3)
+    m = material(name, color or ("#a9a8a4" if kind == "concrete" else "#ecebe7"), "stone",
+                 rough=0.8 if kind == "concrete" else 0.25)
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    if kind == "concrete":
+        tex = nt.nodes.new("ShaderNodeTexNoise")
+        tex.inputs["Scale"].default_value = scale * 4
+        tex.inputs["Detail"].default_value = 12
+        ramp.color_ramp.elements[0].color = hex_rgba(color or "#8f8e8a")
+        ramp.color_ramp.elements[1].color = hex_rgba("#bdbcb7")
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.25
+        nt.links.new(tex.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    else:  # marble veins
+        tex = nt.nodes.new("ShaderNodeTexWave")
+        tex.inputs["Scale"].default_value = scale * 0.6
+        tex.inputs["Distortion"].default_value = 14
+        tex.inputs["Detail"].default_value = 6
+        ramp.color_ramp.elements[0].position = 0.0
+        ramp.color_ramp.elements[0].color = hex_rgba("#6f6e6c")
+        ramp.color_ramp.elements[1].position = 0.18
+        ramp.color_ramp.elements[1].color = hex_rgba(color or "#f2f1ed")
+    nt.links.new(tc.outputs["Object"], tex.inputs["Vector"])
+    nt.links.new(tex.outputs[0] if kind == "marble" else tex.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
 def gradient_curve_material(name, colors, kind="glossy"):
     """Colour ramp along a curve/tube (uses the curve's 'spline parameter' via UV)."""
     m = material(name, colors[0], kind)

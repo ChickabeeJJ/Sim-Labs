@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 from simlab.common import audio, video
 
 FONT = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Inter-Bold.otf"
-TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res"]
+TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press"]
 FPS = 30
 
 
@@ -38,8 +38,10 @@ def jobs(name, P, chunk=45):
 
 def _bg_is_dark(P, name):
     mod = load(name)
-    pal = getattr(mod, "PALETTES", [{"bg": "#202020"}])[P.get("palette", 0)]
-    h = pal["bg"].lstrip("#")
+    if hasattr(mod, "BGS"):
+        h = mod.BGS[P.get("bg", 0)].lstrip("#")
+    else:
+        h = getattr(mod, "PALETTES", [{"bg": "#202020"}])[P.get("palette", 0)]["bg"].lstrip("#")
     lum = sum(int(h[i: i + 2], 16) * w for i, w in zip((0, 2, 4), (0.2126, 0.7152, 0.0722))) / 255
     return lum < 0.5
 

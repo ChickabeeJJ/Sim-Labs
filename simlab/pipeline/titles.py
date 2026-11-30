@@ -18,6 +18,7 @@ TAGS = {
     "cuts": ["#blender", "#3d", "#rigidbody"], "softness": ["#blender", "#3d", "#softbody"],
     "dragon": ["#fractal", "#math", "#blender"], "domino": ["#domino", "#blender", "#3d"],
     "marbles": ["#marbles", "#blender", "#3d"], "cloth_res": ["#clothsim", "#blender", "#3d"],
+    "squeeze": ["#softbody", "#blender", "#3d"], "press": ["#hydraulicpress", "#softbody", "#blender"],
 }
 
 
@@ -96,6 +97,16 @@ def offline(template, f, rng):
         v = f["vertices"]
         T += [f"{_n(v[0])} vs {_n(v[-1])} vertices", "Low poly vs high poly cloth", f"Cloth with {_n(v[0])} to {_n(v[-1])} vertices",
               "Why cloth needs more vertices"]
+    elif template == "squeeze":
+        where = "the ring" if f.get("obstacle") == "ring" else "the hole"
+        T += ["0% vs 100% soft", f"Can a {f.get('material', 'gold')} capsule squeeze through {where}?",
+              f"How soft does it need to be to fit through {where}?", "Rigid vs soft: will it fit?",
+              f"{f['levels'][0]}% vs {f['levels'][-1]}% softness"]
+    elif template == "press":
+        T += ["Hydraulic press vs 0% to 100% softness", "What the press does at every softness",
+              "0% vs 100% soft under a hydraulic press", "Soft body vs hydraulic press"]
+    elif template in ("orbit_string", "paint_ball"):
+        T += ["Hypnotic patterns from simple rules"]
     if not T:
         T = ["Satisfying physics simulation"]
     return rng.choice(T)
@@ -108,7 +119,7 @@ def _caption(template, title, rng):
         "3d": ["Real rigid-body physics, rendered in Blender.", "Sound on for the impacts.", "Which one is the most satisfying?",
                "Simulated and rendered frame by frame.", "Comment what we should cut next."],
     }
-    k = "3d" if template in ("cuts", "softness", "dragon", "domino", "marbles", "cloth_res") else "2d"
+    k = "3d" if template in ("cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press") else "2d"
     return f"{title}. {rng.choice(lines[k])}"
 
 

@@ -16,7 +16,7 @@ def sample_params(rng):
     sets = [[1, 3, 6, 9], [1, 4, 8, 12], [1, 2, 5, 10], [1, 3, 7, 11]]
     return {"cuts": [int(x) for x in sets[int(rng.integers(len(sets)))]],
             "palette": int(rng.integers(len(PALETTES))),
-            "material": str(rng.choice(["plastic", "glossy", "metal", "ceramic", "rubber"])),
+            "material": str(rng.choice(["plastic", "glossy", "metal", "ceramic", "rubber", "marble", "concrete", "gold"])),
             "pedestal_r": float(rng.uniform(.22, .32)), "drop": float(rng.uniform(.15, .35)),
             "color_mode": str(rng.choice(["gradient", "gradient", "checker", "random"])),
             "cam_side": float(rng.uniform(-1.2, 1.2))}
@@ -31,7 +31,8 @@ def plan(P):
     return shots
 
 
-SOUND = {"plastic": "wood", "glossy": "wood", "metal": "metal", "ceramic": "glass", "rubber": "thud"}
+SOUND = {"plastic": "wood", "glossy": "wood", "metal": "metal", "ceramic": "glass", "rubber": "thud",
+         "marble": "crack", "concrete": "crack", "gold": "metal"}
 
 
 def facts(P):
@@ -65,7 +66,10 @@ def build(P, shot, quality):
     L = 1.0
     gap = 0.004 if n < 8 else 0.003
     s = L / n - gap
-    mat = bl.material("pieces", "#ffffff", P["material"], use_object_color=True)
+    if P["material"] in ("marble", "concrete", "gold"):
+        mat = bl.textured("pieces", P["material"])
+    else:
+        mat = bl.material("pieces", "#ffffff", P["material"], use_object_color=True)
     proto = bl.box("piece", (s, s, s), (0, 0, -10), bevel=min(0.012, s * 0.08))
     bl.assign(proto, mat)
     mass = max(0.05, 600 * s ** 3)
