@@ -101,7 +101,10 @@ def cmd_next(a):
             print("no open slot in the lookahead window")
             return
         template = None
-    seed = (_h(slot.isoformat() + kind) + (a.seed_offset or 0)) % (2 ** 31)
+    # the run hour is part of the seed: if a render fails, the next hourly run
+    # retries the same slot with a different template/variation
+    run_hour = dt.datetime.utcnow().strftime("%Y%m%d%H")
+    seed = (_h(slot.isoformat() + kind + run_hour) + (a.seed_offset or 0)) % (2 ** 31)
     template = template or choose_template(kind, seed)
     if kind == "2d":
         from simlab.two_d import base

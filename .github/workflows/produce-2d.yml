@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PYTHONPATH: ${{ github.workspace }}
     steps:

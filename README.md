@@ -30,5 +30,5 @@ TikTok caps API posting at about 15 a day; YouTube gets all 24.
 Push a branch `samples-request` with a `samples.json` list; results appear on
 branch `samples-out`.
 
-Secret: the Zernio API key must be an Actions secret (`ZERNIO_API_KEY`
+Secret: the Zernio API key is the Actions secret `ZERNIO_API` (`ZERNIO_API_KEY`
 preferred; `ZERNIO_KEY`, `ZERNIO`, `ZERNIO_SECRET`, `API_KEY` also work).
