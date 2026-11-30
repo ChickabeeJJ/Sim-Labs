@@ -330,7 +330,8 @@ def link_copy(src, name, loc, rot=(0, 0, 0), share_data=True):
     o.location = loc
     o.rotation_euler = rot
     for c in src.users_collection:
-        c.objects.link(o)
+        if o.name not in c.objects:  # copying a rigid body auto-links it to RigidBodyWorld
+            c.objects.link(o)
     return o
 
 
