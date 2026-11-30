@@ -14,7 +14,7 @@ G = 9.81
 
 
 def sample_params(rng):
-    return {"n": int(rng.choice([200, 400, 700])), "eps": float(10 ** rng.uniform(-7, -4)),
+    return {"n": int(rng.choice([100, 200, 300])), "eps": float(10 ** rng.uniform(-10, -8)),
             "th1": float(rng.uniform(2.2, 3.0)), "th2": float(rng.uniform(2.0, 3.1)),
             "hue0": float(rng.random()), "trail": bool(rng.random() < .7),
             "scale": str(rng.choice(["minor_pent", "pentatonic", "lydian"])), "root": float(rng.choice([110.0, 130.8, 146.8])),
@@ -86,10 +86,10 @@ class Sim:
         n = len(t1)
         ax = np.concatenate([(PX + (x1 - PX) * f).ravel(), (x1 + (x2 - x1) * f).ravel()])
         ay = np.concatenate([(PY + (y1 - PY) * f).ravel(), (y1 + (y2 - y1) * f).ravel()])
-        cols = np.tile(self.col, (80, 1)) * (2.2 / max(1, n ** 0.6))
+        cols = np.tile(self.col, (80, 1)) * (4.0 / max(1, n ** 0.5))
         c.splat(ax, ay, cols)
         for i in range(0, n, max(1, n // 250)):
-            c.circle(x2[i], y2[i], 6, self.col[i])
+            c.circle(x2[i], y2[i], 7, self.col[i], glow=.15 if n <= 100 else 0)
         c.circle(PX, PY, 7, (1, 1, 1))
         eps = self.P["eps"]
         e = int(math.floor(math.log10(eps)))

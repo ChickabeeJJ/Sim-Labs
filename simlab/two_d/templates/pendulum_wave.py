@@ -15,7 +15,7 @@ G = 9.81
 def sample_params(rng):
     return {"n": int(rng.choice([12, 15, 18, 21, 24])), "cycle": float(rng.choice([36, 40, 45])),
             "k0": int(rng.integers(30, 52)), "amp": float(rng.uniform(.3, .45)), "hue0": float(rng.random()),
-            "layout": str(rng.choice(["side", "hanging"])), "timbre": str(rng.choice(["bell", "mallet", "glass"])),
+            "layout": "hanging", "timbre": str(rng.choice(["bell", "mallet", "glass"])),
             "scale": str(rng.choice(["pentatonic", "major", "lydian"])), "root": float(rng.choice([196.0, 220.0, 261.6])),
             "bg": str(rng.choice(["#07080c", "#0b0b10", "#050a18"]))}
 

@@ -129,8 +129,16 @@ def _llm(template, facts, recent, model):
                                           "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=40) as r:
-            out = json.loads(r.read().decode())
-        js = json.loads(out["choices"][0]["message"]["content"])
+            raw = r.read().decode()
+        try:
+            out = json.loads(raw)
+        except Exception:
+            raise ValueError(f"non-JSON response: {raw[:160]!r}")
+        content = out["choices"][0]["message"]["content"] or ""
+        m = re.search(r"\{.*\}", content, re.S)
+        if not m:
+            raise ValueError(f"no JSON in reply: {content[:120]!r}")
+        js = json.loads(m.group(0))
         t = re.sub(r"\s+", " ", str(js.get("title", ""))).strip().strip('"')
         c = re.sub(r"\s+", " ", str(js.get("caption", ""))).strip()
         if 8 <= len(t) <= 90 and "#" not in t and t.lower() not in {x.lower() for x in recent}:

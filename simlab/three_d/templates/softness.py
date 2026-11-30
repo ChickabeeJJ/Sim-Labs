@@ -73,7 +73,7 @@ def build(P, shot, quality):
         b.factor = 0.25
         bpy.ops.object.modifier_apply(modifier="cast")
     obj = bpy.context.active_object
-    obj.rotation_euler = (0.25, 0.35, 0.1)
+    obj.rotation_euler = (0.12, 0.18, 0.1)
     bl.smooth(obj)
     color = pal["obj"][shot["i"] % len(pal["obj"])]
     bl.assign(obj, bl.material("soft", color, P["material"]))
@@ -82,7 +82,7 @@ def build(P, shot, quality):
         bl.rb_world(frames, substeps=20)
         for cobj in colliders:
             bl.rb_add(cobj, "PASSIVE", "MESH", friction=.6)
-        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=1.0, friction=.5, bounce=.35)
+        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=1.0, friction=.9, bounce=.25, damping=(0.1, 0.4))
         sound, deform, th = "thud", False, 1.5
     else:
         for cobj in colliders:
@@ -95,15 +95,15 @@ def build(P, shot, quality):
         s.quality = 10
         s.mass = 0.4
         s.air_damping = 1.0
-        s.tension_stiffness = 2 + 70 * k * k
-        s.compression_stiffness = 2 + 70 * k * k
-        s.shear_stiffness = 2 + 40 * k * k
-        s.bending_stiffness = 0.05 + 6 * k * k
+        s.tension_stiffness = 0.6 + 40 * k ** 3
+        s.compression_stiffness = 0.6 + 40 * k ** 3
+        s.shear_stiffness = 0.5 + 20 * k ** 3
+        s.bending_stiffness = 0.01 + 4 * k ** 3
         s.tension_damping = 5 + 20 * k
         s.compression_damping = 5 + 20 * k
         s.bending_damping = 0.5
         s.use_pressure = True
-        s.uniform_pressure_force = 2.5 + 14 * k
+        s.uniform_pressure_force = 0.4 + 9 * k ** 2
         s.pressure_factor = 1.0
         cs = cl.collision_settings
         cs.distance_min = 0.006

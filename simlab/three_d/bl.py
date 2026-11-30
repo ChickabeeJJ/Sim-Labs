@@ -15,23 +15,42 @@ FPS = 30
 
 # ------------------------------------------------------------------ scene
 def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
+    # CPU-only CI runners: render at 720x1280 with few samples + OIDN (albedo/normal
+    # guided) and upscale in the assembler. ~5-8 s/frame on 4 vCPU.
+    samples = min(samples, 14)
+    motion_blur = False
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = samples if quality == "final" else 8
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.adaptive_threshold = 0.03
+    sc.cycles.adaptive_threshold = 0.06
+    sc.cycles.adaptive_min_samples = 4
     sc.cycles.use_denoising = True
     try:
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception:
         pass
-    sc.cycles.max_bounces = 6
-    sc.cycles.diffuse_bounces = 3
-    sc.cycles.glossy_bounces = 3
-    sc.cycles.transmission_bounces = 8
-    sc.cycles.transparent_max_bounces = 8
+    sc.cycles.max_bounces = 5
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 2
+    sc.cycles.transmission_bounces = 5
+    sc.cycles.transparent_max_bounces = 4
+    sc.cycles.volume_bounces = 0
+    try:
+        sc.cycles.use_fast_gi = True
+        sc.cycles.fast_gi_method = "REPLACE"
+        sc.cycles.ao_bounces_render = 1
+        sc.world.light_settings.distance = 2.0 if sc.world else None
+    except Exception:
+        pass
+    try:
+        sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+        sc.cycles.denoising_prefilter = "ACCURATE"
+        sc.cycles.denoising_quality = "HIGH"
+    except Exception:
+        pass
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
     sc.cycles.blur_glossy = 1.0
@@ -39,7 +58,7 @@ def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
         sc.cycles.use_light_tree = True
     except Exception:
         pass
-    sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
+    sc.render.resolution_x, sc.render.resolution_y = 720, 1280
     sc.render.resolution_percentage = 100 if quality == "final" else 50
     sc.render.fps = fps
     sc.frame_start, sc.frame_end = 1, frames
@@ -108,14 +127,12 @@ def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color
     _inp(bsdf, "Roughness", rough if rough is not None else presets["rough"])
     _inp(bsdf, "Metallic", presets["metal"])
     if presets["coat"]:
-        _inp(bsdf, ["Coat Weight", "Clearcoat"], presets["coat"])
-        _inp(bsdf, ["Coat Roughness", "Clearcoat Roughness"], 0.05)
+        _inp(bsdf, "Roughness", min(presets["rough"], 0.14) if rough is None else rough)
+        _inp(bsdf, ["Specular IOR Level", "Specular"], 0.6)
     if kind == "jelly":
-        _inp(bsdf, ["Subsurface Weight", "Subsurface"], 1.0)
-        _inp(bsdf, ["Subsurface Radius"], (0.6, 0.5, 0.4))
-        _inp(bsdf, ["Subsurface Scale"], 0.08)
-        _inp(bsdf, ["Transmission Weight", "Transmission"], 0.25)
-        _inp(bsdf, "IOR", 1.35)
+        # cheap jelly: glossy with soft sheen (subsurface random-walk is too slow on CPU)
+        _inp(bsdf, ["Sheen Weight", "Sheen"], 0.4)
+        _inp(bsdf, ["Specular IOR Level", "Specular"], 0.7)
     if kind == "glass":
         _inp(bsdf, ["Transmission Weight", "Transmission"], 1.0)
         _inp(bsdf, "IOR", 1.45)
@@ -189,6 +206,10 @@ def studio(bg="#d8d9de", floor_rough=0.6, light="soft", world_strength=0.35, siz
     bgn = world.node_tree.nodes.get("Background")
     bgn.inputs[0].default_value = hex_rgba(bg)
     bgn.inputs[1].default_value = world_strength
+    try:
+        world.light_settings.distance = 3.0
+    except Exception:
+        pass
 
     def area(name, loc, power, size_, color=(1, 1, 1)):
         d = bpy.data.lights.new(name, "AREA")
@@ -317,7 +338,9 @@ def rb_add(obj, kind="ACTIVE", shape="BOX", mass=1.0, friction=0.5, bounce=0.1, 
 def rb_clone(src, name, loc, rot=(0, 0, 0)):
     """Fast duplicate of a rigid body object (no operator per object)."""
     o = link_copy(src, name, loc, rot)
-    bpy.context.scene.rigidbody_world.collection.objects.link(o)
+    rbc = bpy.context.scene.rigidbody_world.collection
+    if o.name not in rbc.objects:
+        rbc.objects.link(o)
     return o
 
 

@@ -132,7 +132,7 @@ def build(P, shot, quality):
         w = (pts - ctr) * seg
         c, s = math.cos(spin), math.sin(spin)
         xy = np.stack([c * w[:, 0] - s * w[:, 1], s * w[:, 0] + c * w[:, 1]], 1)
-        r = seg * P["thickness"] * 0.5 * max(1.0, (ext / 16) ** 0.6)
+        r = seg * P["thickness"] * 0.5 * max(1.0, (ext / 24) ** 0.45)
         co = np.zeros((n, 3))
         co[:, :2] = xy
         co[:, 2] = r
@@ -147,8 +147,11 @@ def build(P, shot, quality):
         me.update()
         radius_node.default_value = r
         # camera: fit the current extent (smoothly) at a fixed tilt
-        size = ext * seg * 1.25 + 0.6
-        dist = size / (2 * math.tan(math.radians(39.6) / 2)) * 0.62
+        wx = np.ptp(xy[:, 0]) + 4 * r
+        hy = (np.ptp(xy[:, 1]) + 4 * r) * math.sin(tilt)
+        hfov = 2 * math.atan(18 * 9 / 16 / 50)
+        vfov = 2 * math.atan(18 / 50)
+        dist = max(wx / 2 / math.tan(hfov / 2), hy / 2 / math.tan(vfov / 2), 0.8) * 1.18
         target = Vector((0, 0, 0))
         cam.location = Vector((0, -dist * math.cos(tilt), dist * math.sin(tilt)))
         bl.look_at(cam, target)

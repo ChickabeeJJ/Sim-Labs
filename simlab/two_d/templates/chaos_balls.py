@@ -12,7 +12,7 @@ CX, CY = 540, 1000
 
 
 def sample_params(rng):
-    return {"n": int(rng.choice([100, 250, 500, 1000])), "eps": float(10 ** rng.uniform(-5, -3.3)),
+    return {"n": int(rng.choice([100, 200, 300, 500])), "eps": float(10 ** rng.uniform(-5, -3.3)),
             "shape": str(rng.choice(["circle", "circle", "peg", "stadium"])), "gravity": float(rng.uniform(1300, 1800)),
             "ball_r": float(rng.uniform(9, 14)), "hue0": float(rng.random()), "trail": bool(rng.random() < .5),
             "scale": str(rng.choice(["pentatonic", "lydian", "major", "minor_pent"])), "root": float(rng.choice([196.0, 220.0, 261.6])),

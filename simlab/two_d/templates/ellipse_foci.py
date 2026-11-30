@@ -18,7 +18,7 @@ def sample_params(rng):
             "ax": float(rng.uniform(400, 470)), "ay": float(rng.uniform(560, 720)),
             "n": int(rng.choice([2000, 3000, 4000])), "speed": float(rng.uniform(380, 520)),
             "hue0": float(rng.random()), "hue_span": float(rng.choice([1.0, 1.0, .5])),
-            "trail_keep": float(rng.uniform(.86, .93)), "pulses": int(rng.choice([1, 1, 2, 3])),
+            "trail_keep": float(rng.uniform(.86, .93)), "pulses": int(rng.choice([3, 4, 5])),
             "scale": str(rng.choice(["lydian", "pentatonic", "major"])), "root": float(rng.choice([130.8, 146.8, 174.6])),
             "bg": str(rng.choice(["#05060a", "#07080c", "#050a18"]))}
 
@@ -41,7 +41,9 @@ class Sim:
         self.v = np.zeros((0, 2))
         self.col = np.zeros((0, 3), np.float32)
         self.events = []
-        self.emit_times = [0.6 + k * 2 * self.ay / P["speed"] * 0.5 for k in range(P["pulses"])]
+        gap = (self.max_seconds - 6) / P["pulses"]
+        self.emit_times = [0.6 + k * gap for k in range(P["pulses"])]
+        self.life = np.zeros(0)
         self.emitted = 0
         self.conv = []
         self.bed = {"root": P["root"], "scale": P["scale"], "level": .07}
@@ -56,20 +58,22 @@ class Sim:
         hues = P["hue0"] + hue_shift + P["hue_span"] * a / (2 * np.pi)
         cols = np.array([hsv(h, .78, 1) for h in hues], np.float32)
         self.col = np.vstack([self.col, cols])
+        self.life = np.concatenate([self.life, np.zeros(n)])
         self.events.append({"t": self.t, "kind": "whoosh", "intensity": .5})
         self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": .8,
                             "pitch": scale_freq(7 + self.emitted * 2, P["root"], P["scale"])})
         if P["mode"] in ("focus", "both"):
             # analytic convergence times at the opposite focus, then back
             T = 2 * self.ay / P["speed"]
-            self.conv += [self.t + T * k for k in range(1, 12)]
+            life = (self.max_seconds - 6) / P["pulses"] * 1.6
+            self.conv += [self.t + T * k for k in range(1, int(life / T) + 1)]
 
     def step(self, dt):
         P = self.P
         while self.emitted < len(self.emit_times) and self.t >= self.emit_times[self.emitted]:
             m = P["mode"]
             if m == "focus":
-                self.emit(self.f1)
+                self.emit(self.f1 if self.emitted % 2 == 0 else self.f2, 0.17 * self.emitted)
             elif m == "both":
                 self.emit(self.f1)
                 self.emit(self.f2, .5)
@@ -82,6 +86,12 @@ class Sim:
             self.events.append({"t": tc, "kind": "note", "timbre": "bell", "intensity": 1,
                                 "pitch": scale_freq(12 + int(tc) % 3, P["root"], P["scale"])})
             self.events.append({"t": tc, "kind": "glass", "intensity": .6, "pitch": scale_freq(19, P["root"], P["scale"])})
+        if not len(self.p):
+            return
+        # each pulse lives ~1.6 pulse-gaps then fades out, so new pulses read clearly
+        self.life += dt
+        keep = self.life < (self.max_seconds - 6) / P["pulses"] * 1.6
+        self.p, self.v, self.col, self.life = self.p[keep], self.v[keep], self.col[keep], self.life[keep]
         if not len(self.p):
             return
         # exact reflection inside x^2/ax^2 + y^2/ay^2 = 1
@@ -124,8 +134,9 @@ class Sim:
             c.circle(CX + f[0], CY + f[1], 6, (1, 1, 1), alpha=.8)
         if len(self.p):
             x, y = self.p[:, 0] + CX, self.p[:, 1] + CY
-            c.splat(x, y, self.col * .55, target="trail")
-            c.splat(x, y, self.col, glow=.08)
+            fade = np.clip(((self.max_seconds - 6) / self.P["pulses"] * 1.6 - self.life) / 1.5, 0, 1)[:, None]
+            c.splat(x, y, self.col * .55 * fade, target="trail")
+            c.splat(x, y, self.col * fade, glow=.08)
         hud.title(c, {"focus": "Every particle meets at the same point",
                       "both": "Two foci, one ellipse",
                       "center": "Light from the centre of an ellipse",
