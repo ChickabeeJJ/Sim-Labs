@@ -15,7 +15,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    return {"iters": int(rng.choice([11, 12, 13])), "angle": float(rng.choice([90, 90, 90, 90, 60, 120])),
+    return {"iters": int(rng.choice([11, 12, 13])), "angle": 90.0,
             "palette": int(rng.integers(len(PALETTES))), "material": str(rng.choice(["glossy", "metal", "ceramic"])),
             "thickness": float(rng.uniform(0.28, 0.4)), "tilt": float(rng.uniform(50, 68)),
             "spin": float(rng.uniform(-25, 25))}
@@ -132,7 +132,7 @@ def build(P, shot, quality):
         w = (pts - ctr) * seg
         c, s = math.cos(spin), math.sin(spin)
         xy = np.stack([c * w[:, 0] - s * w[:, 1], s * w[:, 0] + c * w[:, 1]], 1)
-        r = seg * P["thickness"] * 0.5 * max(1.0, (ext / 24) ** 0.45)
+        r = seg * P["thickness"] * 0.5 * max(1.0, (ext / 20) ** 0.72)
         co = np.zeros((n, 3))
         co[:, :2] = xy
         co[:, 2] = r

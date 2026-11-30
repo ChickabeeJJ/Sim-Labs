@@ -14,7 +14,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    return {"arms": int(rng.choice([3, 4, 5, 6])), "per_arm": int(rng.integers(66, 84)),
+    return {"arms": int(rng.choice([2, 3, 3, 4])), "per_arm": int(rng.integers(115, 135)),
             "palette": int(rng.integers(len(PALETTES))), "material": str(rng.choice(["glossy", "plastic", "ceramic"])),
             "twist": float(rng.uniform(0.55, 0.9)), "seconds": 16.0}
 

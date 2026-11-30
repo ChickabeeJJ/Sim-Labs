@@ -51,7 +51,7 @@ def build(P, shot, quality):
         bpy.data.objects.remove(cutter)
         drop_z = ped_top + 0.9
     else:
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.3, minor_radius=0.09, location=(0, 0, ped_top + 0.55),
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.1, location=(0, 0, ped_top + 0.55),
                                          major_segments=72, minor_segments=24)
         ring = bpy.context.active_object
         bl.smooth(ring)
@@ -64,7 +64,7 @@ def build(P, shot, quality):
     floor.hide_render = True
     colliders.append(floor)
 
-    r = 0.2 if P["obstacle"] == "ring" else 0.19
+    r = 0.23 if P["obstacle"] == "ring" else 0.21
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=40, ring_count=24, location=(0, 0, drop_z))
     obj = bpy.context.active_object
     if P["shape"] == "capsule":
@@ -99,15 +99,15 @@ def build(P, shot, quality):
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
         s.quality = 12
-        s.mass = 0.6
+        s.mass = 0.03
         s.air_damping = 0.5
-        s.tension_stiffness = 1 + 50 * k ** 2
-        s.compression_stiffness = 1 + 50 * k ** 2
-        s.shear_stiffness = 1 + 25 * k ** 2
-        s.bending_stiffness = 0.02 + 3 * k ** 2
+        s.tension_stiffness = 3 + 60 * k ** 2
+        s.compression_stiffness = 3 + 60 * k ** 2
+        s.shear_stiffness = 2 + 30 * k ** 2
+        s.bending_stiffness = 0.1 + 4 * k ** 2
         s.tension_damping = 4 + 15 * k
         s.use_pressure = True
-        s.uniform_pressure_force = 0.6 + 10 * k ** 1.5
+        s.uniform_pressure_force = 1.5 + 8 * k
         cs = cl.collision_settings
         cs.distance_min = 0.006
         cs.use_self_collision = False

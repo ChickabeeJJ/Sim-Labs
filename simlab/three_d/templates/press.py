@@ -86,18 +86,18 @@ def build(P, shot, quality):
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
         s.quality = 12
-        s.mass = 0.5
+        s.mass = 0.03
         s.tension_stiffness = 2 + 60 * k ** 2
         s.compression_stiffness = 2 + 60 * k ** 2
         s.shear_stiffness = 1 + 30 * k ** 2
         s.bending_stiffness = 0.05 + 5 * k ** 2
         s.use_pressure = True
-        s.uniform_pressure_force = 1.0 + 12 * k
+        s.uniform_pressure_force = 2.0 + 8 * k
         cl.collision_settings.distance_min = 0.006
         cl.point_cache.frame_start = 1
         cl.point_cache.frame_end = frames
         sub = obj.modifiers.new("smooth", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
         sound, deform = "squish", True
-    bl.camera((0.25, -4.0, 1.6), (0, 0, 1.15), lens=45)
+    bl.camera((0.25, -4.6, 1.3), (0, 0, 1.2), lens=45)
     ev = [{"t": 28 / 30, "kind": "whoosh", "intensity": .4}, {"t": 70 / 30, "kind": "thud", "intensity": .8}]
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": 0.9, "events": ev}

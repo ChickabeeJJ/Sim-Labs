@@ -96,7 +96,7 @@ def build(P, shot, quality):
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
         s.quality = 10
-        s.mass = 0.4
+        s.mass = 0.05
         s.air_damping = 1.0
         s.tension_stiffness = 0.6 + 40 * k ** 3
         s.compression_stiffness = 0.6 + 40 * k ** 3

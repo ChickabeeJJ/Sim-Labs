@@ -45,7 +45,12 @@ def build(P, shot, quality):
     floor.hide_render = True
     bl.rb_add(floor, "PASSIVE", "BOX", friction=.6)
 
-    glass = bl.material("jar", "#ffffff", "glass")
+    glass = bl.material("jar", "#f4f8ff", "glossy", rough=0.03)
+    bl._inp(glass.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.16)
+    try:
+        glass.blend_method = "BLEND"
+    except Exception:
+        pass
     if P["jar"] == "cylinder":
         bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=0.8, location=(0, 0, 0.4), vertices=96)
         jar = bpy.context.active_object
@@ -78,11 +83,8 @@ def build(P, shot, quality):
     bl.rb_add(jar, "PASSIVE", "MESH", friction=.4, margin=0.002)
 
     # marble size so the biggest stage fills the jar about half way
-    r = 0.11 if n <= 1 else max(0.026, min(0.07, 0.36 * (1.0 / n) ** (1 / 3) * 1.6))
-    if n >= 1000:
-        r = 0.032
-    if n >= 1500:
-        r = 0.028
+    # size so each stage fills about 40% of the jar
+    r = min(0.16, max(0.022, (0.13 / n / 4.19) ** (1 / 3)))
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=24, ring_count=12, location=(0, 0, -5))
     proto = bpy.context.active_object
     bl.smooth(proto)
