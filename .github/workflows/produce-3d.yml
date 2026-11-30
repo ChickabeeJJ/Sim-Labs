@@ -1,0 +1,101 @@
+name: produce-3d
+# Every hour: if an odd-hour (Singapore time) slot in the next ~20 h has no
+# video yet, render one Blender simulation across parallel runners, stitch it,
+# and schedule it in Zernio.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: produce-3d
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      has_job: ${{ steps.next.outputs.has_job }}
+      chunks: ${{ steps.mx.outputs.chunks }}
+      tarball: ${{ steps.bv.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - id: next
+        run: |
+          pip install -q -r requirements.txt
+          python -m simlab.pipeline.produce next --kind 3d --job job.json
+      - id: mx
+        if: steps.next.outputs.has_job == 'true'
+        run: python -m simlab.pipeline.produce matrix3d --job job.json
+      - id: bv
+        if: steps.next.outputs.has_job == 'true'
+        run: ./scripts/blender_version.sh
+      - if: steps.next.outputs.has_job == 'true'
+        uses: actions/upload-artifact@v4
+        with: {name: job, path: job.json, retention-days: 2}
+
+  render:
+    needs: plan
+    if: needs.plan.outputs.has_job == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      max-parallel: 14
+      matrix:
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/download-artifact@v4
+        with: {name: job}
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: ${{ needs.plan.outputs.tarball }}
+      - run: BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh
+      - run: pip install -q -r requirements.txt
+      - name: Render chunk
+        run: python -m simlab.pipeline.produce chunk3d --job job.json --index ${{ matrix.chunk }} --blender ~/blender/blender --work work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: |
+            work/shot*/chunk_*.mp4
+            work/shot*/events_*.json
+            work/shot*/log_*.json
+          retention-days: 2
+
+  finish:
+    needs: [plan, render]
+    if: needs.plan.outputs.has_job == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/download-artifact@v4
+        with: {name: job}
+      - uses: actions/download-artifact@v4
+        with: {pattern: chunk-*, path: work, merge-multiple: true}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q -r requirements.txt
+      - run: python -m simlab.pipeline.produce assemble3d --job job.json --work work --out out
+      - run: python -m simlab.pipeline.produce publish --job job.json --out out
+      - run: ./scripts/commit_state.sh "3d scheduled post"

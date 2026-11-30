@@ -1,0 +1,340 @@
+"""Procedural, physics-synced sound design.
+
+Simulations emit events: {"t": seconds, "kind": str, "intensity": 0..1,
+"pitch": optional Hz, "pan": -1..1}. `render_events` turns them into a
+stereo 48 kHz float track: every sound is synthesised from scratch (no
+samples, no copyright risk) and then mixed through a small room reverb and
+a soft limiter.
+"""
+from __future__ import annotations
+
+import math
+import wave
+from collections import defaultdict
+
+import numpy as np
+from scipy import signal
+
+SR = 48_000
+from simlab.common.music import SCALES, scale_freq  # noqa: E402,F401
+
+
+# --------------------------------------------------------------------------- helpers
+def _t(dur):
+    return np.arange(int(dur * SR)) / SR
+
+
+def _env(n, attack=0.002, decay=0.3):
+    t = np.arange(n) / SR
+    a = np.clip(t / max(attack, 1e-4), 0, 1)
+    return a * np.exp(-t / max(decay, 1e-4))
+
+
+def _noise(n, rng):
+    return rng.standard_normal(n).astype(np.float64)
+
+
+def _bp(x, lo, hi, order=2):
+    lo = max(20.0, min(lo, SR / 2 - 200))
+    hi = max(lo + 50, min(hi, SR / 2 - 100))
+    sos = signal.butter(order, [lo, hi], btype="band", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def _lp(x, fc, order=2):
+    sos = signal.butter(order, min(fc, SR / 2 - 100), btype="low", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def _hp(x, fc, order=2):
+    sos = signal.butter(order, max(fc, 20), btype="high", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def _swept_bp(x, f_start, f_end, q=2.0, segs=16):
+    """Band-pass with a centre frequency that glides (overlap-add segments)."""
+    n = len(x)
+    out = np.zeros(n)
+    seg = max(1, n // segs)
+    win = np.hanning(seg * 2)
+    for i in range(segs + 1):
+        s0 = max(0, (i - 1) * seg)
+        s1 = min(n, (i + 1) * seg)
+        if s1 <= s0:
+            continue
+        frac = i / segs
+        fc = f_start * (f_end / f_start) ** frac
+        bw = fc / q
+        y = _bp(x[s0:s1], fc - bw / 2, fc + bw / 2)
+        off = s0 - (i - 1) * seg
+        w = win[off: off + (s1 - s0)]
+        out[s0:s0 + len(w)] += y[: len(w)] * w
+    return out
+
+
+def _modal(freqs, amps, decays, dur, rng, attack=0.001):
+    t = _t(dur)
+    out = np.zeros_like(t)
+    for f, a, d in zip(freqs, amps, decays):
+        if f >= SR / 2 - 500:
+            continue
+        ph = rng.uniform(0, 2 * np.pi)
+        out += a * np.sin(2 * np.pi * f * t + ph) * np.exp(-t / d)
+    out *= np.clip(t / attack, 0, 1)
+    return out
+
+
+# --------------------------------------------------------------------------- voices
+def v_note(rng, pitch=440.0, intensity=1.0, timbre="mallet"):
+    if timbre == "bell":
+        ratios, amps, dec = [1, 2.0, 3.01, 4.17, 5.43], [1, .5, .3, .18, .1], [1.6, 1.0, .7, .45, .3]
+        dur = 2.2
+    elif timbre == "glass":
+        ratios, amps, dec = [1, 2.76, 5.40], [1, .4, .15], [.9, .35, .2]
+        dur = 1.3
+    elif timbre == "soft":
+        ratios, amps, dec = [1, 2, 3], [1, .18, .05], [.9, .5, .3]
+        dur = 1.4
+    else:  # mallet / marimba-ish
+        ratios, amps, dec = [1, 3.93, 9.2], [1, .32, .08], [.55, .12, .05]
+        dur = 1.0
+    freqs = [pitch * r * (1 + rng.uniform(-.002, .002)) for r in ratios]
+    y = _modal(freqs, amps, [d * (0.8 + 0.4 * intensity) for d in dec], dur, rng, attack=0.003)
+    return y * (0.35 + 0.65 * intensity)
+
+
+def v_metal(rng, pitch=None, intensity=1.0):
+    f0 = pitch or rng.uniform(320, 900)
+    ratios = [1, 2.32, 4.25, 6.63, 9.38, 13.1, 16.9]
+    freqs = [f0 * r * rng.uniform(.985, 1.015) for r in ratios]
+    amps = [1, .8, .6, .45, .3, .2, .12]
+    decays = [rng.uniform(.5, 1.3) / (1 + .25 * i) for i in range(len(ratios))]
+    dur = 1.6
+    y = _modal(freqs, amps, decays, dur, rng)
+    click = _hp(_noise(int(.015 * SR), rng), 2500) * _env(int(.015 * SR), .0005, .004)
+    y[: len(click)] += click * 1.5
+    return y * (0.25 + 0.75 * intensity) * 0.5
+
+
+def v_glass(rng, pitch=None, intensity=1.0):
+    f0 = pitch or rng.uniform(1800, 3800)
+    return v_note(rng, f0, intensity, "glass") * 0.6
+
+
+def v_wood(rng, pitch=None, intensity=1.0):
+    f0 = pitch or rng.uniform(180, 480)
+    y = _modal([f0, f0 * 2.61, f0 * 4.1], [1, .5, .25], [.06, .03, .02], .25, rng)
+    n = int(.02 * SR)
+    y[:n] += _bp(_noise(n, rng), 800, 4000) * _env(n, .0005, .005) * .6
+    return y * (0.3 + 0.7 * intensity)
+
+
+def v_thud(rng, pitch=None, intensity=1.0):
+    dur = .35
+    t = _t(dur)
+    f = (pitch or rng.uniform(55, 85)) * (1 + 1.5 * np.exp(-t / .02))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.sin(ph) * _env(len(t), .001, .09)
+    n = int(.04 * SR)
+    y[:n] += _lp(_noise(n, rng), 900) * _env(n, .0005, .012) * .7
+    return y * (0.3 + 0.7 * intensity)
+
+
+def v_squish(rng, pitch=None, intensity=1.0):
+    dur = rng.uniform(.18, .32) * (0.8 + 0.5 * intensity)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    body = _swept_bp(_noise(n, rng), rng.uniform(250, 400), rng.uniform(900, 1500), q=1.6)
+    shape = np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5
+    body *= shape
+    # wet crackle: sparse lowpassed clicks
+    crack = np.zeros(n)
+    k = int(12 + 30 * intensity)
+    idx = rng.integers(0, n, k)
+    crack[idx] = rng.uniform(-1, 1, k)
+    crack = _bp(crack, 600, 3500) * shape * 2.5
+    # blorp: falling low sine
+    f = (pitch or rng.uniform(110, 170)) * (1.4 - 0.7 * t / dur)
+    blorp = np.sin(2 * np.pi * np.cumsum(f) / SR) * shape * .5
+    y = body * 1.6 + crack + blorp
+    return y * (0.3 + 0.7 * intensity) * .7
+
+
+def v_rubber(rng, pitch=None, intensity=1.0):
+    dur = .45
+    t = _t(dur)
+    f0 = pitch or rng.uniform(120, 220)
+    f = f0 * (1 + .35 * np.exp(-t / .05)) * (1 + .03 * np.sin(2 * np.pi * 18 * t))
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), .002, .12)
+    return y * (0.3 + 0.7 * intensity)
+
+
+def v_pop(rng, pitch=None, intensity=1.0):
+    dur = .09
+    t = _t(dur)
+    f = (pitch or 900) * np.exp(-t / .02) + 180
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(len(t), .0008, .025)
+    y += _hp(_noise(len(t), rng), 1500) * _env(len(t), .0003, .006) * .5
+    return y * (0.3 + 0.7 * intensity)
+
+
+def v_shatter(rng, pitch=None, intensity=1.0):
+    dur = .7
+    out = np.zeros(int(dur * SR))
+    for _ in range(int(10 + 20 * intensity)):
+        g = v_glass(rng, rng.uniform(2500, 7000), rng.uniform(.2, .7))[: int(.35 * SR)]
+        g = g * np.exp(-np.arange(len(g)) / SR / .06)
+        s = int(rng.exponential(.08) * SR)
+        if s + len(g) < len(out):
+            out[s: s + len(g)] += g
+    n = int(.05 * SR)
+    out[:n] += _hp(_noise(n, rng), 1200) * _env(n, .0005, .015)
+    return out * (0.3 + 0.7 * intensity) * .6
+
+
+def v_crack(rng, pitch=None, intensity=1.0):
+    y = np.zeros(int(.5 * SR))
+    n = int(.03 * SR)
+    y[:n] += _bp(_noise(n, rng), 400, 6000) * _env(n, .0003, .007) * 1.4
+    th = v_thud(rng, rng.uniform(60, 100), intensity)
+    y[: len(th)] += th * .7
+    return y * (0.3 + 0.7 * intensity)
+
+
+def v_slice(rng, pitch=None, intensity=1.0):
+    dur = .35
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    sw = _swept_bp(_noise(n, rng), 2500, 9000, q=3) * np.exp(-t / .07) * np.clip(t / .004, 0, 1)
+    ring = np.sin(2 * np.pi * (pitch or rng.uniform(2600, 4200)) * t) * np.exp(-t / .12) * .25
+    return (sw * 1.5 + ring) * (0.3 + 0.7 * intensity)
+
+
+def v_whoosh(rng, pitch=None, intensity=1.0):
+    dur = .6
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = _swept_bp(_noise(n, rng), 300, 2400, q=1.2) * np.sin(np.pi * t / dur) ** 2
+    return y * (0.3 + 0.7 * intensity) * 1.4
+
+
+def v_tick(rng, pitch=None, intensity=1.0):
+    n = int(.03 * SR)
+    y = _modal([pitch or 2200], [1], [.01], .03, rng) + _hp(_noise(n, rng), 3000) * _env(n, .0002, .003) * .4
+    return y * (0.3 + 0.7 * intensity) * .6
+
+
+VOICES = {
+    "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
+    "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "shatter": v_shatter,
+    "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick,
+}
+
+
+LOUD = {"note": .8, "tick": .35, "wood": .5, "pop": .7, "shatter": .6, "whoosh": .45, "glass": .5,
+        "metal": .75, "thud": 1.0, "squish": .9, "rubber": .8, "slice": .7, "crack": .9}
+
+
+# --------------------------------------------------------------------------- beds
+def drone(duration, rng, root=110.0, scale="pentatonic", level=0.08):
+    t = _t(duration)
+    out = np.zeros((len(t), 2))
+    chord = [0, 2, 4, 7] if scale != "minor_pent" else [0, 1, 3, 5]
+    for i, st in enumerate(chord):
+        f = scale_freq(st, root, scale)
+        for ch, det in enumerate((-0.15, 0.15)):
+            lfo = 0.6 + 0.4 * np.sin(2 * np.pi * rng.uniform(.03, .09) * t + rng.uniform(0, 6))
+            out[:, ch] += np.sin(2 * np.pi * (f + det) * t + rng.uniform(0, 6)) * lfo / (1 + i * .6)
+    out = _lp(out.T, 900).T
+    fade = np.clip(t / 2.5, 0, 1) * np.clip((duration - t) / 1.5, 0, 1)
+    out *= fade[:, None]
+    return out / (np.abs(out).max() + 1e-9) * level
+
+
+def _reverb_ir(rng, seconds=1.6, decay=0.45):
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    ir = np.zeros((n, 2))
+    for ch in range(2):
+        ir[:, ch] = rng.standard_normal(n) * np.exp(-t / decay)
+        ir[:, ch] = _lp(ir[:, ch], 5000)
+    ir[: int(.012 * SR)] = 0
+    ir /= np.sqrt((ir ** 2).sum(axis=0, keepdims=True)) + 1e-9
+    return ir
+
+
+# --------------------------------------------------------------------------- mixer
+def render_events(events, duration, seed=0, bed=None, max_per_window=4, window=0.02,
+                  reverb_mix=0.18, target_rms=0.11):
+    """Return float32 array (N, 2). `bed` = dict(root, scale, level) for a drone."""
+    rng = np.random.default_rng(seed)
+    n_total = int(duration * SR) + SR
+    mix = np.zeros((n_total, 2))
+
+    # voice limiting: at most `max_per_window` events per kind per window,
+    # louder ones win; dropped energy is folded into gain of the kept ones.
+    buckets = defaultdict(list)
+    for e in events:
+        if 0 <= e["t"] < duration:
+            buckets[(e["kind"], int(e["t"] / window))].append(e)
+    kept = []
+    for (_, _), evs in buckets.items():
+        evs.sort(key=lambda e: -e.get("intensity", 1))
+        k = evs[:max_per_window]
+        boost = min(1.6, math.sqrt(len(evs) / len(k)))
+        for e in k:
+            e = dict(e)
+            e["gain"] = e.get("gain", 1.0) * boost
+            kept.append(e)
+
+    cache = {}
+    for e in kept:
+        kind = e["kind"]
+        inten = float(np.clip(e.get("intensity", 1.0), 0, 1))
+        pitch = e.get("pitch")
+        timbre = e.get("timbre", "mallet")
+        key = (kind, round(pitch or 0, 1), timbre, round(inten, 1), int(rng.integers(0, 3)))
+        if key not in cache:
+            fn = VOICES[kind]
+            if kind == "note":
+                y0 = fn(rng, pitch=pitch or 440, intensity=inten, timbre=timbre)
+            else:
+                y0 = fn(rng, pitch=pitch, intensity=inten)
+            cache[key] = y0 / (np.abs(y0).max() + 1e-9) * (0.3 + 0.7 * inten)
+        y = cache[key] * e.get("gain", 1.0) * LOUD.get(kind, .7) * (0.85 + 0.3 * rng.random())
+        pan = float(np.clip(e.get("pan", 0.0), -1, 1))
+        lg, rg = math.cos((pan + 1) * math.pi / 4), math.sin((pan + 1) * math.pi / 4)
+        s = int(e["t"] * SR)
+        end = min(n_total, s + len(y))
+        mix[s:end, 0] += y[: end - s] * lg
+        mix[s:end, 1] += y[: end - s] * rg
+
+    if reverb_mix > 0:
+        ir = _reverb_ir(rng)
+        wet = np.stack([signal.fftconvolve(mix[:, c], ir[:, c])[:n_total] for c in range(2)], axis=1)
+        mix = mix * (1 - reverb_mix) + wet * reverb_mix * 2.2
+
+    mix = mix[: int(duration * SR)]
+    rms = np.sqrt(np.mean(mix ** 2)) + 1e-9
+    mix *= min(target_rms / rms, 40.0)
+    if bed:
+        mix += drone(duration, rng, bed.get("root", 110), bed.get("scale", "pentatonic"), bed.get("level", 0.06))
+    # soft limiter
+    mix = np.tanh(mix * 1.1) / np.tanh(1.1)
+    peak = np.abs(mix).max()
+    if peak > 0.95:
+        mix *= 0.95 / peak
+    fade = np.ones(len(mix))
+    f = int(.03 * SR)
+    fade[-f:] = np.linspace(1, 0, f)
+    mix *= fade[:, None]
+    return mix.astype(np.float32)
+
+
+def write_wav(path, stereo):
+    data = (np.clip(stereo, -1, 1) * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())

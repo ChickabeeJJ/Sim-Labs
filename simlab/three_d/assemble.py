@@ -1,0 +1,171 @@
+"""Outside Blender: split work into jobs, then stitch rendered shots into a
+final video with labels and physics-synced audio."""
+from __future__ import annotations
+
+import glob
+import importlib
+import json
+import math
+import os
+import subprocess
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from simlab.common import audio, video
+
+FONT = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Inter-Bold.otf"
+TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res"]
+FPS = 30
+
+
+def load(name):
+    return importlib.import_module(f"simlab.three_d.templates.{name}")
+
+
+def jobs(name, P, chunk=45):
+    """List of (shot, f0, f1) chunks so renders can run in parallel."""
+    out = []
+    for i, s in enumerate(load(name).plan(P)):
+        n = s["frames"]
+        k = max(1, math.ceil(n / chunk))
+        step = math.ceil(n / k)
+        for j in range(k):
+            out.append({"shot": i, "f0": j * step + 1, "f1": min(n, (j + 1) * step)})
+    return out
+
+
+def _bg_is_dark(P, name):
+    mod = load(name)
+    pal = getattr(mod, "PALETTES", [{"bg": "#202020"}])[P.get("palette", 0)]
+    h = pal["bg"].lstrip("#")
+    lum = sum(int(h[i: i + 2], 16) * w for i, w in zip((0, 2, 4), (0.2126, 0.7152, 0.0722))) / 255
+    return lum < 0.5
+
+
+def _draw_text(img, text, y, size, dark_bg):
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(str(FONT), size)
+    l, t, r, b = d.textbbox((0, 0), text, font=f)
+    x = (img.width - (r - l)) / 2 - l
+    fill = (245, 245, 248) if dark_bg else (24, 24, 28)
+    shadow = (0, 0, 0, 110) if dark_bg else (255, 255, 255, 140)
+    d.text((x + 2, y - (b - t) / 2 + 3), text, font=f, fill=shadow[:3])
+    d.text((x, y - (b - t) / 2), text, font=f, fill=fill)
+
+
+def hud_for(name, P, shot, t_in_shot):
+    mod = load(name)
+    if hasattr(mod, "hud"):
+        return mod.hud(P, shot, t_in_shot)
+    items = []
+    if shot.get("label"):
+        items.append((shot["label"], 250, 88))
+    if shot.get("sub"):
+        items.append((shot["sub"], 345, 46))
+    return items
+
+
+def encode_chunk(work_dir, j):
+    """Turn a chunk's PNG frames into a near-lossless mp4 (small artifact) and drop the PNGs."""
+    d = Path(work_dir) / f"shot{j['shot']}"
+    out = d / f"chunk_{j['f0']:04d}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-start_number", str(j["f0"]),
+                    "-i", str(d / "f_%04d.png"), "-frames:v", str(j["f1"] - j["f0"] + 1),
+                    "-c:v", "libx264", "-preset", "slow", "-crf", "10", "-pix_fmt", "yuv444p", str(out)], check=True)
+    for f in range(j["f0"], j["f1"] + 1):
+        (d / f"f_{f:04d}.png").unlink(missing_ok=True)
+    return out
+
+
+def _shot_frames(d, n):
+    """Yield frames for a shot from PNGs or chunk mp4s (in order)."""
+    pngs = sorted(glob.glob(str(d / "f_*.png")))
+    if len(pngs) >= n:
+        for fp in pngs[:n]:
+            yield np.asarray(Image.open(fp).convert("RGB").resize((1080, 1920), Image.LANCZOS)
+                             if Image.open(fp).size != (1080, 1920) else Image.open(fp).convert("RGB"))
+        return
+    chunks = sorted(glob.glob(str(d / "chunk_*.mp4")))
+    count = 0
+    for c in chunks:
+        p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-i", c, "-vf", "scale=1080:1920:flags=lanczos",
+                              "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+        while True:
+            buf = p.stdout.read(1080 * 1920 * 3)
+            if len(buf) < 1080 * 1920 * 3:
+                break
+            count += 1
+            yield np.frombuffer(buf, np.uint8).reshape(1920, 1080, 3)
+        p.wait()
+    if count < n:
+        raise RuntimeError(f"{d}: only {count}/{n} frames available")
+
+
+def assemble(name, P, work_dir, out_dir, seed=0):
+    work_dir, out_dir = Path(work_dir), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shots = load(name).plan(P)
+    dark = _bg_is_dark(P, name)
+    silent = out_dir / "silent.mp4"
+    vw = video.VideoWriter(silent, 1080, 1920, FPS, crf=17)
+    events = []
+    t_shot = 0.0
+    for i, s in enumerate(shots):
+        for fi, arr in enumerate(_shot_frames(work_dir / f"shot{i}", s["frames"])):
+            if fi >= s["frames"]:
+                break
+            img = Image.fromarray(np.array(arr))
+            for text, y, size in hud_for(name, P, s, fi / FPS):
+                _draw_text(img, text, y, size, dark)
+            vw.write(np.asarray(img))
+        for ef in sorted(glob.glob(str(work_dir / f"shot{i}" / "events_*.json"))):
+            for e in json.load(open(ef)):
+                e = dict(e)
+                e["t"] = e["t"] + t_shot
+                events.append(e)
+        if i > 0:
+            events.append({"t": t_shot, "kind": "whoosh", "intensity": .25})
+        t_shot += s["frames"] / FPS
+    vw.close()
+    duration = vw.frames / FPS
+    track = audio.render_events(events, duration, seed=seed, max_per_window=5, reverb_mix=0.14,
+                                bed={"root": 110.0, "scale": "pentatonic", "level": 0.025})
+    wav = out_dir / "audio.wav"
+    audio.write_wav(wav, track)
+    final = out_dir / "video.mp4"
+    video.mux(silent, wav, final)
+    video.thumbnail(final, out_dir / "thumb.jpg", duration * 0.75)
+    silent.unlink(missing_ok=True)
+    wav.unlink(missing_ok=True)
+    logs = [json.load(open(p)) for p in glob.glob(str(work_dir / "shot*" / "log_*.json"))]
+    facts = load(name).facts(P)
+    facts.update(duration=round(duration, 2), events=len(events),
+                 render_seconds=round(sum(l.get("render_s", 0) for l in logs), 1),
+                 per_frame_s=round(np.mean([l.get("per_frame_s", 0) for l in logs]), 2) if logs else None)
+    meta = {"template": name, "kind": "3d", "params": P, "seed": seed, "facts": facts}
+    (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, default=str))
+    return meta
+
+
+def run_local(name, P, work_dir, blender="blender", quality="final", only_jobs=None, chunk=45):
+    """Render all jobs sequentially on this machine (used by CI workers too)."""
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    pfile = work_dir / "params.json"
+    pfile.write_text(json.dumps(P))
+    js = jobs(name, P, chunk=chunk)
+    for k, j in enumerate(js):
+        if only_jobs is not None and k not in only_jobs:
+            continue
+        cmd = [blender, "-b", "--factory-startup", "-noaudio", "-P",
+               str(Path(__file__).resolve().parent / "run_shot.py"), "--",
+               "--template", name, "--params", str(pfile), "--shot", str(j["shot"]),
+               "--range", f"{j['f0']}-{j['f1']}", "--out", str(work_dir / f"shot{j['shot']}"), "--quality", quality]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        tail = (r.stdout[-3000:] + "\n" + r.stderr[-3000:])
+        (work_dir / f"job{k}.log").write_text(tail)
+        if r.returncode != 0 or "SHOT_DONE" not in r.stdout:
+            raise RuntimeError(f"blender job {k} failed:\n{tail}")
+    return js

@@ -1,0 +1,398 @@
+"""Blender helpers (runs inside Blender's Python). Studio, materials, camera,
+rigid bodies, and physics->sound event extraction."""
+from __future__ import annotations
+
+import colorsys
+import math
+import random
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+FPS = 30
+
+
+# ------------------------------------------------------------------ scene
+def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples if quality == "final" else 8
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.03
+    sc.cycles.use_denoising = True
+    try:
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        pass
+    sc.cycles.max_bounces = 6
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.glossy_bounces = 3
+    sc.cycles.transmission_bounces = 8
+    sc.cycles.transparent_max_bounces = 8
+    sc.cycles.caustics_reflective = False
+    sc.cycles.caustics_refractive = False
+    sc.cycles.blur_glossy = 1.0
+    try:
+        sc.cycles.use_light_tree = True
+    except Exception:
+        pass
+    sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
+    sc.render.resolution_percentage = 100 if quality == "final" else 50
+    sc.render.fps = fps
+    sc.frame_start, sc.frame_end = 1, frames
+    sc.render.use_motion_blur = motion_blur
+    sc.render.motion_blur_shutter = 0.5
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGB"
+    sc.render.image_settings.compression = 15
+    sc.render.use_persistent_data = True
+    sc.render.threads_mode = "AUTO"
+    try:
+        sc.view_settings.view_transform = "AgX"
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except Exception:
+        try:
+            sc.view_settings.view_transform = "Filmic"
+            sc.view_settings.look = "Medium High Contrast"
+        except Exception:
+            pass
+    sc.unit_settings.system = "METRIC"
+    sc.gravity = (0, 0, -9.81)
+    return sc
+
+
+def hex_rgba(h, a=1.0):
+    h = h.lstrip("#")
+    srgb = [int(h[i: i + 2], 16) / 255 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+    return (*lin, a)
+
+
+def hsv_rgba(h, s, v):
+    r, g, b = colorsys.hsv_to_rgb(h % 1, s, v)
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return (*lin, 1.0)
+
+
+# ------------------------------------------------------------------ materials
+def _inp(node, names, value):
+    for n in names if isinstance(names, (list, tuple)) else [names]:
+        if n in node.inputs:
+            node.inputs[n].default_value = value
+            return True
+    return False
+
+
+def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color=False):
+    """kind: plastic | glossy | metal | jelly | glass | rubber | ceramic | stone | emission"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    col = hex_rgba(color) if isinstance(color, str) else color
+    _inp(bsdf, "Base Color", col)
+    presets = {
+        "plastic": dict(rough=.32, metal=0, coat=.0),
+        "glossy": dict(rough=.12, metal=0, coat=.6),
+        "ceramic": dict(rough=.2, metal=0, coat=.9),
+        "metal": dict(rough=.18, metal=1, coat=0),
+        "rubber": dict(rough=.55, metal=0, coat=0),
+        "stone": dict(rough=.75, metal=0, coat=0),
+        "jelly": dict(rough=.08, metal=0, coat=.3),
+        "glass": dict(rough=.0, metal=0, coat=0),
+        "emission": dict(rough=.5, metal=0, coat=0),
+    }[kind]
+    _inp(bsdf, "Roughness", rough if rough is not None else presets["rough"])
+    _inp(bsdf, "Metallic", presets["metal"])
+    if presets["coat"]:
+        _inp(bsdf, ["Coat Weight", "Clearcoat"], presets["coat"])
+        _inp(bsdf, ["Coat Roughness", "Clearcoat Roughness"], 0.05)
+    if kind == "jelly":
+        _inp(bsdf, ["Subsurface Weight", "Subsurface"], 1.0)
+        _inp(bsdf, ["Subsurface Radius"], (0.6, 0.5, 0.4))
+        _inp(bsdf, ["Subsurface Scale"], 0.08)
+        _inp(bsdf, ["Transmission Weight", "Transmission"], 0.25)
+        _inp(bsdf, "IOR", 1.35)
+    if kind == "glass":
+        _inp(bsdf, ["Transmission Weight", "Transmission"], 1.0)
+        _inp(bsdf, "IOR", 1.45)
+    if kind == "emission":
+        _inp(bsdf, ["Emission Color", "Emission"], col)
+        _inp(bsdf, "Emission Strength", 4.0)
+    if use_object_color:
+        info = nt.nodes.new("ShaderNodeObjectInfo")
+        nt.links.new(info.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
+def gradient_curve_material(name, colors, kind="glossy"):
+    """Colour ramp along a curve/tube (uses the curve's 'spline parameter' via UV)."""
+    m = material(name, colors[0], kind)
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = "grad"
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].color = hex_rgba(colors[0])
+    els[1].color = hex_rgba(colors[-1])
+    for i, c in enumerate(colors[1:-1], 1):
+        e = els.new(i / (len(colors) - 1))
+        e.color = hex_rgba(c)
+    nt.links.new(attr.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    return m
+
+
+def assign(obj, mat):
+    if obj.data.materials:
+        obj.data.materials[0] = mat
+    else:
+        obj.data.materials.append(mat)
+
+
+# ------------------------------------------------------------------ studio
+def studio(bg="#d8d9de", floor_rough=0.6, light="soft", world_strength=0.35, size=30, back_y=6.0):
+    """Seamless cyclorama (floor curving into a back wall) + 3-point area lights."""
+    prof = []
+    for i in range(20):
+        prof.append((-size + i * (size + back_y) / 20, 0.0))
+    R = 4.0
+    for i in range(1, 17):
+        a = (i / 16) * math.pi / 2
+        prof.append((back_y + R * math.sin(a), R - R * math.cos(a)))
+    for i in range(1, 8):
+        prof.append((back_y + R, R + i * 3))
+    verts, faces = [], []
+    xs = [-size, size]
+    for x in xs:
+        for (y, z) in prof:
+            verts.append((x, y, z))
+    n = len(prof)
+    for j in range(n - 1):
+        faces.append((j, j + 1, n + j + 1, n + j))
+    me = bpy.data.meshes.new("cyc")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    cyc = bpy.data.objects.new("cyclorama", me)
+    bpy.context.scene.collection.objects.link(cyc)
+    for p in me.polygons:
+        p.use_smooth = True
+    assign(cyc, material("backdrop", bg, "plastic", rough=floor_rough))
+
+    world = bpy.data.worlds.new("world")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    bgn = world.node_tree.nodes.get("Background")
+    bgn.inputs[0].default_value = hex_rgba(bg)
+    bgn.inputs[1].default_value = world_strength
+
+    def area(name, loc, power, size_, color=(1, 1, 1)):
+        d = bpy.data.lights.new(name, "AREA")
+        d.energy = power
+        d.size = size_
+        d.color = color
+        o = bpy.data.objects.new(name, d)
+        o.location = loc
+        bpy.context.scene.collection.objects.link(o)
+        look_at(o, (0, 0, 0.6))
+        return o
+
+    if light in ("sun", "sun_dark"):
+        d = bpy.data.lights.new("sun", "SUN")
+        d.energy = 3.2 if light == "sun" else 2.6
+        d.angle = math.radians(6)
+        o = bpy.data.objects.new("sun", d)
+        o.rotation_euler = (math.radians(38), math.radians(8), math.radians(-35))
+        bpy.context.scene.collection.objects.link(o)
+        return cyc
+    if light == "dramatic":
+        area("key", (-4, -3, 6), 1800, 2.5)
+        area("rim", (4, 4, 4), 900, 3, (0.85, 0.9, 1.0))
+    else:
+        area("key", (-4.5, -4, 6.5), 1400, 5)
+        area("fill", (5, -3, 3), 450, 6, (0.95, 0.97, 1.0))
+        area("rim", (2, 5, 5), 650, 4)
+    return cyc
+
+
+def look_at(obj, target):
+    d = Vector(target) - obj.location
+    obj.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+
+
+def camera(loc, target, lens=50, dof=None):
+    cd = bpy.data.cameras.new("cam")
+    cd.lens = lens
+    cd.sensor_fit = "AUTO"
+    cam = bpy.data.objects.new("cam", cd)
+    bpy.context.scene.collection.objects.link(cam)
+    cam.location = loc
+    look_at(cam, target)
+    bpy.context.scene.camera = cam
+    if dof:
+        cd.dof.use_dof = True
+        cd.dof.focus_distance = (Vector(target) - Vector(loc)).length
+        cd.dof.aperture_fstop = dof
+    return cam
+
+
+def key_cam(cam, frame, loc, target):
+    cam.location = loc
+    look_at(cam, target)
+    cam.keyframe_insert("location", frame=frame)
+    cam.keyframe_insert("rotation_euler", frame=frame)
+
+
+# ------------------------------------------------------------------ meshes
+def box(name, size, loc, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel > 0:
+        mod = o.modifiers.new("bevel", "BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        mod.limit_method = "NONE"
+    return o
+
+
+def link_copy(src, name, loc, rot=(0, 0, 0), share_data=True):
+    o = src.copy()
+    if not share_data:
+        o.data = src.data.copy()
+    o.name = name
+    o.location = loc
+    o.rotation_euler = rot
+    for c in src.users_collection:
+        c.objects.link(o)
+    return o
+
+
+def smooth(obj):
+    for p in obj.data.polygons:
+        p.use_smooth = True
+
+
+# ------------------------------------------------------------------ rigid bodies
+def rb_world(frames, substeps=20, iterations=20):
+    sc = bpy.context.scene
+    if sc.rigidbody_world is None:
+        bpy.ops.rigidbody.world_add()
+    w = sc.rigidbody_world
+    w.point_cache.frame_start = 1
+    w.point_cache.frame_end = frames
+    try:
+        w.substeps_per_frame = substeps
+    except Exception:
+        w.steps_per_second = substeps * FPS
+    w.solver_iterations = iterations
+    if w.collection is None:
+        w.collection = bpy.data.collections.new("RigidBodyWorld")
+    return w
+
+
+def rb_add(obj, kind="ACTIVE", shape="BOX", mass=1.0, friction=0.5, bounce=0.1, margin=0.001,
+           damping=(0.04, 0.1)):
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.rigidbody.object_add(type=kind)
+    rb = obj.rigid_body
+    rb.collision_shape = shape
+    rb.mass = mass
+    rb.friction = friction
+    rb.restitution = bounce
+    rb.use_margin = True
+    rb.collision_margin = margin
+    rb.linear_damping, rb.angular_damping = damping
+    return rb
+
+
+def rb_clone(src, name, loc, rot=(0, 0, 0)):
+    """Fast duplicate of a rigid body object (no operator per object)."""
+    o = link_copy(src, name, loc, rot)
+    bpy.context.scene.rigidbody_world.collection.objects.link(o)
+    return o
+
+
+# ------------------------------------------------------------------ sim stepping + sound events
+class Tracker:
+    """Steps the scene frame by frame (filling physics caches) and turns sudden
+    velocity changes into audio events: impacts, squishes, clinks."""
+
+    def __init__(self, objs, sound, fps=FPS, threshold=1.2, deform=False, pitch_by_size=True, max_per_frame=6):
+        self.objs = list(objs)
+        self.sound = sound
+        self.fps = fps
+        self.th = threshold
+        self.deform = deform
+        self.max_pf = max_per_frame
+        self.prev = {}
+        self.prev_v = {}
+        self.events = []
+        self.sizes = {o.name: max(o.dimensions) for o in self.objs}
+
+    def _pos(self, o, dg):
+        if self.deform:
+            ev = o.evaluated_get(dg)
+            me = ev.data
+            n = len(me.vertices)
+            if n == 0:
+                return o.matrix_world.translation.copy()
+            import numpy as np
+            co = np.empty(n * 3)
+            me.vertices.foreach_get("co", co)
+            c = co.reshape(-1, 3).mean(0)
+            return ev.matrix_world @ Vector(c)
+        return o.matrix_world.translation.copy()
+
+    def run(self, f0, f1, t_offset=0.0):
+        sc = bpy.context.scene
+        g = Vector(sc.gravity)
+        dt = 1.0 / self.fps
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f)
+            dg = bpy.context.evaluated_depsgraph_get()
+            cands = []
+            for o in self.objs:
+                p = self._pos(o, dg)
+                if o.name in self.prev:
+                    v = (p - self.prev[o.name]) / dt
+                    if o.name in self.prev_v:
+                        dv = v - self.prev_v[o.name] - g * dt
+                        mag = dv.length
+                        if mag > self.th and self.prev_v[o.name].length > 0.3:
+                            cands.append((mag, o, p))
+                    self.prev_v[o.name] = v
+                self.prev[o.name] = p
+            cands.sort(key=lambda c: -c[0])
+            t = t_offset + (f - 1) * dt
+            for mag, o, p in cands[: self.max_pf]:
+                inten = max(0.08, min(1.0, mag / 6.0))
+                ev = {"t": round(t, 4), "kind": self.sound, "intensity": round(inten, 3),
+                      "pan": round(max(-1, min(1, p.x / 2.5)), 3)}
+                if self.sound in ("wood", "metal", "glass", "note") and self.sizes.get(o.name):
+                    # smaller pieces ring higher
+                    s = self.sizes[o.name]
+                    base = {"wood": 300, "metal": 520, "glass": 2400, "note": 440}[self.sound]
+                    ev["pitch"] = round(base * min(4.0, max(0.5, (0.25 / max(s, 0.02)) ** 0.5)), 1)
+                self.events.append(ev)
+        return self.events
+
+
+def frame_change_handler(fn):
+    bpy.app.handlers.frame_change_pre.clear()
+    bpy.app.handlers.frame_change_pre.append(lambda scene, *a: fn(scene.frame_current))
+
+
+def render_frames(out_dir, f0, f1):
+    sc = bpy.context.scene
+    sc.frame_start, sc.frame_end = f0, f1
+    sc.render.filepath = f"{out_dir}/f_"
+    bpy.ops.render.render(animation=True)

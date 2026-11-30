@@ -1,0 +1,120 @@
+"""0% vs 100% softness: the same shape dropped with increasing softness.
+0% is a rigid body; the rest are pressurised cloth (true soft-body look)."""
+NAME = "softness"
+STAGE_FRAMES = 120
+
+PALETTES = [
+    {"bg": "#d9dbe0", "obj": ["#ff6b9a", "#ff9e6b", "#ffd36b", "#7de0a6", "#6bc4ff"]},
+    {"bg": "#1c1d22", "obj": ["#ff5fa2", "#b388ff", "#5ad1ff", "#64ffda", "#ffd166"]},
+    {"bg": "#f0ebe3", "obj": ["#ef476f", "#f78c6b", "#ffd166", "#06d6a0", "#118ab2"]},
+    {"bg": "#e9e6f2", "obj": ["#9b5de5", "#f15bb5", "#fee440", "#00bbf9", "#00f5d4"]},
+]
+
+
+def sample_params(rng):
+    sets = [[0, 25, 50, 75, 100], [0, 50, 100], [0, 10, 50, 90, 100], [0, 33, 66, 100]]
+    return {"levels": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
+            "shape": str(rng.choice(["cube", "sphere", "cube"])),
+            "obstacle": str(rng.choice(["floor", "spikes", "stairs", "edge"])),
+            "material": str(rng.choice(["jelly", "glossy", "rubber"])), "height": float(rng.uniform(1.6, 2.4))}
+
+
+def plan(P):
+    return [{"frames": STAGE_FRAMES, "label": f"{lv}% softness", "sub": "", "level": lv, "i": i}
+            for i, lv in enumerate(P["levels"])]
+
+
+def facts(P):
+    return {"levels": P["levels"], "shape": P["shape"], "obstacle": P["obstacle"]}
+
+
+def build(P, shot, quality):
+    import bpy
+    from simlab.three_d import bl
+
+    pal = PALETTES[P["palette"]]
+    frames = shot["frames"]
+    lv = shot["level"] / 100.0
+    bl.reset(frames=frames, samples=48, quality=quality)
+    dark = pal["bg"] < "#5"
+    bl.studio(pal["bg"], light="dramatic" if dark else "soft")
+    obst_mat = bl.material("obst", "#f4f4f6" if not dark else "#3a3b44", "plastic", rough=.35)
+    colliders = []
+    if P["obstacle"] == "spikes":
+        for i, x in enumerate([-0.42, -0.14, 0.14, 0.42]):
+            bpy.ops.mesh.primitive_cone_add(radius1=0.09, radius2=0.0, depth=0.5, location=(x, 0, 0.25), vertices=32)
+            colliders.append(bpy.context.active_object)
+    elif P["obstacle"] == "stairs":
+        for i in range(4):
+            colliders.append(bl.box(f"step{i}", (1.6, 0.45, 0.25 * (4 - i)), (0, -0.9 + i * 0.45, 0.125 * (4 - i))))
+    elif P["obstacle"] == "edge":
+        colliders.append(bl.box("ledge", (0.9, 0.9, 0.7), (-0.55, 0, 0.35), bevel=0.02))
+    for o in colliders:
+        bl.assign(o, obst_mat)
+        bl.smooth(o)
+    floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
+    floor.hide_render = True
+    colliders.append(floor)
+
+    x0 = 0.0 if P["obstacle"] != "stairs" else 0.0
+    y0 = 0.0 if P["obstacle"] != "stairs" else 0.55
+    z0 = P["height"]
+    if P["shape"] == "sphere":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, segments=40, ring_count=20, location=(x0, y0, z0))
+    else:
+        bpy.ops.mesh.primitive_cube_add(size=0.6, location=(x0, y0, z0))
+        o = bpy.context.active_object
+        m = o.modifiers.new("sub", "SUBSURF")
+        m.levels = 3
+        m.subdivision_type = "SIMPLE"
+        bpy.ops.object.modifier_apply(modifier="sub")
+        # round the corners a little so it reads as a soft cube
+        b = o.modifiers.new("cast", "CAST")
+        b.factor = 0.25
+        bpy.ops.object.modifier_apply(modifier="cast")
+    obj = bpy.context.active_object
+    obj.rotation_euler = (0.25, 0.35, 0.1)
+    bl.smooth(obj)
+    color = pal["obj"][shot["i"] % len(pal["obj"])]
+    bl.assign(obj, bl.material("soft", color, P["material"]))
+
+    if lv <= 0.001:
+        bl.rb_world(frames, substeps=20)
+        for cobj in colliders:
+            bl.rb_add(cobj, "PASSIVE", "MESH", friction=.6)
+        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=1.0, friction=.5, bounce=.35)
+        sound, deform, th = "thud", False, 1.5
+    else:
+        for cobj in colliders:
+            cm = cobj.modifiers.new("col", "COLLISION")
+            cobj.collision.thickness_outer = 0.01
+            cobj.collision.cloth_friction = 8
+        k = 1.0 - lv
+        cl = obj.modifiers.new("cloth", "CLOTH")
+        s = cl.settings
+        s.quality = 10
+        s.mass = 0.4
+        s.air_damping = 1.0
+        s.tension_stiffness = 2 + 70 * k * k
+        s.compression_stiffness = 2 + 70 * k * k
+        s.shear_stiffness = 2 + 40 * k * k
+        s.bending_stiffness = 0.05 + 6 * k * k
+        s.tension_damping = 5 + 20 * k
+        s.compression_damping = 5 + 20 * k
+        s.bending_damping = 0.5
+        s.use_pressure = True
+        s.uniform_pressure_force = 2.5 + 14 * k
+        s.pressure_factor = 1.0
+        cs = cl.collision_settings
+        cs.distance_min = 0.006
+        cs.use_self_collision = lv > 0.6
+        cs.self_distance_min = 0.006
+        cl.point_cache.frame_start = 1
+        cl.point_cache.frame_end = frames
+        sub = obj.modifiers.new("smooth", "SUBSURF")
+        sub.levels = 1
+        sub.render_levels = 1
+        sound, deform, th = "squish", True, 1.0
+
+    bl.camera((0.2, -4.3, 1.35), (0, 0, 0.55), lens=48)
+    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": []}

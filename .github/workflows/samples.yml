@@ -1,0 +1,108 @@
+name: samples
+# Review renders. Push a branch named samples-request containing samples.json:
+#   [{"kind": "2d", "template": "escape_rings", "seed": 1}, {"kind": "3d", "template": "cuts", "quality": "preview"}]
+# Results (videos, contact sheets, titles, logs) are force-pushed to branch samples-out.
+on:
+  push:
+    branches: [samples-request]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: samples
+  cancel-in-progress: true
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      items: ${{ steps.p.outputs.items }}
+      tarball: ${{ steps.bv.outputs.tarball }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "items=$(python3 -c 'import json;d=json.load(open("samples.json"));print(json.dumps([dict(x,idx=i) for i,x in enumerate(d)]))')" >> "$GITHUB_OUTPUT"
+      - id: bv
+        run: ./scripts/blender_version.sh
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.items) }}
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/cache@v4
+        if: matrix.item.kind == '3d'
+        with:
+          path: ~/blender
+          key: ${{ needs.plan.outputs.tarball }}
+      - name: Setup
+        run: |
+          if [ "${{ matrix.item.kind }}" = "3d" ]; then BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh; else sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; fi
+          pip install -q -r requirements.txt
+      - name: Render
+        run: |
+          set -o pipefail
+          D=pub/${{ matrix.item.idx }}_${{ matrix.item.template }}
+          mkdir -p $D
+          python scripts/sample.py '${{ toJSON(matrix.item) }}' $D 2>&1 | tee $D/run.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-${{ matrix.item.idx }}
+          path: pub/
+          retention-days: 3
+
+  publish:
+    needs: [plan, render]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: sample-*, path: pub, merge-multiple: true}
+      - name: Check Zernio key (no secret values are written)
+        run: |
+          mkdir -p pub
+          python3 - <<'EOF'
+          import json, os, sys
+          sys.path.insert(0, ".")
+          st = {"key_present": bool(os.environ.get("ZERNIO_API_KEY"))}
+          if st["key_present"]:
+              try:
+                  from simlab.pipeline import zernio
+                  acc = zernio.list_accounts()
+                  items = acc.get("accounts", acc if isinstance(acc, list) else [])
+                  st["accounts"] = [{"platform": a.get("platform"), "id": a.get("_id") or a.get("id")} for a in items]
+              except Exception as e:
+                  st["error"] = str(e)[:300]
+          json.dump(st, open("pub/zernio_status.json", "w"), indent=1)
+          print(st)
+          EOF
+      - name: Push to samples-out
+        run: |
+          cd pub
+          echo "run ${{ github.run_id }}" > RUN.txt
+          git init -q -b samples-out
+          git config user.name "sim-labs-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "samples run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" samples-out

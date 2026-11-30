@@ -1,0 +1,208 @@
+"""The robot's brain. CLI used by the GitHub Actions workflows.
+
+  python -m simlab.pipeline.produce next  --kind 2d|3d     -> writes job.json (or nothing to do)
+  python -m simlab.pipeline.produce render2d --job job.json --out out
+  python -m simlab.pipeline.produce matrix3d --job job.json  -> prints chunk list for the CI matrix
+  python -m simlab.pipeline.produce chunk3d  --job job.json --index K --blender PATH --work work
+  python -m simlab.pipeline.produce assemble3d --job job.json --work work --out out
+  python -m simlab.pipeline.produce publish --job job.json --out out
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import random
+import sys
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[2]
+CFG = json.loads((ROOT / "config.json").read_text())
+STATE = ROOT / "state"
+
+
+def _h(s):
+    return int(hashlib.sha256(s.encode()).hexdigest()[:12], 16)
+
+
+def load_state(kind):
+    p = STATE / f"{kind}.json"
+    return json.loads(p.read_text()) if p.exists() else {"posts": []}
+
+
+def save_state(kind, st):
+    STATE.mkdir(exist_ok=True)
+    st["posts"] = st["posts"][-600:]
+    (STATE / f"{kind}.json").write_text(json.dumps(st, indent=1))
+
+
+def recent_titles():
+    out = []
+    for k in ("2d", "3d"):
+        out += [p.get("title", "") for p in load_state(k)["posts"]]
+    return [t for t in out if t]
+
+
+def slot_time(slot_hour_local: dt.datetime, kind):
+    """Jittered publish time for a slot (deterministic per slot)."""
+    j = CFG["jitter_minutes"][kind]
+    r = random.Random(_h(slot_hour_local.isoformat()))
+    off = r.uniform(-j, j)
+    return slot_hour_local + dt.timedelta(minutes=off)
+
+
+def find_slot(kind, now=None):
+    tz = ZoneInfo(CFG["timezone"])
+    now = now or dt.datetime.now(tz)
+    lo, hi = CFG["lookahead_hours"][kind]
+    taken = {p["slot"] for p in load_state(kind)["posts"]}
+    h = now.replace(minute=0, second=0, microsecond=0)
+    for k in range(0, int(hi) + 2):
+        cand = h + dt.timedelta(hours=k)
+        even = cand.hour % 2 == 0
+        if (kind == "2d") != even:
+            continue
+        when = slot_time(cand, kind)
+        if when < now + dt.timedelta(hours=lo) or when > now + dt.timedelta(hours=hi):
+            continue
+        if cand.isoformat() in taken:
+            continue
+        return cand, when
+    return None, None
+
+
+def choose_template(kind, seed):
+    weights = dict(CFG[f"templates_{kind}"])
+    recent = [p["template"] for p in load_state(kind)["posts"][-3:]]
+    for t in recent:
+        if t in weights and len(weights) > 3:
+            weights[t] *= 0.15          # avoid back-to-back repeats
+    r = random.Random(seed)
+    names = list(weights)
+    return r.choices(names, [weights[n] for n in names])[0]
+
+
+def cmd_next(a):
+    kind = a.kind
+    if a.sample_template:
+        tz = ZoneInfo(CFG["timezone"])
+        slot = dt.datetime.now(tz).replace(minute=0, second=0, microsecond=0)
+        when = slot
+        template = a.sample_template
+    else:
+        if not CFG.get("posting_enabled") and not a.force:
+            print("posting disabled in config.json; nothing to do")
+            return
+        slot, when = find_slot(kind)
+        if slot is None:
+            print("no open slot in the lookahead window")
+            return
+        template = None
+    seed = (_h(slot.isoformat() + kind) + (a.seed_offset or 0)) % (2 ** 31)
+    template = template or choose_template(kind, seed)
+    if kind == "2d":
+        from simlab.two_d import base
+        params, seed2, facts = base.pick(template, seed)
+    else:
+        from simlab.three_d import assemble
+        import numpy as np
+        mod = assemble.load(template)
+        params = mod.sample_params(np.random.default_rng(seed))
+        seed2, facts = seed, mod.facts(params)
+    tiktok = slot.hour in CFG["tiktok_local_hours"]
+    job = {"kind": kind, "slot": slot.isoformat(), "when": when.isoformat(timespec="seconds"),
+           "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok}
+    Path(a.job).write_text(json.dumps(job, indent=1, default=str))
+    print(json.dumps({k: job[k] for k in ("kind", "slot", "when", "template", "tiktok")}))
+    gh = os.environ.get("GITHUB_OUTPUT")
+    if gh:
+        with open(gh, "a") as f:
+            f.write("has_job=true\n")
+
+
+def cmd_render2d(a):
+    from simlab.two_d import base
+    job = json.loads(Path(a.job).read_text())
+    meta = base.render(job["template"], job["params"], a.out, job["seed"])
+    print(json.dumps(meta["facts"]))
+
+
+def cmd_matrix3d(a):
+    from simlab.three_d import assemble
+    job = json.loads(Path(a.job).read_text())
+    js = assemble.jobs(job["template"], job["params"], chunk=a.chunk)
+    idx = list(range(len(js)))
+    print(json.dumps(idx))
+    gh = os.environ.get("GITHUB_OUTPUT")
+    if gh:
+        with open(gh, "a") as f:
+            f.write(f"chunks={json.dumps(idx)}\n")
+
+
+def cmd_chunk3d(a):
+    from simlab.three_d import assemble
+    job = json.loads(Path(a.job).read_text())
+    q = a.quality or CFG.get("render_3d_quality", "final")
+    js = assemble.run_local(job["template"], job["params"], a.work, blender=a.blender, quality=q,
+                            only_jobs={a.index}, chunk=a.chunk)
+    assemble.encode_chunk(a.work, js[a.index])
+
+
+def cmd_assemble3d(a):
+    from simlab.three_d import assemble
+    job = json.loads(Path(a.job).read_text())
+    meta = assemble.assemble(job["template"], job["params"], a.work, a.out, seed=job["seed"])
+    print(json.dumps(meta["facts"]))
+
+
+def cmd_publish(a):
+    from simlab.pipeline import titles, zernio
+    job = json.loads(Path(a.job).read_text())
+    out = Path(a.out)
+    meta = json.loads((out / "meta.json").read_text())
+    t = titles.make(job["template"], meta["facts"], recent_titles(), job["seed"], CFG.get("title_model"))
+    print("title:", t["title"], f"({t['source']})")
+    record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
+              "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"],
+              "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
+    if not CFG.get("posting_enabled") and not a.force:
+        print("posting disabled: not scheduling")
+        (out / "title.json").write_text(json.dumps(t, indent=1))
+        return
+    v_url = zernio.upload(str(out / "video.mp4"), "video/mp4")
+    th_url = zernio.upload(str(out / "thumb.jpg"), "image/jpeg")
+    when_local = job["when"][:19]  # naive local time + timezone field
+    res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
+                               video_url=v_url, thumb_url=th_url,
+                               youtube={"title": t["title"], "description": t["youtube_description"]},
+                               tiktok={"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None,
+                               cfg=CFG)
+    record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"])
+    st = load_state(job["kind"])
+    st["posts"].append(record)
+    save_state(job["kind"], st)
+    print("scheduled:", json.dumps(record))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("next"); p.add_argument("--kind", required=True); p.add_argument("--job", default="job.json")
+    p.add_argument("--sample-template"); p.add_argument("--seed-offset", type=int, default=0); p.add_argument("--force", action="store_true")
+    p = sub.add_parser("render2d"); p.add_argument("--job", default="job.json"); p.add_argument("--out", default="out")
+    p = sub.add_parser("matrix3d"); p.add_argument("--job", default="job.json"); p.add_argument("--chunk", type=int, default=45)
+    p = sub.add_parser("chunk3d"); p.add_argument("--job", default="job.json"); p.add_argument("--index", type=int, required=True)
+    p.add_argument("--blender", default="blender"); p.add_argument("--work", default="work"); p.add_argument("--quality")
+    p.add_argument("--chunk", type=int, default=45)
+    p = sub.add_parser("assemble3d"); p.add_argument("--job", default="job.json"); p.add_argument("--work", default="work"); p.add_argument("--out", default="out")
+    p = sub.add_parser("publish"); p.add_argument("--job", default="job.json"); p.add_argument("--out", default="out"); p.add_argument("--force", action="store_true")
+    a = ap.parse_args()
+    {"next": cmd_next, "render2d": cmd_render2d, "matrix3d": cmd_matrix3d, "chunk3d": cmd_chunk3d,
+     "assemble3d": cmd_assemble3d, "publish": cmd_publish}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
