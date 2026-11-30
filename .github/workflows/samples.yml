@@ -22,30 +22,37 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
-      items: ${{ steps.p.outputs.items }}
+      matrix: ${{ steps.p.outputs.matrix }}
       tarball: ${{ steps.bv.outputs.tarball }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
       - id: p
-        run: echo "items=$(python3 -c 'import json;d=json.load(open("samples.json"));print(json.dumps([dict(x,idx=i) for i,x in enumerate(d)]))')" >> "$GITHUB_OUTPUT"
+        run: python scripts/sample_plan.py
       - id: bv
         run: ./scripts/blender_version.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: sjobs, path: sjobs/, retention-days: 2}
 
   render:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: 20
       matrix:
-        item: ${{ fromJSON(needs.plan.outputs.items) }}
+        item: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
+      - uses: actions/download-artifact@v4
+        with: {name: sjobs, path: sjobs}
       - uses: actions/cache@v4
         if: matrix.item.kind == '3d'
         with:
@@ -55,18 +62,28 @@ jobs:
         run: |
           if [ "${{ matrix.item.kind }}" = "3d" ]; then BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh; else sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; fi
           pip install -q -r requirements.txt
-      - name: Render
+      - name: Render 2D
+        if: matrix.item.kind == '2d'
         run: |
-          set -o pipefail
           D=pub/${{ matrix.item.idx }}_${{ matrix.item.template }}
           mkdir -p $D
-          python scripts/sample.py '${{ toJSON(matrix.item) }}' $D 2>&1 | tee $D/run.log
+          python scripts/sample.py "$(cat sjobs/${{ matrix.item.idx }}.json)" $D 2>&1 | tee $D/run.log
+      - name: Render 3D chunk
+        if: matrix.item.kind == '3d'
+        run: |
+          set -o pipefail
+          J=sjobs/${{ matrix.item.idx }}.json
+          Q=$(python -c "import json;print(json.load(open('$J'))['quality'])")
+          mkdir -p work/${{ matrix.item.idx }}
+          python -m simlab.pipeline.produce chunk3d --job $J --index ${{ matrix.item.chunk }} --blender ~/blender/blender --work work/${{ matrix.item.idx }} --quality $Q 2>&1 | tail -60 | tee work/${{ matrix.item.idx }}/chunk${{ matrix.item.chunk }}.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sample-${{ matrix.item.idx }}
-          path: pub/
-          retention-days: 3
+          name: s${{ matrix.item.idx }}-c${{ matrix.item.chunk }}
+          path: |
+            pub/
+            work/
+          retention-days: 2
 
   publish:
     needs: [plan, render]
@@ -74,13 +91,50 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q -r requirements.txt
       - uses: actions/download-artifact@v4
-        with: {pattern: sample-*, path: pub, merge-multiple: true}
-      - name: Check Zernio key (no secret values are written)
+        with: {pattern: "s*-c*", path: dl, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {name: sjobs, path: sjobs}
+      - name: Stitch 3D samples
         run: |
           mkdir -p pub
+          [ -d dl/pub ] && cp -r dl/pub/* pub/ || true
+          python3 - <<'EOF'
+          import glob, json, os, shutil, sys, traceback
+          sys.path.insert(0, ".")
+          from simlab.three_d import assemble
+          from simlab.common import video
+          from simlab.pipeline import titles
+          for jf in sorted(glob.glob("sjobs/*.json")):
+              job = json.load(open(jf))
+              if job.get("kind") != "3d":
+                  continue
+              idx, name = job["idx"], job["template"]
+              D = f"pub/{idx}_{name}"
+              os.makedirs(D, exist_ok=True)
+              for f in glob.glob(f"dl/work/{idx}/*.log") + glob.glob(f"dl/work/{idx}/shot*/log_*.json"):
+                  shutil.copy(f, os.path.join(D, os.path.basename(os.path.dirname(f)) + "_" + os.path.basename(f)))
+              st = {"item": job}
+              try:
+                  meta = assemble.assemble(name, job["params"], f"dl/work/{idx}", D, seed=job["seed"])
+                  video.contact_sheet(f"{D}/video.mp4", f"{D}/sheet.png", n=12, cols=6, width=240)
+                  t = titles.make(name, meta["facts"], [], job["seed"])
+                  st.update(ok=True, facts=meta["facts"], title=t["title"], title_source=t["source"])
+              except Exception:
+                  st.update(ok=False, error=traceback.format_exc()[-3000:])
+              json.dump(st, open(f"{D}/status.json", "w"), indent=1, default=str)
+              print(idx, name, st.get("ok"), st.get("error", "")[-400:])
+          EOF
+      - name: Check Zernio key (no secret values are written)
+        run: |
           python3 - <<'EOF'
           import json, os, sys
           sys.path.insert(0, ".")
@@ -99,6 +153,7 @@ jobs:
       - name: Push to samples-out
         run: |
           cd pub
+          find . -name "*.mp4" -size +95M -delete
           echo "run ${{ github.run_id }}" > RUN.txt
           git init -q -b samples-out
           git config user.name "sim-labs-bot"
