@@ -10,7 +10,7 @@
   "lookahead_hours": {"2d": [1.0, 12], "3d": [2.0, 20]},
   "templates_2d": {
     "escape_rings": 3, "multiply_race": 2, "grow_ball": 2, "ellipse_foci": 2,
-    "chaos_balls": 2, "pendulum_wave": 1, "galton_board": 1, "double_pendulum": 1, "orbit_string": 2, "paint_ball": 2
+    "chaos_balls": 2, "pendulum_wave": 1, "galton_board": 1, "double_pendulum": 1, "orbit_string": 2, "paint_ball": 2, "harmonograph": 2
   },
   "templates_3d": {
     "cuts": 3, "softness": 3, "dragon": 2, "domino": 2, "marbles": 2, "cloth_res": 2, "squeeze": 4, "press": 3

@@ -15,7 +15,8 @@ TAGS = {
     "grow_ball": ["#bouncingball", "#asmr"], "ellipse_foci": ["#math", "#geometry", "#optics"],
     "chaos_balls": ["#chaostheory", "#butterflyeffect"], "pendulum_wave": ["#pendulum", "#science"],
     "galton_board": ["#probability", "#math", "#statistics"], "double_pendulum": ["#chaostheory", "#doublependulum"],
-    "cuts": ["#blender", "#3d", "#rigidbody"], "softness": ["#blender", "#3d", "#softbody"],
+    "cuts": ["#blender", "#3d", "#rigidbody"], "orbit_string": ["#math", "#cardioid"],
+    "paint_ball": ["#bouncingball", "#asmr"], "harmonograph": ["#pendulum", "#art", "#math"], "softness": ["#blender", "#3d", "#softbody"],
     "dragon": ["#fractal", "#math", "#blender"], "domino": ["#domino", "#blender", "#3d"],
     "marbles": ["#marbles", "#blender", "#3d"], "cloth_res": ["#clothsim", "#blender", "#3d"],
     "squeeze": ["#softbody", "#blender", "#3d"], "press": ["#hydraulicpress", "#softbody", "#blender"],
@@ -105,8 +106,15 @@ def offline(template, f, rng):
     elif template == "press":
         T += ["Hydraulic press vs 0% to 100% softness", "What the press does at every softness",
               "0% vs 100% soft under a hydraulic press", "Soft body vs hydraulic press"]
-    elif template in ("orbit_string", "paint_ball"):
-        T += ["Hypnotic patterns from simple rules"]
+    elif template == "orbit_string":
+        T += [f"Connect {f['points']} points with one rule", "Multiplication tables make this?",
+              "Times tables on a circle", f"From x{int(f['from'])} to x{int(f['to'])}: hidden shapes in multiplication"]
+    elif template == "paint_ball":
+        T += ["Can it paint the whole circle?", f"Painting a circle with {f['balls']} bouncing ball{'s' if f['balls'] > 1 else ''}",
+              f"{f['bounces']} bounces to paint everything", "Every bounce changes the colour"]
+    elif template == "harmonograph":
+        T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
+              "What two swinging pendulums can draw"]
     if not T:
         T = ["Satisfying physics simulation"]
     return rng.choice(T)
