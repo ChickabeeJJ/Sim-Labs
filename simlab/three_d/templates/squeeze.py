@@ -10,7 +10,7 @@ BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#d6d4cf"]
 def sample_params(rng):
     sets = [[0, 25, 50, 75, 100], [0, 50, 100], [0, 25, 50, 100], [10, 40, 70, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "bg": int(rng.integers(len(BGS))),
-            "obstacle": str(rng.choice(["ring", "hole", "ring"])),
+            "obstacle": str(rng.choice(["ring", "hole", "rings3"])),
             "shape": str(rng.choice(["capsule", "capsule", "sphere"])),
             "material": str(rng.choice(["gold", "chrome", "gold", "glass"])),
             "ring_mat": str(rng.choice(["marble", "concrete", "chrome"])), "cam_x": float(rng.uniform(-.4, .4))}
@@ -51,13 +51,17 @@ def build(P, shot, quality):
         bpy.data.objects.remove(cutter)
         drop_z = ped_top + 0.9
     else:
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.27, minor_radius=0.1, location=(0, 0, ped_top + 0.55),
-                                         major_segments=72, minor_segments=24)
-        ring = bpy.context.active_object
-        bl.smooth(ring)
-        bl.assign(ring, bl.textured("ring", P["ring_mat"]))
-        colliders.append(ring)
-        drop_z = ped_top + 1.35
+        n_rings = 3 if P["obstacle"] == "rings3" else 1
+        rmat = bl.textured("ring", P["ring_mat"])
+        for i in range(n_rings):
+            z = ped_top + 0.55 + (n_rings - 1 - i) * 0.42
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.27 + 0.03 * (n_rings - 1 - i),  # top ring widest
+                                             minor_radius=0.1, location=(0, 0, z), major_segments=72, minor_segments=24)
+            ring = bpy.context.active_object
+            bl.smooth(ring)
+            bl.assign(ring, rmat)
+            colliders.append(ring)
+        drop_z = ped_top + 1.35 + (n_rings - 1) * 0.42
     bl.smooth(ped)
     colliders.append(ped)
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
@@ -117,5 +121,8 @@ def build(P, shot, quality):
         sub.levels = 1
         sub.render_levels = 1
         sound, deform, th = "squish", True, 0.9
-    bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)
+    if P["obstacle"] == "rings3":
+        bl.camera((P["cam_x"], -4.8, ped_top + 1.0), (0, 0, ped_top + 0.7), lens=50)
+    else:
+        bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": []}
