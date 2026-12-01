@@ -40,7 +40,7 @@ def plan(P):
     for i, c in enumerate(P["cuts"]):
         _, _, total = timeline(c)
         pieces = (c + 1) ** 3
-        shots.append({"frames": int(total * FPS), "label": f"{3 * c} cut{'s' if c > 1 else ''}",
+        shots.append({"frames": int(total * FPS), "label": f"{3 * c} cuts",
                       "sub": f"{pieces:,} pieces", "cuts": c, "i": i})
     return shots
 

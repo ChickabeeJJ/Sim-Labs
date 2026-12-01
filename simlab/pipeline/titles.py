@@ -73,7 +73,8 @@ def offline(template, f, rng):
               "A tiny difference becomes total chaos", "Double pendulums: order to chaos"]
     elif template == "cuts":
         c = f["cuts"]
-        T += [f"1 cut vs {c[-1]} cuts", f"{c[0]} cut vs {c[-1]} cuts vs {_n(f['max_pieces'])} pieces",
+        T += [f"{c[0]} cuts vs {c[-1]} cuts", f"{c[0]} cuts vs {c[-1]} cuts: {_n(f['max_pieces'])} pieces",
+              "Slicing a cube one wire at a time", f"{c[-1]} wire cuts, then it falls apart",
               f"What {c[-1]} cuts do to a cube", f"Cutting a cube into {_n(f['max_pieces'])} pieces",
               f"From 8 pieces to {_n(f['max_pieces'])}"]
     elif template == "softness":
