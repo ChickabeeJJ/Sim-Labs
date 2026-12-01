@@ -110,8 +110,11 @@ def offline(template, f, rng):
         T += [f"Connect {f['points']} points with one rule", "Multiplication tables make this?",
               "Times tables on a circle", f"From x{int(f['from'])} to x{int(f['to'])}: hidden shapes in multiplication"]
     elif template == "paint_ball":
-        T += ["Can it paint the whole circle?", f"Painting a circle with {f['balls']} bouncing ball{'s' if f['balls'] > 1 else ''}",
-              f"{f['bounces']} bounces to paint everything", "Every bounce changes the colour"]
+        m = f.get("mode", "grow")
+        T += ["Can it paint the whole circle?", f"{f['bounces']} bounces to paint everything",
+              {"grow": "It grows every hit until the circle is painted", "split": "One ball duplicates every hit... watch",
+               "speed": "Every hit makes it faster: can it paint it all?"}[m],
+              {"grow": "Ball grows every bounce", "split": "1 ball becomes 64", "speed": "Faster every bounce"}[m]]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]

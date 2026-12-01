@@ -14,7 +14,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[0, 25, 50, 75, 100], [0, 50, 100], [0, 10, 50, 90, 100], [0, 33, 66, 100]]
+    sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "shape": str(rng.choice(["cube", "sphere", "cube"])),
             "obstacle": str(rng.choice(["floor", "spikes", "stairs", "edge"])),

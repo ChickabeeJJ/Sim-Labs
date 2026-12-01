@@ -8,9 +8,9 @@ BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#d6d4cf"]
 
 
 def sample_params(rng):
-    sets = [[0, 25, 50, 75, 100], [0, 50, 100], [0, 25, 50, 100], [10, 40, 70, 100]]
+    sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "bg": int(rng.integers(len(BGS))),
-            "obstacle": str(rng.choice(["ring", "hole", "rings3"])),
+            "obstacle": str(rng.choice(["ring", "rings3"])),
             "shape": str(rng.choice(["capsule", "capsule", "sphere"])),
             "material": str(rng.choice(["gold", "chrome", "gold", "glass"])),
             "ring_mat": str(rng.choice(["marble", "concrete", "chrome"])), "cam_x": float(rng.uniform(-.4, .4))}

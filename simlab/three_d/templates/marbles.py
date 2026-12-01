@@ -11,7 +11,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[1, 10, 100, 1000], [10, 100, 1000], [1, 50, 500, 1500], [5, 50, 500]]
+    sets = [[1, 10, 50, 100, 500], [5, 25, 100, 250, 1000], [1, 5, 25, 100, 500], [10, 50, 100, 250, 750]]
     return {"counts": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "material": str(rng.choice(["glossy", "metal", "ceramic"])), "jar": str(rng.choice(["cylinder", "box"]))}
 
@@ -106,7 +106,11 @@ def build(P, shot, quality):
         o = proto if not objs else bl.rb_clone(proto, f"m{k}", (x, y, z))
         if o is proto:
             o.location = (x, y, z)
-        o.color = bl.hex_rgba(rnd.choice(cols))
+        # colour follows drop order along the palette (a smooth gradient, not random)
+        f = k / max(1, n - 1) * (len(cols) - 1)
+        a_, b_ = int(f), min(int(f) + 1, len(cols) - 1)
+        ca, cb = bl.hex_rgba(cols[a_]), bl.hex_rgba(cols[b_])
+        o.color = tuple(ca[q] * (1 - (f - a_)) + cb[q] * (f - a_) for q in range(3)) + (1,)
         objs.append(o)
         k += 1
     top = 1.25 + (n // (side * side)) * step

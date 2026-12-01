@@ -231,8 +231,8 @@ VOICES = {
 }
 
 
-LOUD = {"note": .8, "tick": .35, "wood": .5, "pop": .7, "shatter": .6, "whoosh": .45, "glass": .5,
-        "metal": .75, "thud": 1.0, "squish": .9, "rubber": .8, "slice": .7, "crack": .9}
+LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "shatter": .6, "whoosh": .4, "glass": .45,
+        "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6}
 
 
 # --------------------------------------------------------------------------- beds

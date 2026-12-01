@@ -54,6 +54,8 @@ def main():
         tr = bl.Tracker(info["track"], info["sound"], fps=fps, threshold=info.get("threshold", 1.2),
                         deform=info.get("deform", False), max_per_frame=info.get("max_per_frame", 6))
         tr.run(1, f1)
+        for e in tr.events:  # physics impacts sit under the soundtrack, not on top of it
+            e["gain"] = info.get("impact_gain", 0.45)
         events += tr.events
         log["sim_s"] = round(time.time() - t1, 1)
     lo, hi = (f0 - 1) / fps, f1 / fps

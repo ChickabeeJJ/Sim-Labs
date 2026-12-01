@@ -11,7 +11,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[3, 10, 32, 100], [3, 10, 100], [4, 16, 64, 128], [5, 20, 80]]
+    sets = [[3, 5, 10, 32, 100], [2, 4, 8, 16, 64], [3, 6, 12, 24, 80], [4, 8, 16, 40, 100]]
     return {"res": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "target": str(rng.choice(["sphere", "cube", "torus", "cylinder"])), "silky": bool(rng.random() < .5)}
 
