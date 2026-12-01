@@ -1,0 +1,11 @@
+[
+ {"kind": "3d", "template": "cuts", "seed": 3, "params": {"cuts": [1, 2, 3, 4, 5], "palette": 0}},
+ {"kind": "3d", "template": "softness", "seed": 5, "params": {"palette": 4, "obstacle": "spikes"}},
+ {"kind": "3d", "template": "squeeze", "seed": 1, "params": {"material": "gold", "obstacle": "ring"}},
+ {"kind": "3d", "template": "press", "seed": 2, "params": {"material": "gold"}},
+ {"kind": "3d", "template": "marbles", "seed": 3},
+ {"kind": "3d", "template": "cloth_res", "seed": 7},
+ {"kind": "2d", "template": "paint_ball", "seed": 51, "params": {"mode": "grow"}},
+ {"kind": "2d", "template": "paint_ball", "seed": 52, "params": {"mode": "split"}},
+ {"kind": "2d", "template": "paint_ball", "seed": 53, "params": {"mode": "speed"}}
+]
