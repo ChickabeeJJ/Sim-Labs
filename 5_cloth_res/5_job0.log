@@ -1,0 +1,30 @@
+0 | Mem:66.89M, Peak:67.02M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:40 Mem:76.80M (Peak 147.15M) | Time:00:00.00 | Mem:66.90M, Peak:67.02M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:40 Mem:76.80M (Peak 147.15M) | Time:00:00.00 | Mem:66.90M, Peak:67.02M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:40 Mem:76.80M (Peak 147.15M) | Time:00:00.00 | Mem:66.93M, Peak:67.02M | Scene, ViewLayer | Updating Scene BVH | Building BVH 0%
+Fra:40 Mem:76.80M (Peak 147.15M) | Time:00:00.00 | Mem:66.98M, Peak:67.02M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:40 Mem:76.80M (Peak 147.15M) | Time:00:00.00 | Mem:66.98M, Peak:67.02M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:66.98M, Peak:67.02M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Objects Flags
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Images
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Camera Volume
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Lookup Tables
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Lights
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Integrator
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Film
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Lookup Tables
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Baking
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.00 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Sample 0/14
+Fra:40 Mem:76.83M (Peak 147.15M) | Time:00:00.57 | Remaining:00:07.44 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Sample 1/14
+Fra:40 Mem:104.96M (Peak 147.15M) | Time:00:11.66 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Sample 14/14
+Fra:40 Mem:104.96M (Peak 147.15M) | Time:00:11.66 | Mem:67.02M, Peak:67.02M | Scene, ViewLayer | Finished
+Saved: 'work/5/shot0/f_0040.png'
+Time: 00:11.73 (Saving: 00:00.06)
+
+SHOT_DONE {"template": "cloth_res", "shot": 0, "range": [1, 40], "build_s": 0.1, "baked": true, "sim_s": 0.2, "render_s": 460.2, "per_frame_s": 11.5}
+
+Blender quit
+

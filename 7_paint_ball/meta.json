@@ -1,0 +1,26 @@
+{
+  "template": "paint_ball",
+  "kind": "2d",
+  "params": {
+    "balls": 1,
+    "mode": "split",
+    "brush": 29.742262956352917,
+    "gravity": 707.8174316759714,
+    "speed": 1001.916862450946,
+    "hue0": 0.5502923925747931,
+    "hue_step": 0.01574670745851036,
+    "scale": "lydian",
+    "root": 261.6,
+    "bg": "#0b0b10"
+  },
+  "seed": 52,
+  "facts": {
+    "balls": 64,
+    "mode": "split",
+    "bounces": 1167,
+    "covered": 99.0,
+    "duration": 46.02,
+    "render_seconds": 464.6,
+    "events": 1168
+  }
+}

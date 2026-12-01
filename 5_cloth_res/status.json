@@ -1,0 +1,38 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "cloth_res",
+  "seed": 7,
+  "params": {
+   "res": [
+    4,
+    8,
+    16,
+    40,
+    100
+   ],
+   "palette": 1,
+   "target": "torus",
+   "silky": false
+  },
+  "quality": "final",
+  "idx": 5
+ },
+ "ok": true,
+ "facts": {
+  "vertices": [
+   16,
+   64,
+   256,
+   1600,
+   10000
+  ],
+  "target": "torus",
+  "duration": 20.0,
+  "events": 25,
+  "render_seconds": 11755.8,
+  "per_frame_s": 19.59
+ },
+ "title": "Cloth with 16 to 10,000 vertices",
+ "title_source": "offline"
+}

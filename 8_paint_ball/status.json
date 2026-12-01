@@ -1,0 +1,23 @@
+{
+ "item": {
+  "kind": "2d",
+  "template": "paint_ball",
+  "seed": 53,
+  "params": {
+   "mode": "speed"
+  },
+  "idx": 8
+ },
+ "ok": true,
+ "facts": {
+  "balls": 1,
+  "mode": "speed",
+  "bounces": 145,
+  "covered": 99.1,
+  "duration": 46.73,
+  "render_seconds": 329.5,
+  "events": 146
+ },
+ "title": "145 bounces to paint everything",
+ "title_source": "offline"
+}

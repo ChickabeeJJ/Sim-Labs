@@ -1,0 +1,40 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "cuts",
+  "seed": 3,
+  "params": {
+   "cuts": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "palette": 0,
+   "material": "plastic",
+   "pedestal_r": 0.26410195721651175,
+   "cam_side": 0.16432407212873557
+  },
+  "quality": "final",
+  "idx": 0
+ },
+ "ok": true,
+ "facts": {
+  "cuts": [
+   3,
+   6,
+   9,
+   12,
+   15
+  ],
+  "max_pieces": 216,
+  "material": "plastic",
+  "duration": 32.93,
+  "events": 336,
+  "render_seconds": 17090.8,
+  "per_frame_s": 17.3
+ },
+ "title": "3 cut vs 15 cuts vs 216 pieces",
+ "title_source": "offline"
+}

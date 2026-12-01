@@ -1,0 +1,23 @@
+{
+ "item": {
+  "kind": "2d",
+  "template": "paint_ball",
+  "seed": 52,
+  "params": {
+   "mode": "split"
+  },
+  "idx": 7
+ },
+ "ok": true,
+ "facts": {
+  "balls": 64,
+  "mode": "split",
+  "bounces": 1167,
+  "covered": 99.0,
+  "duration": 46.02,
+  "render_seconds": 464.6,
+  "events": 1168
+ },
+ "title": "One ball duplicates every hit... watch",
+ "title_source": "offline"
+}

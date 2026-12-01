@@ -1,0 +1,31 @@
+{
+  "template": "cloth_res",
+  "kind": "3d",
+  "params": {
+    "res": [
+      4,
+      8,
+      16,
+      40,
+      100
+    ],
+    "palette": 1,
+    "target": "torus",
+    "silky": false
+  },
+  "seed": 7,
+  "facts": {
+    "vertices": [
+      16,
+      64,
+      256,
+      1600,
+      10000
+    ],
+    "target": "torus",
+    "duration": 20.0,
+    "events": 25,
+    "render_seconds": 11755.8,
+    "per_frame_s": 19.59
+  }
+}

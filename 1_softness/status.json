@@ -1,0 +1,41 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "softness",
+  "seed": 5,
+  "params": {
+   "levels": [
+    0,
+    25,
+    50,
+    75,
+    100
+   ],
+   "palette": 4,
+   "shape": "cube",
+   "obstacle": "spikes",
+   "material": "rubber",
+   "height": 2.0122604488337137
+  },
+  "quality": "final",
+  "idx": 1
+ },
+ "ok": true,
+ "facts": {
+  "levels": [
+   0,
+   25,
+   50,
+   75,
+   100
+  ],
+  "shape": "cube",
+  "obstacle": "spikes",
+  "duration": 20.0,
+  "events": 6,
+  "render_seconds": 10813.5,
+  "per_frame_s": 18.02
+ },
+ "title": "Rigid vs jelly vs squishy",
+ "title_source": "offline"
+}

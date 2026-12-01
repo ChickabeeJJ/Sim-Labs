@@ -1,0 +1,26 @@
+{
+  "template": "paint_ball",
+  "kind": "2d",
+  "params": {
+    "balls": 1,
+    "mode": "grow",
+    "brush": 27.0713836078874,
+    "gravity": 601.9626537657432,
+    "speed": 1066.7855574970663,
+    "hue0": 0.7862042206858755,
+    "hue_step": 0.009733664357816392,
+    "scale": "major",
+    "root": 220.0,
+    "bg": "#050a18"
+  },
+  "seed": 51,
+  "facts": {
+    "balls": 1,
+    "mode": "grow",
+    "bounces": 47,
+    "covered": 99.2,
+    "duration": 45.98,
+    "render_seconds": 276.0,
+    "events": 48
+  }
+}

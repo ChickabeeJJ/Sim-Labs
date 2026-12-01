@@ -1,0 +1,36 @@
+{
+  "template": "squeeze",
+  "kind": "3d",
+  "params": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "bg": 1,
+    "obstacle": "ring",
+    "shape": "sphere",
+    "material": "gold",
+    "ring_mat": "marble",
+    "cam_x": 0.3589195577097951
+  },
+  "seed": 1,
+  "facts": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "obstacle": "ring",
+    "shape": "sphere",
+    "material": "gold",
+    "duration": 20.0,
+    "events": 13,
+    "render_seconds": 10985.5,
+    "per_frame_s": 18.31
+  }
+}

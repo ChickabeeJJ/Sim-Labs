@@ -1,0 +1,34 @@
+{
+  "template": "softness",
+  "kind": "3d",
+  "params": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "palette": 4,
+    "shape": "cube",
+    "obstacle": "spikes",
+    "material": "rubber",
+    "height": 2.0122604488337137
+  },
+  "seed": 5,
+  "facts": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "shape": "cube",
+    "obstacle": "spikes",
+    "duration": 20.0,
+    "events": 6,
+    "render_seconds": 10813.5,
+    "per_frame_s": 18.02
+  }
+}

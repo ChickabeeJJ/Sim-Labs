@@ -1,0 +1,33 @@
+{
+  "template": "cuts",
+  "kind": "3d",
+  "params": {
+    "cuts": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "palette": 0,
+    "material": "plastic",
+    "pedestal_r": 0.26410195721651175,
+    "cam_side": 0.16432407212873557
+  },
+  "seed": 3,
+  "facts": {
+    "cuts": [
+      3,
+      6,
+      9,
+      12,
+      15
+    ],
+    "max_pieces": 216,
+    "material": "plastic",
+    "duration": 32.93,
+    "events": 336,
+    "render_seconds": 17090.8,
+    "per_frame_s": 17.3
+  }
+}

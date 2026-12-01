@@ -1,0 +1,33 @@
+{
+  "template": "press",
+  "kind": "3d",
+  "params": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "bg": 3,
+    "shape": "sphere",
+    "material": "gold",
+    "color": "#59c3ff"
+  },
+  "seed": 2,
+  "facts": {
+    "levels": [
+      0,
+      25,
+      50,
+      75,
+      100
+    ],
+    "shape": "sphere",
+    "material": "gold",
+    "duration": 20.0,
+    "events": 14,
+    "render_seconds": 10192.9,
+    "per_frame_s": 16.99
+  }
+}

@@ -1,0 +1,40 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "press",
+  "seed": 2,
+  "params": {
+   "levels": [
+    0,
+    25,
+    50,
+    75,
+    100
+   ],
+   "bg": 3,
+   "shape": "sphere",
+   "material": "gold",
+   "color": "#59c3ff"
+  },
+  "quality": "final",
+  "idx": 3
+ },
+ "ok": true,
+ "facts": {
+  "levels": [
+   0,
+   25,
+   50,
+   75,
+   100
+  ],
+  "shape": "sphere",
+  "material": "gold",
+  "duration": 20.0,
+  "events": 14,
+  "render_seconds": 10192.9,
+  "per_frame_s": 16.99
+ },
+ "title": "Hydraulic press vs 0% to 100% softness",
+ "title_source": "offline"
+}

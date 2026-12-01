@@ -1,0 +1,23 @@
+{
+ "item": {
+  "kind": "2d",
+  "template": "paint_ball",
+  "seed": 51,
+  "params": {
+   "mode": "grow"
+  },
+  "idx": 6
+ },
+ "ok": true,
+ "facts": {
+  "balls": 1,
+  "mode": "grow",
+  "bounces": 47,
+  "covered": 99.2,
+  "duration": 45.98,
+  "render_seconds": 276.0,
+  "events": 48
+ },
+ "title": "47 bounces to paint everything",
+ "title_source": "offline"
+}
