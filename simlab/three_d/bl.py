@@ -345,8 +345,9 @@ def collider(o, thickness=0.02, friction=5.0):
     o.modifiers.new("col", "COLLISION")
     o.collision.thickness_outer = thickness
     o.collision.cloth_friction = friction
-    o.collision.damping = 0.6
-    o.collision.friction = 0.6
+    for name, val in (("damping_factor", 0.6), ("damping", 0.6), ("friction_factor", 0.6)):
+        if hasattr(o.collision, name):
+            setattr(o.collision, name, val)
     return o
 
 
