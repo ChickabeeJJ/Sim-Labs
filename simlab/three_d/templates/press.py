@@ -102,7 +102,8 @@ def build(P, shot, quality):
         cl.point_cache.frame_end = frames
         sub = obj.modifiers.new("smooth", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
         sound, deform = "squish", True
-    bl.camera((0.25, -4.6, 1.3), (0, 0, 1.2), lens=45)
+    # camera at anvil height so the gap between plate and anvil (the squash) is in view
+    bl.camera((0.35, -4.4, top + 0.28), (0, 0, top + 0.45), lens=45)
     ev = [{"t": f_dn / 30, "kind": "whoosh", "intensity": .35}, {"t": f_lo / 30, "kind": "thud", "intensity": .7}]
     if lv >= 0.999:
         # payoff: at 100% the press pops it - the moment the plate has squashed it to half height
