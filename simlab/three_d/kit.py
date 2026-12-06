@@ -136,3 +136,40 @@ def on_ramp(pt, x0, height, r, lift=0.0):
     nx, nz = x0 - pt[0], height - pt[1]
     d = math.hypot(nx, nz) or 1.0
     return (pt[0] + nx / d * (r + 0.004), 0.0, pt[1] + nz / d * (r + 0.004) + lift)
+
+
+def track(prof, width=0.6, thick=0.08, name="track"):
+    """Solid sheet swept along an x-z profile (list of points, left to right)."""
+    import bpy
+    verts, faces = [], []
+    for y in (-width / 2, width / 2):
+        for (x, z) in prof:
+            verts.append((x, y, z))
+    n = len(prof)
+    for j in range(n - 1):
+        faces.append((j, j + 1, n + j + 1, n + j))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    sol = o.modifiers.new("t", "SOLIDIFY")
+    sol.thickness = thick
+    sol.offset = -1
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.modifier_apply(modifier="t")
+    for p in me.polygons:
+        p.use_smooth = True
+    return o
+
+
+def on_profile(prof, i, r):
+    """Centre of a ball of radius r resting on profile point i (offset along the upward normal)."""
+    a, b = prof[max(i - 1, 0)], prof[min(i + 1, len(prof) - 1)]
+    tx, tz = b[0] - a[0], b[1] - a[1]
+    d = math.hypot(tx, tz) or 1.0
+    nx, nz = -tz / d, tx / d
+    if nz < 0:
+        nx, nz = -nx, -nz
+    return (prof[i][0] + nx * (r + 0.004), 0.0, prof[i][1] + nz * (r + 0.004))

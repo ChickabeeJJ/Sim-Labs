@@ -81,7 +81,8 @@
     "turntable": 2,
     "catapult": 2,
     "stairs_cascade": 2,
-    "shape_race": 2
+    "shape_race": 0,
+    "ski_jump": 2
   },
   "youtube": {
     "categoryId": "28",
