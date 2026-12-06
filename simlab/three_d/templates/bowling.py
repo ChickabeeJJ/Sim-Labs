@@ -24,6 +24,10 @@ def build(P, shot, quality):
     import bpy
     from simlab.three_d import bl, kit
     pal = kit.setup(P, shot, quality, size=80, back_y=16)
+    for nm in ("fill", "rim"):                 # these panels sit inside this wide camera's view
+        o = bpy.data.objects.get(nm)
+        if o is not None:
+            bpy.data.objects.remove(o, do_unlink=True)
     bl.rb_world(shot["frames"], substeps=24, iterations=20)
     kit.floor_col(friction=0.4)
     n = shot["count"]
