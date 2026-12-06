@@ -256,6 +256,10 @@ def studio(bg="#d8d9de", floor_rough=0.6, light="soft", world_strength=0.35, siz
         d.color = color
         o = bpy.data.objects.new(name, d)
         o.location = loc
+        try:
+            o.visible_camera = False      # light panels must never show up in frame
+        except Exception:
+            pass
         bpy.context.scene.collection.objects.link(o)
         look_at(o, (0, 0, 0.6))
         return o
@@ -656,12 +660,12 @@ LIQUIDS = {
     "water": ("#9fd3ff", "clear", None),
     "milk": ("#f4f1ea", "opaque", None),
     "oil": ("#e8b33c", "clear", 0.02),
-    "juice": ("#ff7300", "clear", None),
+    "juice": ("#ffa31a", "clear", None),
     "honey": ("#c27400", "clear", 0.6),
     "chocolate": ("#5a3420", "opaque", 0.3),
     "slime": ("#7fe35a", "opaque", 1.5),
     "paint": ("#3d7bff", "opaque", 0.08),
-    "lava": ("#ff3c00", "lava", 3.0),
+    "lava": ("#ff6a00", "lava", 3.0),
     "mercury": ("#d8dde3", "metal", None),
 }
 
@@ -678,10 +682,10 @@ def liquid_material(name):
     if kind == "metal":
         return material(f"liq_{name}", col, "metal", rough=0.05)
     if kind == "lava":
-        m = material(f"liq_{name}", "#1a0c06", "stone", rough=0.6)
+        m = material(f"liq_{name}", "#5a1a04", "stone", rough=0.55)
         b = m.node_tree.nodes.get("Principled BSDF")
         _inp(b, ["Emission Color", "Emission"], hex_rgba(col))
-        _inp(b, "Emission Strength", 2.2)
+        _inp(b, "Emission Strength", 0.9)
         return m
     return material(f"liq_{name}", col, "glossy", rough=0.12)
 

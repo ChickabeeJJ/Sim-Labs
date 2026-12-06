@@ -57,6 +57,10 @@ def build(P, shot, quality):
         x = xl + 0.5 * j
         s = bl.box(f"mk{j}", (0.015, 0.7, 0.002), (x, 0, 0.001))
         bl.assign(s, mk)
-    reach = xl + 0.4 + 1.6 * H * math.sin(2 * k) + 0.3
-    kit.frame(-L - 0.15, reach, 0.0, H + 0.45, lens=32, side=0.22, tilt=0.22)
+    # side camera that pans to keep the ball in frame (Track To on the baked ball)
+    cam = kit.cam((0.2, -3.4, 0.9 + 0.3 * H), (0, 0, 0.4), lens=38)
+    c = cam.constraints.new("DAMPED_TRACK")
+    c.target = ball
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.influence = 0.85
     return {"track": [ball], "sound": "rubber", "threshold": 0.8, "events": []}
