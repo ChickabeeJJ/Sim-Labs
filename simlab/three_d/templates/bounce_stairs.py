@@ -35,7 +35,7 @@ def build(P, shot, quality):
     bl.assign(rp, m)
     bl.rb_add(rp, "PASSIVE", "MESH", friction=.4, bounce=.3)
     lv = shot["level"] / 100
-    ball = kit.sphere(P["ball_r"], (x_top + 0.06, 0, top + 0.7 + P["ball_r"] + 0.02))
+    ball = kit.sphere(P["ball_r"], kit.on_ramp((x_top, z_top), -0.17, 0.7, P["ball_r"], lift=top))
     bl.assign(ball, kit.mat_for(pal, shot["i"], "glossy", "ball"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=1.0, friction=.4, bounce=lv, damping=(0.0, 0.05))
     span = n * 0.34

@@ -55,7 +55,7 @@ def build(P, shot, quality):
     bl.assign(rp, kit.mat_for(pal, 5, "plastic", "rp"))
     bl.rb_add(rp, "PASSIVE", "MESH", friction=.3)
     br = 0.16
-    ball = kit.sphere(br, (xt + 0.08, 0, zt + br + 0.02))
+    ball = kit.sphere(br, kit.on_ramp((xt, zt), -0.6, 1.1, br))
     bl.assign(ball, bl.textured("ball", P["ball"]) if P["ball"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "ball"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=7.0, friction=.3, bounce=.1)
     depth = x0 + rows * sp

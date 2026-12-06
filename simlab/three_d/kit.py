@@ -71,7 +71,7 @@ def ramp(width=0.8, height=1.4, length=1.6, thick=0.12, name="ramp", x0=0.0):
     bpy.ops.object.modifier_apply(modifier="t")
     for p in me.polygons:
         p.use_smooth = True
-    return o, prof[0], prof[-1]
+    return o, prof[5], prof[-1]      # start point sits a little way down the curve so it rolls
 
 
 def stairs(n=6, step_w=0.35, step_h=0.22, width=1.2, name="step"):
@@ -128,3 +128,11 @@ def frame(xmin, xmax, zmin, zmax, lens=40, side=0.0, tilt=0.16, text_room=0.22, 
     cx = (xmin + xmax) / 2
     cz = zmin + H / 2 - 0.02
     return cam((cx + side * dist, -dist, cz + tilt * dist), (cx, 0, cz), lens=lens)
+
+
+def on_ramp(pt, x0, height, r, lift=0.0):
+    """Centre for a ball of radius r resting on the ramp surface point `pt`
+    (offset along the surface normal, which points at the arc centre (x0, height))."""
+    nx, nz = x0 - pt[0], height - pt[1]
+    d = math.hypot(nx, nz) or 1.0
+    return (pt[0] + nx / d * (r + 0.004), 0.0, pt[1] + nz / d * (r + 0.004) + lift)

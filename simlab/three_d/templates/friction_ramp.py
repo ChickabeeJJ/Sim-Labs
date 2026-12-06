@@ -40,5 +40,5 @@ def build(P, shot, quality):
     blk.location = (-d * math.cos(a) + math.sin(a) * (dims[2] / 2 + 0.045), 0, slope.location.z + d * math.sin(a) + math.cos(a) * (dims[2] / 2 + 0.045))
     bl.assign(blk, kit.mat_for(pal, shot["i"], "glossy", "blk"))
     bl.rb_add(blk, "ACTIVE", "BOX", mass=1.0, friction=mu, bounce=0.05)
-    kit.frame(-1.0, 2.2, 0.0, L * math.sin(a) + 0.4, lens=36)
+    kit.frame(-0.95, 1.5, 0.0, L * math.sin(a) + 0.35, lens=40, side=0.06)
     return {"track": [blk], "sound": "wood", "threshold": 1.0, "events": []}

@@ -9,7 +9,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     order = list(rng.permutation(MATS))[:int(rng.integers(5, 8))]
     return {"mats": [str(m) for m in order], "pal": kit.pal_param(rng), "ball": str(rng.choice(["chrome", "gold", "brushed"])),
-            "ramp_h": float(rng.uniform(0.9, 1.3))}
+            "ramp_h": float(rng.uniform(1.4, 1.8))}
 
 
 def plan(P):
@@ -63,8 +63,8 @@ def build(P, shot, quality):
         bl.assign(p, mat)
         bl.rb_add(p, "PASSIVE", "BOX", friction=.3, bounce=.4)
     else:
-        nx, nz, thick, thr = {"glass": (10, 10, 0.012, 1.5), "ice": (7, 7, 0.05, 6.0), "wood": (6, 3, 0.03, 18.0),
-                              "brick": (5, 10, 0.1, 70.0), "tiles": (8, 8, 0.02, 4.0), "foam": (5, 5, 0.12, 0.6)}[m]
+        nx, nz, thick, thr = {"glass": (10, 10, 0.012, 0.25), "ice": (7, 7, 0.05, 1.0), "wood": (6, 3, 0.03, 4.0),
+                              "brick": (5, 10, 0.1, 25.0), "tiles": (8, 8, 0.02, 0.6), "foam": (5, 5, 0.12, 0.08)}[m]
         cw, ch = W / nx, Hh / nz
         proto = bl.box("cell", (thick, cw * 0.985, ch * 0.985), (0, 0, -9), bevel=min(0.003, thick * 0.2))
         bl.assign(proto, mat)
@@ -102,10 +102,10 @@ def build(P, shot, quality):
     rp, (xt, zt), _ = kit.ramp(width=0.6, height=P["ramp_h"], length=1.3, x0=-0.1)
     bl.assign(rp, bl.material("rp", pal["bg"], "plastic", rough=.4))
     br = 0.16
-    ball = kit.sphere(br, (xt + 0.06, 0, zt + br + 0.02))
+    ball = kit.sphere(br, kit.on_ramp((xt, zt), -0.1, P["ramp_h"], br))
     bl.assign(ball, bl.textured("ball", P["ball"]))
     bl.rb_add(rp, "PASSIVE", "MESH", friction=.3)
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=9.0, friction=.3, bounce=.2)
-    kit.frame(-1.3, 1.6, 0.0, 1.25, lens=38, side=0.1)
+    kit.cam((-1.9, -2.6, 1.3), (0.55, 0, 0.5), lens=36)
     snd = {"glass": "glass", "ice": "glass", "wood": "wood", "brick": "crack", "foam": "thud", "steel": "metal", "tiles": "glass"}[m]
     return {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}

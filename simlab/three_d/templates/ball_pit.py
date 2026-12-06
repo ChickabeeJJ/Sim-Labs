@@ -53,5 +53,5 @@ def build(P, shot, quality):
     big = kit.sphere(0.24, (0.03, 0.02, top + P["drop"]))
     bl.assign(big, bl.textured("big", P["big"]) if P["big"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "big"))
     bl.rb_add(big, "ACTIVE", "SPHERE", mass=40.0, friction=.4, bounce=.2)
-    kit.cam((0.3, -3.6, 2.2), (0, 0, 0.35), lens=44)
+    kit.cam((0.3, -2.7, 3.0), (0, 0, 0.3), lens=42)
     return {"track": [big] + balls[:60], "sound": "rubber", "threshold": 0.8, "max_per_frame": 8, "events": []}

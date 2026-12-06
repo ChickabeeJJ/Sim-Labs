@@ -5,7 +5,7 @@ STAGE_FRAMES = 120
 
 def sample_params(rng):
     from simlab.three_d import kit
-    sets = [[1, 10, 50, 200, 500], [1, 20, 100, 300, 600], [5, 25, 100, 250, 500]]
+    sets = [[1, 10, 30, 80, 160], [1, 5, 20, 60, 140], [2, 10, 40, 90, 180]]
     return {"counts": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng), "rows": int(rng.integers(8, 12)),
             "peg": str(rng.choice(["chrome", "gold", "brushed"]))}
 
@@ -46,7 +46,7 @@ def build(P, shot, quality):
         bl.rb_add(o, "PASSIVE", "CYLINDER", friction=.2, bounce=.4)
     W = (rows + 3) * dx
     glass = bl.material("glass", "#f4f8ff", "glossy", rough=0.03)
-    bl._inp(glass.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.06)
+    bl._inp(glass.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.03)
     HH = top + 2.4          # glass and side walls rise above the hopper so nothing can escape
     for y in (-D / 2 - 0.01, D / 2 + 0.01):
         g = bl.box("glass", (W, 0.01, HH), (0, y, HH / 2))
@@ -65,7 +65,7 @@ def build(P, shot, quality):
         bl.rb_add(w, "PASSIVE", "BOX")
     # hopper: a V funnel above the pegs feeds everything through one gap at the centre
     import math
-    gap = 0.085
+    gap = 0.11
     ang = math.radians(32)
     hw = W / 2
     for side in (-1, 1):
