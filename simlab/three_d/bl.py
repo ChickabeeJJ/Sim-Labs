@@ -656,12 +656,12 @@ LIQUIDS = {
     "water": ("#9fd3ff", "clear", None),
     "milk": ("#f4f1ea", "opaque", None),
     "oil": ("#e8b33c", "clear", 0.02),
-    "juice": ("#ff8c2a", "clear", None),
-    "honey": ("#d98a1c", "clear", 0.6),
+    "juice": ("#ff7300", "clear", None),
+    "honey": ("#c27400", "clear", 0.6),
     "chocolate": ("#5a3420", "opaque", 0.3),
     "slime": ("#7fe35a", "opaque", 1.5),
     "paint": ("#3d7bff", "opaque", 0.08),
-    "lava": ("#ff5a1f", "lava", 3.0),
+    "lava": ("#ff3c00", "lava", 3.0),
     "mercury": ("#d8dde3", "metal", None),
 }
 
@@ -672,7 +672,7 @@ def liquid_material(name):
         # tinted, glossy, see-through (alpha) - reads as liquid and stays clean at low samples
         m = material(f"liq_{name}", col, "glossy", rough=0.02)
         b = m.node_tree.nodes.get("Principled BSDF")
-        _inp(b, "Alpha", 0.55)
+        _inp(b, "Alpha", 0.55 if name == "water" else 0.82)
         _inp(b, ["Specular IOR Level", "Specular"], 0.9)
         return m
     if kind == "metal":
@@ -681,7 +681,7 @@ def liquid_material(name):
         m = material(f"liq_{name}", "#1a0c06", "stone", rough=0.6)
         b = m.node_tree.nodes.get("Principled BSDF")
         _inp(b, ["Emission Color", "Emission"], hex_rgba(col))
-        _inp(b, "Emission Strength", 6.0)
+        _inp(b, "Emission Strength", 2.2)
         return m
     return material(f"liq_{name}", col, "glossy", rough=0.12)
 

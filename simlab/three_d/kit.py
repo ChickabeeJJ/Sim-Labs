@@ -16,12 +16,12 @@ def pal_param(rng):
     return int(rng.integers(len(PALS)))
 
 
-def setup(P, shot, quality, samples=14, light=None):
+def setup(P, shot, quality, samples=14, light=None, **studio_kw):
     from simlab.three_d import bl
     pal = PALS[P.get("pal", 0) % len(PALS)]
     bl.reset(frames=shot["frames"], samples=samples, quality=quality)
     dark = pal.get("dark", False)
-    bl.studio(pal["bg"], light=light or ("dramatic" if dark else "soft"))
+    bl.studio(pal["bg"], light=light or ("dramatic" if dark else "soft"), **studio_kw)
     return pal
 
 

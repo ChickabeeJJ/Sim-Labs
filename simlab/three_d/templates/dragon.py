@@ -166,7 +166,7 @@ def build(P, shot, quality):
 def hud(P, shot, t):
     sched, _ = schedule(P)
     k = sum(1 for (a, b) in sched if t >= b)
-    items = [(f"{2 ** k:,} segments", 250, 84), (f"fold {k} of {len(sched)}", 345, 44)]
+    items = [(f"{2 ** k:,} segment{'s' if k else ''}", 250, 84), (f"fold {k} of {len(sched)}", 345, 44)]
     if P["angle"] != 90:
         items.append((f"folded at {int(P['angle'])}°", 1760, 44))
     return items

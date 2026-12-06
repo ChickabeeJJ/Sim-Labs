@@ -40,7 +40,8 @@ class Sim:
         self.bed = {"root": P["root"], "scale": P["scale"], "level": .045}
         # calibrate step so the fill completes in ~40 s
         self.fill = 0.0
-        self.pace = 0.5
+        self.pace = 0.8
+        self.last_hit = -1.0
 
     @property
     def done(self):
@@ -63,13 +64,16 @@ class Sim:
             if kind != "bounce":
                 continue
             i, sp, ang = info
+            if self.t - self.last_hit < 0.12:      # a resting / rattling ball must not grow in bursts
+                continue
+            self.last_hit = self.t
             self.bounces += 1
-            self.pace = float(np.clip(self.pace * (1.07 if self.ratio() < target else 0.94), 0.05, 25))
+            self.pace = float(np.clip(self.pace * (1.05 if self.ratio() < target else 0.95), 0.3, 4.0))
             pace = self.pace
             if P["mode"] == "grow":
-                A.r[0] = min(A.r[0] + P["step_px"] * pace, self.ring.r)
+                A.r[0] = min(A.r[0] + min(P["step_px"] * pace, 16.0), self.ring.r - self.ring.width / 2 - 1)
             else:
-                self.ring.r = max(A.r[0] + self.ring.width, self.ring.r - P["step_px"] * pace * 0.6)
+                self.ring.r = max(A.r[0] + self.ring.width, self.ring.r - min(P["step_px"] * pace * 0.6, 12.0))
             if P["rainbow_ball"]:
                 A.col[0] = hsv(P["hue0"] + self.bounces * .02, .8)
             f = self.ratio()
@@ -78,7 +82,7 @@ class Sim:
                                 "pan": math.cos(ang) * .6})
             if f > 0.985:
                 self.end_t = self.t + 1.2
-                self.frags.burst_point(CX, CY, A.col[0], self.rng, n=500, speed=900)
+                self.frags.burst_point(CX, CY, A.col[0], self.rng, n=900, speed=1100)
                 self.events.append({"t": self.t, "kind": "shatter", "intensity": 1})
                 self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1,
                                     "pitch": scale_freq(14, P["root"], P["scale"])})
@@ -97,7 +101,7 @@ class Sim:
             for j, (q, r, col) in enumerate(self.hist[:-1]):
                 c.circle(q[0], q[1], r, col, alpha=.08 * (j + 1))
             c.circle(A.p[0, 0], A.p[0, 1], A.r[0], A.col[0], glow=.35)
-        self.frags.draw(c, 2.5)
+        self.frags.draw(c, 5.0)
         hud.title(c, "Every bounce the ball gets bigger" if P["mode"] == "grow" else "Every bounce the circle shrinks", 300, 58)
         c.text(f"{self.bounces}", 540, 1640, 110)
         c.text("bounces", 540, 1725, 40, color=(.7, .7, .75), bold=False)

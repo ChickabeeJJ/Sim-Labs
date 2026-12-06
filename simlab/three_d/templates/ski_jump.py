@@ -22,7 +22,7 @@ def facts(P):
 def build(P, shot, quality):
     import math
     from simlab.three_d import bl, kit
-    pal = kit.setup(P, shot, quality)
+    pal = kit.setup(P, shot, quality, size=80, back_y=16)
     bl.rb_world(shot["frames"], substeps=40, iterations=20)
     kit.floor_col(friction=0.7)
     H = max(P["heights"])                 # same track every stage; only the start point moves
@@ -46,7 +46,7 @@ def build(P, shot, quality):
     # start: the profile point whose height is h above the run-out
     h = shot["h"]
     i0 = min(range(41), key=lambda j: abs(prof[j][1] - (h0 + h)))
-    br = 0.06
+    br = 0.09
     ball = kit.sphere(br, kit.on_profile(prof, i0, br), "ball")
     m = kit.mat_for(pal, shot["i"], "glossy", "b") if P["ball"] == "glossy" else bl.textured("b", P["ball"])
     bl.assign(ball, m)
@@ -57,5 +57,6 @@ def build(P, shot, quality):
         x = xl + 0.5 * j
         s = bl.box(f"mk{j}", (0.015, 0.7, 0.002), (x, 0, 0.001))
         bl.assign(s, mk)
-    kit.cam((-L - 0.6, -1.9, H + 1.0), (1.2, 0, 0.25), lens=28)
+    reach = xl + 0.4 + 1.6 * H * math.sin(2 * k) + 0.3
+    kit.frame(-L - 0.15, reach, 0.0, H + 0.45, lens=32, side=0.22, tilt=0.22)
     return {"track": [ball], "sound": "rubber", "threshold": 0.8, "events": []}

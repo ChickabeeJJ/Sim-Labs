@@ -23,7 +23,7 @@ def build(P, shot, quality):
     import math
     import bpy
     from simlab.three_d import bl, kit
-    pal = kit.setup(P, shot, quality)
+    pal = kit.setup(P, shot, quality, size=80, back_y=16)
     bl.rb_world(shot["frames"], substeps=24, iterations=20)
     kit.floor_col(friction=0.4)
     n = shot["count"]
