@@ -471,7 +471,7 @@ def render_frames(out_dir, f0, f1):
     bpy.ops.render.render(animation=True)
 
 
-def burst(obj, frame, center, radius, mat, count=900, speed=3.2, drop_r=0.022):
+def burst(obj, frame, center, radius, mat, count=900, speed=3.2, drop_r=0.022, shard=False):
     """Payoff: at `frame` the object vanishes and bursts into droplets of the same
     material that fly out and land with real particle physics (they collide with
     every object that has a Collision modifier)."""
@@ -482,9 +482,15 @@ def burst(obj, frame, center, radius, mat, count=900, speed=3.2, drop_r=0.022):
     obj.keyframe_insert("hide_render", frame=frame)
     obj.hide_viewport = False
     # droplet shape (kept far away; only its instances are seen)
-    bpy.ops.mesh.primitive_ico_sphere_add(radius=drop_r, subdivisions=2, location=(0, 0, -60))
-    drop = bpy.context.active_object
-    smooth(drop)
+    if shard:
+        # irregular angular fragment
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=drop_r * 1.4, subdivisions=1, location=(0, 0, -60))
+        drop = bpy.context.active_object
+        drop.scale = (1.0, 0.55, 0.3)
+    else:
+        bpy.ops.mesh.primitive_ico_sphere_add(radius=drop_r, subdivisions=2, location=(0, 0, -60))
+        drop = bpy.context.active_object
+        smooth(drop)
     assign(drop, mat)
     # hidden emitter where the object is at the moment it bursts
     bpy.ops.mesh.primitive_ico_sphere_add(radius=radius, subdivisions=3, location=center)
@@ -519,13 +525,53 @@ def burst(obj, frame, center, radius, mat, count=900, speed=3.2, drop_r=0.022):
     return em
 
 
-def burst_events(t, n=14):
-    """Pop + wet splatter of droplets landing."""
+def burst_events(t, n=14, kind="squish"):
+    """Pop/crack + the fragments landing (wet droplets or hard shards)."""
     import random
     r = random.Random(int(t * 1000))
-    ev = [{"t": round(t, 3), "kind": "pop", "intensity": 1.0, "gain": 1.2},
-          {"t": round(t + 0.01, 3), "kind": "squish", "intensity": 1.0, "gain": 1.0}]
+    if kind == "shatter":
+        ev = [{"t": round(t, 3), "kind": "crack", "intensity": 1.0, "gain": 1.1},
+              {"t": round(t + 0.01, 3), "kind": "shatter", "intensity": 1.0, "gain": 1.0}]
+        land = "glass"
+    else:
+        ev = [{"t": round(t, 3), "kind": "pop", "intensity": 1.0, "gain": 1.2},
+              {"t": round(t + 0.01, 3), "kind": "squish", "intensity": 1.0, "gain": 1.0}]
+        land = "squish"
     for k in range(n):
-        ev.append({"t": round(t + 0.25 + r.random() * 0.7, 3), "kind": "squish", "intensity": 0.25 + r.random() * 0.25,
-                   "gain": 0.45, "pan": r.uniform(-.6, .6)})
+        ev.append({"t": round(t + 0.25 + r.random() * 0.7, 3), "kind": land, "intensity": 0.25 + r.random() * 0.25,
+                   "gain": 0.4, "pan": r.uniform(-.6, .6)})
     return ev
+
+
+def soft_shape(kind, size, loc):
+    """Closed, evenly subdivided shapes that work as pressurised cloth or rigid bodies.
+    size = overall diameter (m). Returns the new object."""
+    import bmesh as _bm
+    r = size / 2
+    if kind == "sphere":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=40, ring_count=24, location=loc)
+    elif kind == "capsule":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 0.75, segments=40, ring_count=24, location=loc)
+        o = bpy.context.active_object
+        bm = _bm.new(); bm.from_mesh(o.data)
+        for v in bm.verts:
+            v.co.z += r * 0.5 if v.co.z > 0 else -r * 0.5
+        bm.to_mesh(o.data); bm.free()
+    elif kind == "torus":
+        bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.66, minor_radius=r * 0.34, major_segments=48,
+                                         minor_segments=20, location=loc)
+    elif kind == "cylinder":
+        bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=size * 0.9, vertices=40, location=loc)
+        o = bpy.context.active_object
+        m = o.modifiers.new("sub", "SUBSURF"); m.levels = 2
+        bpy.ops.object.modifier_apply(modifier="sub")
+    else:  # rounded cube
+        bpy.ops.mesh.primitive_cube_add(size=size, location=loc)
+        o = bpy.context.active_object
+        m = o.modifiers.new("sub", "SUBSURF"); m.levels = 3; m.subdivision_type = "SIMPLE"
+        bpy.ops.object.modifier_apply(modifier="sub")
+        c = o.modifiers.new("cast", "CAST"); c.factor = 0.25
+        bpy.ops.object.modifier_apply(modifier="cast")
+    o = bpy.context.active_object
+    smooth(o)
+    return o

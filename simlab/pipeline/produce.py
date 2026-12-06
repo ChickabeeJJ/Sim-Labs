@@ -74,6 +74,30 @@ def find_slot(kind, now=None):
     return None, None
 
 
+COSMETIC = {"palette", "bg", "hue0", "hue_span", "color", "timbre", "scale", "root", "cam_x", "cam_side",
+            "color_by", "hue_step", "spin", "twist"}
+
+
+def signature(template, params):
+    """Structural fingerprint of a video: everything except colours/camera/sound.
+    Numbers are bucketed (2 significant figures) so near-identical variations count as repeats."""
+    def q(v):
+        if isinstance(v, float):
+            return float(f"{v:.2g}")
+        if isinstance(v, list):
+            return [q(x) for x in v]
+        return v
+    core = {k: q(v) for k, v in sorted(params.items()) if k not in COSMETIC}
+    return hashlib.sha256(json.dumps([template, core], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def used_signatures(template):
+    out = set()
+    for k in ("2d", "3d"):
+        out |= {p.get("sig") for p in load_state(k)["posts"] if p.get("template") == template}
+    return out
+
+
 def choose_template(kind, seed):
     weights = dict(CFG[f"templates_{kind}"])
     recent = [p["template"] for p in load_state(kind)["posts"][-3:]]
@@ -106,18 +130,33 @@ def cmd_next(a):
     run_hour = dt.datetime.utcnow().strftime("%Y%m%d%H")
     seed = (_h(slot.isoformat() + kind + run_hour) + (a.seed_offset or 0)) % (2 ** 31)
     template = template or choose_template(kind, seed)
+    import numpy as np
+    used = used_signatures(template)
     if kind == "2d":
         from simlab.two_d import base
-        params, seed2, facts = base.pick(template, seed)
+        mod = base.load(template)
     else:
         from simlab.three_d import assemble
-        import numpy as np
         mod = assemble.load(template)
-        params = mod.sample_params(np.random.default_rng(seed))
-        seed2, facts = seed, mod.facts(params)
+    # never repeat a structure: sample until the fingerprint is new (and, for 2D, the dry run passes)
+    params = seed2 = facts = None
+    for k in range(60):
+        s_k = (seed + k * 1_000_003) % (2 ** 31)
+        cand = mod.sample_params(np.random.default_rng(s_k))
+        if signature(template, cand) in used and k < 59:
+            continue
+        if kind == "2d":
+            ok, f = base.preflight(template, cand, s_k)
+            if not ok and k < 59:
+                continue
+        else:
+            f = mod.facts(cand)
+        params, seed2, facts = cand, s_k, f
+        break
     tiktok = slot.hour in CFG["tiktok_local_hours"]
     job = {"kind": kind, "slot": slot.isoformat(), "when": when.isoformat(timespec="seconds"),
-           "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok}
+           "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok,
+           "sig": signature(template, params)}
     Path(a.job).write_text(json.dumps(job, indent=1, default=str))
     print(json.dumps({k: job[k] for k in ("kind", "slot", "when", "template", "tiktok")}))
     gh = os.environ.get("GITHUB_OUTPUT")
@@ -169,6 +208,7 @@ def cmd_publish(a):
     t = titles.make(job["template"], meta["facts"], recent_titles(), job["seed"], CFG.get("title_model"))
     print("title:", t["title"], f"({t['source']})")
     record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
+              "sig": job.get("sig"),
               "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"],
               "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
     if not CFG.get("posting_enabled") and not a.force:

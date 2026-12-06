@@ -14,8 +14,9 @@ CX, CY, R = 540, 1000, 440
 
 
 def sample_params(rng):
-    return {"n": int(rng.choice([200, 300, 400])), "k0": float(rng.choice([2.0, 2.0, 3.0])),
-            "k1": float(rng.choice([7.0, 9.0, 11.0])), "hue0": float(rng.random()),
+    k0 = float(rng.integers(2, 6))
+    return {"n": int(rng.integers(150, 480)), "k0": k0,
+            "k1": float(k0 + rng.integers(4, 12)), "R": float(rng.uniform(380, 460)), "hue0": float(rng.random()),
             "scale": str(rng.choice(["pentatonic", "lydian", "major"])), "root": float(rng.choice([196.0, 220.0, 261.6])),
             "bg": str(rng.choice(["#05060a", "#07080c", "#0d0710"]))}
 
@@ -56,6 +57,7 @@ class Sim:
 
     def draw(self, c, t):
         P, n = self.P, self.P["n"]
+        R = P.get("R", 440)
         k = self.k(t)
         i = np.arange(n)
         a0 = 2 * np.pi * i / n - np.pi / 2

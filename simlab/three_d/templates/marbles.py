@@ -13,7 +13,9 @@ PALETTES = [
 def sample_params(rng):
     sets = [[1, 10, 100, 500, 1000], [1, 5, 50, 250, 1000], [1, 10, 50, 250, 750]]
     return {"counts": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
-            "material": str(rng.choice(["glossy", "metal", "ceramic"])), "jar": str(rng.choice(["cylinder", "box"]))}
+            "material": str(rng.choice(["glossy", "metal", "ceramic"])), "jar": str(rng.choice(["cylinder", "box", "bowl"])),
+            "size_k": float(rng.uniform(0.8, 1.15)), "drop_h": float(rng.uniform(1.15, 1.6)),
+            "spread": float(rng.uniform(0.35, 0.62))}
 
 
 def plan(P):
@@ -61,6 +63,16 @@ def build(P, shot, quality):
         bmesh.ops.delete(bm, geom=top, context="FACES")
         bmesh.update_edit_mesh(jar.data)
         bpy.ops.object.mode_set(mode="OBJECT")
+    elif P["jar"] == "bowl":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.6, segments=64, ring_count=32, location=(0, 0, 0.6))
+        jar = bpy.context.active_object
+        bpy.ops.object.mode_set(mode="EDIT")
+        import bmesh
+        bm = bmesh.from_edit_mesh(jar.data)
+        top = [f for f in bm.faces if f.calc_center_median().z > 0.05]
+        bmesh.ops.delete(bm, geom=top, context="FACES")
+        bmesh.update_edit_mesh(jar.data)
+        bpy.ops.object.mode_set(mode="OBJECT")
     else:
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.4))
         jar = bpy.context.active_object
@@ -84,7 +96,7 @@ def build(P, shot, quality):
 
     # marble size so the biggest stage fills the jar about half way
     # size so each stage fills about 40% of the jar
-    r = min(0.16, max(0.022, (0.13 / n / 4.19) ** (1 / 3)))
+    r = min(0.16, max(0.02, (0.13 / n / 4.19) ** (1 / 3) * P.get("size_k", 1.0)))
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=24, ring_count=12, location=(0, 0, -5))
     proto = bpy.context.active_object
     bl.smooth(proto)
@@ -94,7 +106,7 @@ def build(P, shot, quality):
     cols = pal["cols"]
     objs = []
     step = 2.25 * r
-    side = max(1, int(0.62 / step))
+    side = max(1, int(P.get("spread", 0.62) / step))
     k = 0
     while k < n:
         layer = k // (side * side)
@@ -102,7 +114,7 @@ def build(P, shot, quality):
         i, j = idx // side, idx % side
         x = (i - (side - 1) / 2) * step + rnd.uniform(-.002, .002)
         y = (j - (side - 1) / 2) * step + rnd.uniform(-.002, .002)
-        z = 1.25 + layer * step
+        z = P.get("drop_h", 1.25) + layer * step
         o = proto if not objs else bl.rb_clone(proto, f"m{k}", (x, y, z))
         if o is proto:
             o.location = (x, y, z)

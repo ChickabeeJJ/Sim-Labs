@@ -16,8 +16,9 @@ PALETTES = [
 def sample_params(rng):
     sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
-            "shape": str(rng.choice(["cube", "sphere", "cube"])),
-            "obstacle": str(rng.choice(["spikes", "spikes", "floor", "edge"])),
+            "shape": str(rng.choice(["cube", "sphere", "capsule", "torus", "cylinder"])),
+            "obstacle": str(rng.choice(["spikes", "spikes", "pins", "wedge", "bars", "floor", "edge"])),
+            "n_spikes": int(rng.integers(3, 7)), "spin": float(rng.uniform(-0.4, 0.4)),
             "material": str(rng.choice(["jelly", "glossy", "rubber"])), "height": float(rng.uniform(1.4, 1.7))}
 
 
@@ -43,14 +44,36 @@ def build(P, shot, quality):
     luxe = pal.get("luxe", False)
     obst_mat = bl.textured("obst", "concrete") if luxe else bl.material("obst", "#f4f4f6" if not dark else "#3a3b44", "plastic", rough=.35)
     colliders = []
-    if P["obstacle"] == "spikes":
-        for i, x in enumerate([-0.42, -0.14, 0.14, 0.42]):
+    ob = P["obstacle"]
+    if ob == "spikes":
+        n = P.get("n_spikes", 4)
+        for i in range(n):
+            x = (i - (n - 1) / 2) * (1.1 / max(n, 2))
             bpy.ops.mesh.primitive_cone_add(radius1=0.09, radius2=0.012, depth=0.5, location=(x, 0, 0.25), vertices=32)
             colliders.append(bpy.context.active_object)
-    elif P["obstacle"] == "stairs":
+    elif ob == "pins":          # bed of nails
+        for i in range(5):
+            for j in range(3):
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.35, location=((i - 2) * 0.16, (j - 1) * 0.16, 0.175), vertices=16)
+                colliders.append(bpy.context.active_object)
+    elif ob == "wedge":         # a knife edge
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.25, depth=1.2, vertices=3, location=(0, 0, 0.25))
+        w = bpy.context.active_object
+        w.rotation_euler = (0, 1.5708, 0)
+        w.rotation_euler.rotate_axis("Z", 1.5708)
+        bpy.ops.object.transform_apply(rotation=True)
+        w.location.z = 0.125
+        colliders.append(w)
+    elif ob == "bars":
+        for i, x in enumerate((-0.3, 0.0, 0.3)):
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=1.4, location=(x, 0, 0.45), vertices=32)
+            bar = bpy.context.active_object
+            bar.rotation_euler = (1.5708, 0, 0)
+            colliders.append(bar)
+    elif ob == "stairs":
         for i in range(4):
             colliders.append(bl.box(f"step{i}", (1.6, 0.45, 0.25 * (4 - i)), (0, -0.9 + i * 0.45, 0.125 * (4 - i))))
-    elif P["obstacle"] == "edge":
+    elif ob == "edge":
         colliders.append(bl.box("ledge", (0.9, 0.9, 0.7), (-0.55, 0, 0.35), bevel=0.02))
     for o in colliders:
         bl.assign(o, obst_mat)
@@ -62,21 +85,9 @@ def build(P, shot, quality):
     x0 = 0.0 if P["obstacle"] != "stairs" else 0.0
     y0 = 0.0 if P["obstacle"] != "stairs" else 0.55
     z0 = P["height"]
-    if P["shape"] == "sphere":
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, segments=40, ring_count=20, location=(x0, y0, z0))
-    else:
-        bpy.ops.mesh.primitive_cube_add(size=0.6, location=(x0, y0, z0))
-        o = bpy.context.active_object
-        m = o.modifiers.new("sub", "SUBSURF")
-        m.levels = 3
-        m.subdivision_type = "SIMPLE"
-        bpy.ops.object.modifier_apply(modifier="sub")
-        # round the corners a little so it reads as a soft cube
-        b = o.modifiers.new("cast", "CAST")
-        b.factor = 0.25
-        bpy.ops.object.modifier_apply(modifier="cast")
+    bl.soft_shape(P["shape"], 0.62, (x0, y0, z0))
     obj = bpy.context.active_object
-    obj.rotation_euler = (0.05, 0.08, 0.1)
+    obj.rotation_euler = (0.05, 0.08, P.get("spin", 0.1))
     bl.smooth(obj)
     color = pal["obj"][shot["i"] % len(pal["obj"])]
     bl.assign(obj, bl.textured("soft", color) if luxe else bl.material("soft", color, P["material"]))
@@ -121,8 +132,8 @@ def build(P, shot, quality):
     events = []
     if lv >= 0.999:
         # payoff: at 100% the shape bursts on impact
-        h = {"spikes": 0.5, "floor": 0.0, "edge": 0.7, "stairs": 0.25}[P["obstacle"]]
-        half = 0.32 if P["shape"] == "sphere" else 0.3
+        h = {"spikes": 0.5, "pins": 0.35, "wedge": 0.4, "bars": 0.5, "floor": 0.0, "edge": 0.7, "stairs": 0.25}[P["obstacle"]]
+        half = {"capsule": 0.39, "torus": 0.1, "cylinder": 0.28}.get(P["shape"], 0.31)
         t_hit = ((2 * max(0.05, z0 - half - h)) / 9.81) ** 0.5
         f_b = int((t_hit + 0.1) * 30) + 1
         bl.burst(obj, f_b, (x0, y0, h + half * 0.8), half * 0.8, obj.active_material, count=900, speed=3.0)

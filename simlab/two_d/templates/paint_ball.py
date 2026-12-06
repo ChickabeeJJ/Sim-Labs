@@ -32,22 +32,26 @@ class Sim:
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
         self.mode = P["mode"]
-        self.ring = Ring(R, 0, 0, 0, (.92, .94, 1), 6.0)
+        self.ring = Ring(R, 0, 0, 0, (.92, .94, 1), 6.0)   # collision edge at R-3
         # light gravity, scaled so the ball always has the energy to reach the top of the circle
         g = P.get("gravity_frac", 0.4) * (P["speed"] * (0.6 if self.mode == "split" else 1.0)) ** 2 / (4 * R)
         self.arena = Arena(CX, CY, [self.ring], gravity=g, speed=None)
         a = rng.uniform(-2.6, -0.5)
-        r0 = {"grow": P["r0"], "split": P["r0"] * 0.3, "speed": P["r0"] * 2.6}[self.mode]
+        r0 = {"grow": P["r0"], "split": P["r0"] * 0.3, "speed": P["r0"] * 3.0}[self.mode]
         v0 = P["speed"] * (0.6 if self.mode == "split" else 1.0)
         self.arena.add_balls([CX + rng.uniform(-80, 80), CY - 120], np.array([math.cos(a), math.sin(a)]) * v0,
                              r0, hsv(P["hue0"], .8))
         self.hue = [P["hue0"]]
-        yy, xx = np.mgrid[0:1920 // G, 0:1080 // G]
-        self.inside = ((xx * G + G / 2 - CX) ** 2 + (yy * G + G / 2 - CY) ** 2) < (R - 14 - G) ** 2
-        self.n_inside = int(self.inside.sum())
-        self.cov = np.zeros_like(self.inside)
+        # pixel-exact coverage: every visible pixel inside the ring must be painted
         pyy, pxx = np.mgrid[0:1920, 0:1080]
-        self.clip = (((pxx + .5 - CX) ** 2 + (pyy + .5 - CY) ** 2) < (R - 3) ** 2)
+        d2 = (pxx + .5 - CX) ** 2 + (pyy + .5 - CY) ** 2
+        # the drawn ring is 24 px wide (inner edge R-12) and overlaps the last 9 px the ball reaches,
+        # so the visible area can genuinely be painted edge to edge
+        self.clip = d2 < (R - 15) ** 2
+        self.target = self.clip
+        self.n_inside = int(self.target.sum())
+        self.painted = np.zeros((1920, 1080), bool)
+        self.n_left = self.n_inside
         self.paint = None
         self.events, self.end_t = [], None
         self.hits = 0
@@ -60,13 +64,14 @@ class Sim:
         return self.end_t is not None and self.t > self.end_t
 
     def coverage(self):
-        return float((self.cov & self.inside).sum() / self.n_inside)
+        return 1.0 - self.n_left / self.n_inside
 
     def _on_hit(self, i, ang):
         A, P = self.arena, self.P
         self.hits += 1
         # slightly rough wall (+-3 deg) so paths never lock into a repeating star
-        j = self.rng.uniform(-0.05, 0.05)
+        jw = 0.16 if self.mode == "speed" else 0.05
+        j = self.rng.uniform(-jw, jw)
         cj, sj = math.cos(j), math.sin(j)
         vx, vy = A.v[i]
         A.v[i] = (cj * vx - sj * vy, sj * vx + cj * vy)
@@ -113,12 +118,16 @@ class Sim:
             for f in np.linspace(0, 1, 5 if len(A.p) < 48 else 2):
                 q = self.prev[i] + (A.p[i] - self.prev[i]) * f
                 self.stroke.append((q[0], q[1], A.r[i], A.col[i].copy()))
-                cx, cy, rr = q[0] / G, q[1] / G, A.r[i] / G + .5
-                y0, y1, x0, x1 = int(cy - rr), int(cy + rr) + 1, int(cx - rr), int(cx + rr) + 1
-                yy, xx = np.mgrid[max(0, y0):y1, max(0, x0):x1]
-                m = (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 < rr * rr
-                self.cov[yy[m], xx[m]] = True
-        if self.coverage() >= 1.0:
+                rr = A.r[i]
+                y0, y1 = max(0, int(q[1] - rr)), min(1920, int(q[1] + rr) + 2)
+                x0, x1 = max(0, int(q[0] - rr)), min(1080, int(q[0] + rr) + 2)
+                yy, xx = np.mgrid[y0:y1, x0:x1]
+                m = (xx + .5 - q[0]) ** 2 + (yy + .5 - q[1]) ** 2 < rr * rr
+                sub = self.painted[y0:y1, x0:x1]
+                new = m & ~sub & self.target[y0:y1, x0:x1]
+                self.n_left -= int(new.sum())
+                sub |= m
+        if self.n_left <= 0:
             self.end_t = self.t + 0.4
             self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1,
                                 "pitch": scale_freq(12, self.P["root"], self.P["scale"])})
@@ -136,11 +145,11 @@ class Sim:
         if self.paint is None:
             self.paint = np.zeros_like(c.img)
         for (x, y, r, col) in self.stroke:
-            c.circle(x, y, r, col * 0.62, layer=self.paint)
+            c.circle(x, y, r + 0.6, col * 0.62, layer=self.paint)
         self.paint[~self.clip] = 0
         mask = self.paint.any(axis=2)
         c.img[mask] = self.paint[mask]
-        c.ring(CX, CY, R, 6, (.92, .94, 1), glow=.25)
+        c.ring(CX, CY, R, 30, (.92, .94, 1), glow=.25)
         if self.end_t is None:
             for i in range(len(A.p)):
                 c.circle(A.p[i, 0], A.p[i, 1], A.r[i] + 2.5, (1, 1, 1))
@@ -149,5 +158,5 @@ class Sim:
                       "speed": "Every hit, the ball gets faster"}[self.mode], 280, 56)
         c.text("Can it paint the whole circle?", 540, 380, 38, color=(.75, .75, .8), bold=False)
         pct = self.coverage() * 100
-        c.text("100%" if pct >= 100 else f"{min(pct, 99.9):.1f}%", 540, 1640, 110)
+        c.text("100%" if self.n_left <= 0 else f"{min(pct, 99.9):.1f}%", 540, 1640, 110)
         c.text("painted", 540, 1725, 40, color=(.7, .7, .75), bold=False)

@@ -96,9 +96,9 @@ def offline(template, f, rng):
               f"{_n(c[0])} marble vs {_n(c[-1])} marbles" if c[0] == 1 else f"{_n(c[0])} marbles vs {_n(c[-1])} marbles",
               "How many marbles fit in a jar?"]
     elif template == "cloth_res":
-        v = f["vertices"]
-        T += [f"1 vertex vs {_n(v[-1])} vertices" if v[0] == 1 else f"{_n(v[0])} vs {_n(v[-1])} vertices", "Low poly vs high poly cloth", f"Cloth with {_n(v[0])} to {_n(v[-1])} vertices",
-              "Why cloth needs more vertices"]
+        v = f.get("faces", [1, 10000])
+        T += [f"1 face vs {_n(v[-1])} faces", "Low poly vs high poly cloth", f"Cloth from 1 face to {_n(v[-1])} faces",
+              "Why cloth needs more faces", f"How many faces does cloth need?"]
     elif template == "squeeze":
         where = "the ring" if f.get("obstacle") == "ring" else "the hole"
         T += ["0% vs 100% soft", f"Can a {f.get('material', 'gold')} capsule squeeze through {where}?",

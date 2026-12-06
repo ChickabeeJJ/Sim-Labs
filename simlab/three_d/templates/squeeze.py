@@ -10,10 +10,12 @@ BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#d6d4cf"]
 def sample_params(rng):
     sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "bg": int(rng.integers(len(BGS))),
-            "obstacle": str(rng.choice(["ring", "rings3"])),
-            "shape": str(rng.choice(["capsule", "capsule", "sphere"])),
+            "obstacle": str(rng.choice(["ring", "rings2", "rings3"])),
+            "shape": str(rng.choice(["capsule", "sphere", "cube", "cylinder"])),
             "material": str(rng.choice(["gold", "chrome", "gold", "glass"])),
-            "ring_mat": str(rng.choice(["marble", "concrete", "chrome"])), "cam_x": float(rng.uniform(-.4, .4))}
+            "ring_mat": str(rng.choice(["marble", "concrete", "chrome"])), "cam_x": float(rng.uniform(-.4, .4)),
+            "ring_t": float(rng.uniform(0.07, 0.12)), "drop_extra": float(rng.uniform(0.0, 0.5)),
+            "obj_k": float(rng.uniform(0.9, 1.12))}
 
 
 def plan(P):
@@ -51,26 +53,29 @@ def build(P, shot, quality):
         bpy.data.objects.remove(cutter)
         drop_z = ped_top + 0.9
     else:
-        n_rings = 3 if P["obstacle"] == "rings3" else 1
+        n_rings = {"rings3": 3, "rings2": 2}.get(P["obstacle"], 1)
         rmat = bl.textured("ring", P["ring_mat"])
         for i in range(n_rings):
             z = ped_top + 0.55 + (n_rings - 1 - i) * 0.42
             bpy.ops.mesh.primitive_torus_add(major_radius=0.27 + 0.03 * (n_rings - 1 - i),  # top ring widest
-                                             minor_radius=0.1, location=(0, 0, z), major_segments=72, minor_segments=24)
+                                             minor_radius=P.get("ring_t", 0.1), location=(0, 0, z), major_segments=72, minor_segments=24)
             ring = bpy.context.active_object
             bl.smooth(ring)
             bl.assign(ring, rmat)
             colliders.append(ring)
-        drop_z = ped_top + 1.35 + (n_rings - 1) * 0.42
+        drop_z = ped_top + 1.35 + (n_rings - 1) * 0.42 + P.get("drop_extra", 0.0)
     bl.smooth(ped)
     colliders.append(ped)
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True
     colliders.append(floor)
 
-    r = 0.23 if P["obstacle"] == "ring" else 0.21
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=40, ring_count=24, location=(0, 0, drop_z))
-    obj = bpy.context.active_object
+    r = (0.23 if P["obstacle"] == "ring" else 0.21) * P.get("obj_k", 1.0)
+    if P["shape"] in ("cube", "cylinder"):
+        obj = bl.soft_shape(P["shape"], 2 * r * (0.92 if P["shape"] == "cube" else 1.0), (0, 0, drop_z))
+    else:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=40, ring_count=24, location=(0, 0, drop_z))
+        obj = bpy.context.active_object
     if P["shape"] == "capsule":
         # stretch the cylinder part only: move upper/lower hemispheres apart
         import bmesh
@@ -121,7 +126,7 @@ def build(P, shot, quality):
         sub.levels = 1
         sub.render_levels = 1
         sound, deform, th = "squish", True, 0.9
-    if P["obstacle"] == "rings3":
+    if P["obstacle"] in ("rings2", "rings3"):
         bl.camera((P["cam_x"], -4.8, ped_top + 1.0), (0, 0, ped_top + 0.7), lens=50)
     else:
         bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)

@@ -19,7 +19,9 @@ def sample_params(rng):
     return {"cuts": [int(x) for x in sets[int(rng.integers(len(sets)))]],
             "palette": int(rng.integers(len(PALETTES))),
             "material": str(rng.choice(["plastic", "glossy", "ceramic", "rubber"])),
-            "pedestal_r": float(rng.uniform(.2, .28)), "cam_side": float(rng.uniform(-1.0, 1.0))}
+            "pedestal_r": float(rng.uniform(.2, .28)), "cam_side": float(rng.uniform(-1.0, 1.0)),
+            "block": str(rng.choice(["cube", "cube", "tall", "slab"])),
+            "target": str(rng.choice(["pedestal", "pedestal", "spike", "wedge", "floor"]))}
 
 
 def grid(c):
@@ -82,13 +84,30 @@ def build(P, shot, quality):
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True
     bl.rb_add(floor, "PASSIVE", "BOX", friction=.6)
-    # narrow pedestal below: when the cut cube drops onto it, everything overhanging tumbles off
-    ped_top = 0.55
-    bpy.ops.mesh.primitive_cylinder_add(radius=P["pedestal_r"], depth=ped_top, location=(0, 0, ped_top / 2), vertices=64)
-    ped = bpy.context.active_object
-    bl.smooth(ped)
-    bl.assign(ped, bl.textured("ped", "concrete") if "mat" in pal else bl.material("pedestal", pal["bg"], "plastic", rough=.45))
-    bl.rb_add(ped, "PASSIVE", "CYLINDER", friction=.7)
+    # what the cut block drops onto: overhanging pieces tumble off / split around it
+    tgt = P.get("target", "pedestal")
+    ped_top = 0.55 if tgt != "floor" else 0.0
+    ped = None
+    if tgt == "pedestal":
+        bpy.ops.mesh.primitive_cylinder_add(radius=P["pedestal_r"], depth=ped_top, location=(0, 0, ped_top / 2), vertices=64)
+        ped = bpy.context.active_object
+        shape = "CYLINDER"
+    elif tgt == "spike":
+        bpy.ops.mesh.primitive_cone_add(radius1=0.3, radius2=0.01, depth=ped_top, location=(0, 0, ped_top / 2), vertices=48)
+        ped = bpy.context.active_object
+        shape = "MESH"
+    elif tgt == "wedge":
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.32, depth=1.6, vertices=3, location=(0, 0, 0))
+        ped = bpy.context.active_object
+        ped.rotation_euler = (0, 1.5708, 0)
+        ped.rotation_euler.rotate_axis("Z", 1.5708)
+        bpy.ops.object.transform_apply(rotation=True)
+        ped.location.z = ped_top - 0.32
+        shape = "MESH"
+    if ped is not None:
+        bl.smooth(ped)
+        bl.assign(ped, bl.textured("ped", "concrete") if "mat" in pal else bl.material("pedestal", pal["bg"], "plastic", rough=.45))
+        bl.rb_add(ped, "PASSIVE", shape, friction=.7)
 
     # one colour per stage, stepping linearly along the palette
     color = pal["colors"][shot["i"] % len(pal["colors"])]
@@ -97,11 +116,12 @@ def build(P, shot, quality):
     else:
         mat = bl.material("pieces", color, mat_kind)
 
-    L = 1.0
+    Lx, Ly, Lz = {"cube": (1.0, 1.0, 1.0), "tall": (0.7, 0.7, 1.3), "slab": (1.3, 1.3, 0.5)}[P.get("block", "cube")]
+    L = max(Lx, Ly, Lz)
     nx, ny, nz = grid(c)
-    sx, sy, sz = L / nx, L / ny, L / nz
+    sx, sy, sz = Lx / nx, Ly / ny, Lz / nz
     gap = 0.006
-    hang_z = 1.4                       # cube hangs here while it is cut, then drops ~0.35 m
+    hang_z = ped_top + Lz / 2 + 0.35   # block hangs here while it is cut, then drops ~0.35 m
     proto = bl.box("piece", (sx - 0.0004, sy - 0.0004, sz - 0.0004), (0, 0, -10))
     bl.assign(proto, mat)
     bl.rb_add(proto, "ACTIVE", "BOX", mass=max(0.05, 600 * sx * sy * sz), friction=.55,
@@ -151,7 +171,7 @@ def build(P, shot, quality):
         bpy.ops.mesh.primitive_cylinder_add(radius=0.004, depth=1.9, vertices=12, location=(0, 0, 30))
         wires.append(bpy.context.active_object)
         bl.assign(wires[-1], wmat)
-    span = L / 2 + 0.25
+    span = L / 2 + 0.3
     park = (0, 0, 30)
 
     def key(wire, frame, loc, rot):
@@ -166,7 +186,7 @@ def build(P, shot, quality):
     for (axis, t0, dur) in cuts:
         f0, f1 = int(t0 * FPS) + 1, int((t0 + dur) * FPS) + 1
         n_planes = n_axis[axis] - 1
-        size = L / n_axis[axis]
+        size = (Lx, Ly, Lz)[axis] / n_axis[axis]
         for w, wire in enumerate(wires):
             if w >= n_planes:
                 continue
@@ -190,5 +210,5 @@ def build(P, shot, quality):
                 for kp in fc.keyframe_points:
                     kp.interpolation = "LINEAR"
 
-    bl.camera((P["cam_side"], -4.6, 1.9), (0, 0, 0.85), lens=48)
+    bl.camera((P["cam_side"], -4.8, hang_z + 0.45), (0, 0, hang_z - 0.45), lens=48)
     return {"track": objs, "sound": SOUND.get(mat_kind, "wood"), "events": events, "threshold": 1.0, "max_per_frame": 4}

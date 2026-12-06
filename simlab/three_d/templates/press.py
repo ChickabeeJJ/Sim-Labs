@@ -8,9 +8,11 @@ BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#2a2b30"]
 def sample_params(rng):
     sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "bg": int(rng.integers(len(BGS))),
-            "shape": str(rng.choice(["sphere", "capsule", "cube"])),
+            "shape": str(rng.choice(["sphere", "capsule", "cube", "torus", "cylinder"])),
             "material": str(rng.choice(["gold", "chrome", "jelly", "gold"])),
-            "color": str(rng.choice(["#ff5e78", "#59c3ff", "#7ee08a", "#ffb35c", "#b388ff"]))}
+            "color": str(rng.choice(["#ff5e78", "#59c3ff", "#7ee08a", "#ffb35c", "#b388ff"])),
+            "size": float(rng.uniform(0.34, 0.5)), "press_frames": int(rng.integers(20, 40)),
+            "anvil": str(rng.choice(["concrete", "marble", "chrome"])), "round_plate": bool(rng.random() < .4)}
 
 
 def plan(P):
@@ -32,9 +34,14 @@ def build(P, shot, quality):
     dark = BGS[P["bg"]] < "#5"
     bl.studio(BGS[P["bg"]], light="dramatic" if dark else "soft", world_strength=0.5)
     anvil = bl.box("anvil", (1.0, 1.0, 0.8), (0, 0, 0.4), bevel=0.01)
-    bl.assign(anvil, bl.textured("concrete", "concrete"))
+    bl.assign(anvil, bl.textured("anvil", P.get("anvil", "concrete")))
     # press: piston + plate, keyframed down then up
-    plate = bl.box("plate", (0.95, 0.95, 0.3), (0, 0, 2.2), bevel=0.01)
+    if P.get("round_plate"):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=0.3, location=(0, 0, 2.2), vertices=64)
+        plate = bpy.context.active_object
+        bl.smooth(plate)
+    else:
+        plate = bl.box("plate", (0.95, 0.95, 0.3), (0, 0, 2.2), bevel=0.01)
     bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=3, location=(0, 0, 3.75), vertices=48)
     rod = bpy.context.active_object
     bl.smooth(rod)
@@ -45,30 +52,25 @@ def build(P, shot, quality):
     bl.assign(rod, chrome)
     top = 0.8
     # press depth follows softness: rigid stops it on top, softer ones squash further
-    d = 0.44
+    d = P.get("size", 0.44)
     half_plate = 0.15
-    squash = {True: 0.0}.get(lv <= 0.05, 0.62 * lv)
+    # the press always comes down hard; softer objects squash flatter (100% -> a pancake),
+    # the rigid 0% one can't give way and shatters
+    squash = 0.97 if lv <= 0.05 else 0.45 + 0.45 * lv
     low = top + d * (1 - squash) + half_plate + 0.005
-    f_dn, f_lo, f_up = 8, 34, 50
+    f_dn = 8
+    f_lo = f_dn + P.get("press_frames", 26)
+    f_up = f_lo + 14
     for f, z in ((1, 2.2), (f_dn, 2.2), (f_lo, low), (f_up, low), (76, 2.2)):
         plate.location.z = z
         plate.keyframe_insert("location", frame=f)
     obj_z = top + 0.24
-    if P["shape"] == "cube":
-        bpy.ops.mesh.primitive_cube_add(size=0.42, location=(0, 0, obj_z))
-        o = bpy.context.active_object
-        m = o.modifiers.new("sub", "SUBSURF"); m.levels = 3; m.subdivision_type = "SIMPLE"
-        bpy.ops.object.modifier_apply(modifier="sub")
-        c = o.modifiers.new("cast", "CAST"); c.factor = 0.3
-        bpy.ops.object.modifier_apply(modifier="cast")
-    else:
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.22, segments=40, ring_count=24, location=(0, 0, obj_z))
-        o = bpy.context.active_object
-        if P["shape"] == "capsule":
-            bm = bmesh.new(); bm.from_mesh(o.data)
-            for v in bm.verts:
-                v.co.x += 0.12 if v.co.x > 0 else -0.12
-            bm.to_mesh(o.data); bm.free()
+    obj_z = top + d / 2 + 0.02
+    o = bl.soft_shape(P["shape"], d, (0, 0, obj_z))
+    if P["shape"] == "capsule":
+        o.rotation_euler = (0, 1.5708, 0)   # lying down
+    if P["shape"] == "torus":
+        o.location.z = top + d * 0.2
     obj = o
     bl.smooth(obj)
     mat = bl.material("obj", P["color"], "jelly") if P["material"] == "jelly" else bl.textured("obj", P["material"])
@@ -81,6 +83,8 @@ def build(P, shot, quality):
         bl.rb_add(anvil, "PASSIVE", "BOX")
         bl.rb_add(floor, "PASSIVE", "BOX")
         bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=3.0, friction=.6, bounce=.1)
+        for c in (anvil, plate, floor):
+            bl.collider(c, thickness=0.02, friction=3)   # so the shards land on them
         sound, deform = "metal", False
     else:
         for c in (anvil, plate, floor):
@@ -105,9 +109,9 @@ def build(P, shot, quality):
     # camera at anvil height so the gap between plate and anvil (the squash) is in view
     bl.camera((0.35, -4.4, top + 0.28), (0, 0, top + 0.45), lens=45)
     ev = [{"t": f_dn / 30, "kind": "whoosh", "intensity": .35}, {"t": f_lo / 30, "kind": "thud", "intensity": .7}]
-    if lv >= 0.999:
-        # payoff: at 100% the press pops it - the moment the plate has squashed it to half height
-        f_b = int(f_dn + (f_lo - f_dn) * ((2.2 - (top + d * 0.5 + half_plate)) / (2.2 - low))) + 1
-        bl.burst(obj, f_b, (0, 0, top + d * 0.3), 0.18, obj.active_material, count=900, speed=3.4)
-        ev += bl.burst_events((f_b - 1) / 30)
+    if lv <= 0.05:
+        # payoff: the rigid one cannot deform, so it shatters the instant the plate touches it
+        f_b = int(f_dn + (f_lo - f_dn) * ((2.2 - (top + d + half_plate)) / (2.2 - low))) + 2
+        bl.burst(obj, f_b, (0, 0, top + d * 0.5), 0.2, obj.active_material, count=700, speed=3.6, shard=True)
+        ev += bl.burst_events((f_b - 1) / 30, kind="shatter")
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": 0.9, "events": ev}

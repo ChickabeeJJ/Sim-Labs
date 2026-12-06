@@ -11,18 +11,21 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[1, 2, 5, 20, 100], [1, 3, 10, 40, 100], [1, 2, 8, 32, 100]]
+    # vertices per side; faces = (res - 1)^2  ->  1 face ... 10,000 faces
+    sets = [[2, 3, 6, 21, 101], [2, 4, 11, 41, 101], [2, 5, 13, 51, 101]]
     return {"res": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
-            "target": str(rng.choice(["sphere", "cube", "torus", "cylinder"])), "silky": bool(rng.random() < .5)}
+            "target": str(rng.choice(["sphere", "cube", "torus", "cylinder", "cone", "monkey"])), "silky": bool(rng.random() < .5),
+            "twist": float(rng.uniform(0, 0.8)), "cloth_size": float(rng.uniform(1.4, 2.0)),
+            "drop_h": float(rng.uniform(1.2, 1.7)), "stiff": float(rng.uniform(0.5, 1.6))}
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": f"{r * r:,} vert{'ex' if r == 1 else 'ices'}", "sub": "", "res": r, "i": i}
+    return [{"frames": STAGE_FRAMES, "label": f"{(r - 1) ** 2:,} face{'' if r == 2 else 's'}", "sub": "", "res": r, "i": i}
             for i, r in enumerate(P["res"])]
 
 
 def facts(P):
-    return {"vertices": [r * r for r in P["res"]], "target": P["target"]}
+    return {"faces": [(r - 1) ** 2 for r in P["res"]], "target": P["target"]}
 
 
 def build(P, shot, quality):
@@ -42,6 +45,14 @@ def build(P, shot, quality):
         bpy.context.active_object.modifiers.new("b", "BEVEL").width = 0.03
     elif P["target"] == "torus":
         bpy.ops.mesh.primitive_torus_add(major_radius=0.42, minor_radius=0.16, location=(0, 0, 0.16))
+    elif P["target"] == "cone":
+        bpy.ops.mesh.primitive_cone_add(radius1=0.45, radius2=0.0, depth=0.9, location=(0, 0, 0.45), vertices=64)
+    elif P["target"] == "monkey":
+        bpy.ops.mesh.primitive_monkey_add(size=0.8, location=(0, 0, 0.42))
+        mk = bpy.context.active_object
+        mk.rotation_euler = (-0.35, 0, 0)
+        m = mk.modifiers.new("sub", "SUBSURF"); m.levels = 2
+        bpy.ops.object.modifier_apply(modifier="sub")
     else:
         bpy.ops.mesh.primitive_cylinder_add(radius=0.38, depth=0.8, location=(0, 0, 0.4), vertices=64)
     tgt = bpy.context.active_object
@@ -55,23 +66,9 @@ def build(P, shot, quality):
     floor.modifiers.new("col", "COLLISION")
     floor.collision.thickness_outer = 0.01
 
-    if res == 1:
-        # a 1-vertex "cloth" is just a point mass: a tiny bead that drops and bounces off
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05, segments=24, ring_count=12, location=(0.05, 0, 1.45))
-        bead = bpy.context.active_object
-        bl.smooth(bead)
-        bl.assign(bead, bl.material("bead", pal["cloth"][0], "glossy"))
-        bl.rb_world(frames, substeps=20)
-        tgt.modifiers.remove(tgt.modifiers["col"])
-        floor.modifiers.remove(floor.modifiers["col"])
-        bl.rb_add(tgt, "PASSIVE", "MESH", friction=.5)
-        bl.rb_add(floor, "PASSIVE", "BOX", friction=.5)
-        bl.rb_add(bead, "ACTIVE", "SPHERE", mass=0.05, friction=.4, bounce=.4)
-        bl.camera((0.35, -3.6, 1.6), (0, 0, 0.55), lens=48)
-        return {"track": [bead], "sound": "tick", "deform": False, "threshold": 0.6, "events": []}
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=res - 1, y_subdivisions=res - 1, size=1.7, location=(0, 0, 1.45))
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=res - 1, y_subdivisions=res - 1, size=P.get("cloth_size", 1.7), location=(0, 0, P.get("drop_h", 1.45)))
     cloth = bpy.context.active_object
-    cloth.rotation_euler = (0, 0, 0.3)
+    cloth.rotation_euler = (0, 0, P.get("twist", 0.3))
     bl.smooth(cloth)
     color = pal["cloth"][shot["i"] % len(pal["cloth"])]
     m = bl.material("cloth", color, "plastic", rough=.5 if not P["silky"] else .3)
@@ -83,7 +80,7 @@ def build(P, shot, quality):
     s = cm.settings
     s.quality = 8
     s.mass = 0.3
-    s.tension_stiffness = 15 if not P["silky"] else 6
+    s.tension_stiffness = (15 if not P["silky"] else 6) * P.get("stiff", 1.0)
     s.compression_stiffness = 15 if not P["silky"] else 6
     s.shear_stiffness = 5
     s.bending_stiffness = 0.5 if not P["silky"] else 0.05
