@@ -32,7 +32,7 @@ def build(P, shot, quality):
     z0 = 1.7
     L = span * (1 + P["sag"])           # chain length
     seg = L / n
-    r = min(0.06, seg * 0.45)
+    r = min(0.05, max(0.012, seg * 0.48))
     pm = bl.material("post", "#2b2b30", "metal", rough=.35)
     posts = []
     for x in (-span / 2, span / 2):
@@ -41,11 +41,32 @@ def build(P, shot, quality):
         bl.rb_add(p, "PASSIVE", "BOX")
         posts.append(p)
     # initial shape: a straight line at the top (it falls into its catenary, then one end lets go)
+    # lay the chain out as a hanging parabola whose arc length is the chain length (real slack)
+    def arc(dp):
+        xs = [-span / 2 + span * i / 400 for i in range(401)]
+        zs = [z0 - dp * (1 - (2 * x / span) ** 2) for x in xs]
+        return xs, zs, sum(math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]) for i in range(400))
+    lo, hi = 0.0, L
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if arc(mid)[2] < L:
+            lo = mid
+        else:
+            hi = mid
+    xs, zs, _ = arc(lo)
+    cum = [0.0]
+    for i in range(400):
+        cum.append(cum[-1] + math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]))
+    pts = []
+    for k in range(n + 1):
+        target = cum[-1] * k / n
+        j = min(399, max(0, next(i for i in range(401) if cum[i] >= target) - 1))
+        f = (target - cum[j]) / max(1e-9, cum[j + 1] - cum[j])
+        pts.append((xs[j] + (xs[j + 1] - xs[j]) * f, 0.0, zs[j] + (zs[j + 1] - zs[j]) * f))
     beads = []
     bm = bl.textured("bead", P["bead"]) if P["bead"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "bead")
     for k in range(n + 1):
-        x = -span / 2 + span * k / n
-        b = kit.sphere(r, (x, 0, z0), f"bead{k}", seg=16)
+        b = kit.sphere(r, pts[k], f"bead{k}", seg=16)
         bl.assign(b, bm)
         bl.rb_add(b, "ACTIVE", "SPHERE", mass=0.05, friction=.4, bounce=.1, damping=(0.1, 0.2))
         b.rigid_body.collision_collections[0] = False      # beads don't collide with each other
@@ -63,7 +84,7 @@ def build(P, shot, quality):
 
     for k in range(n):
         a, b = beads[k], beads[k + 1]
-        joint(a, b, ((a.location.x + b.location.x) / 2, 0, z0), f"j{k}")
+        joint(a, b, ((a.location.x + b.location.x) / 2, 0, (a.location.z + b.location.z) / 2), f"j{k}")
     ends = [joint(posts[0], beads[0], beads[0].location.copy(), "endL"), joint(posts[1], beads[-1], beads[-1].location.copy(), "endR")]
     rel = ends[1].rigid_body_constraint
     rel.enabled = True
@@ -75,6 +96,6 @@ def build(P, shot, quality):
     for o in bpy.context.scene.rigidbody_world.collection.objects:
         if o.rigid_body.type == "PASSIVE":
             o.rigid_body.collision_collections[1] = True
-    kit.cam((0.0, -3.6, 1.2), (0, 0, 1.0), lens=40)
+    kit.frame(-span / 2 - 0.2, span / 2 + 0.2, 0.0, z0 + 0.1, lens=40)
     return {"track": beads[::max(1, n // 20)], "sound": "metal", "threshold": 1.2, "max_per_frame": 4, "impact_gain": 0.3,
             "events": [{"t": 44 / 30, "kind": "tick", "intensity": .6}]}

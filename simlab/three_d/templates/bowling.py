@@ -7,7 +7,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     sets = [[1, 3, 10, 36, 105], [1, 6, 15, 45, 105], [1, 3, 10, 21, 55, 105]]
     return {"counts": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng),
-            "ball": str(rng.choice(["chrome", "gold", "glossy"])), "pin_h": float(rng.uniform(0.3, 0.42))}
+            "ball": str(rng.choice(["chrome", "gold", "glossy"])), "pin_h": float(rng.uniform(0.38, 0.5))}
 
 
 def plan(P):
@@ -59,5 +59,5 @@ def build(P, shot, quality):
     bl.assign(ball, bl.textured("ball", P["ball"]) if P["ball"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "ball"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=7.0, friction=.3, bounce=.1)
     depth = x0 + rows * sp
-    kit.cam((depth * 0.35 - 0.4, -max(3.6, depth * 1.4), 1.3 + depth * 0.25), (depth * 0.45, 0, 0.2), lens=40)
+    kit.frame(-1.2, depth + 0.3, 0.0, 1.3, lens=36, side=0.12, tilt=0.35)
     return {"track": [ball] + pins[:80], "sound": "wood", "threshold": 0.8, "max_per_frame": 8, "events": []}

@@ -27,13 +27,13 @@ def build(P, shot, quality):
     bl.rb_world(shot["frames"], substeps=16, iterations=12)
     kit.floor_col()
     n = shot["count"]
-    bw, bd, bh = 0.2, 0.1, 0.08
-    # wall roughly 2:1 wide:tall, but never wider than 2.2 m
-    cols_n = max(1, min(11, int(round(math.sqrt(n * 2.2)))))
-    rows = max(1, math.ceil(n / cols_n))
-    while rows * bh > 2.2:
-        bw *= 0.85; bh *= 0.85; bd *= 0.85
+    # wall at most ~1.9 m wide x 1.9 m tall; extra bricks go into more layers of depth
+    cols_n = max(1, min(18, int(round(math.sqrt(n * 1.6)))))
+    rows = max(1, min(22, math.ceil(n / cols_n)))
     layers = max(1, math.ceil(n / (cols_n * rows)))
+    bw = min(0.22, 1.9 / cols_n)
+    bh = min(0.1, 1.9 / rows, bw * 0.5)
+    bd = bw * 0.5
     m = bl.textured("brick", "concrete") if P["brick"] == "concrete" else bl.material("brick", "#ffffff", P["brick"], use_object_color=True)
     proto = bl.box("brick", (bw * 0.98, bd * 0.98, bh * 0.98), (0, 0, -9), bevel=0.004)
     bl.assign(proto, m)
@@ -82,5 +82,5 @@ def build(P, shot, quality):
     c.target = ball
     c.rest_length = 1.0
     c.volume = "NO_VOLUME"
-    kit.cam((-1.6, -4.6, 1.6), (0.5, 0, max(0.8, wall_h * 0.5)), lens=36)
+    kit.frame(-1.6, 1.6, 0.0, max(1.6, piv[2]) + 0.1, lens=34, side=-0.1)
     return {"track": [ball] + bricks[:60], "sound": "crack", "threshold": 0.9, "max_per_frame": 8, "events": []}

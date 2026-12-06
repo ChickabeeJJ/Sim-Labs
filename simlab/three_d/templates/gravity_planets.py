@@ -41,7 +41,7 @@ def build(P, shot, quality):
     rows = P["rows"]
     proto = bl.box("blk", (s, s, s), (0, 0, -9), bevel=0.006)
     bl.assign(proto, mat)
-    bl.rb_add(proto, "ACTIVE", "BOX", mass=0.3, friction=.6, bounce=.1)
+    bl.rb_add(proto, "ACTIVE", "BOX", mass=0.12, friction=.5, bounce=.1)
     for r in range(rows):
         n = rows - r
         for i in range(n):
@@ -53,6 +53,6 @@ def build(P, shot, quality):
                 blocks.append(o)
     ball = kit.sphere(P["ball_r"], (0.05, 0.02, rows * s + P["drop"]))
     bl.assign(ball, kit.mat_for(pal, shot["i"], "glossy", "ball"))
-    bl.rb_add(ball, "ACTIVE", "SPHERE", mass=2.0, friction=.5, bounce=P["bounce"])
-    kit.cam((0.4, -4.2, 1.5), (0, 0, 0.9), lens=46)
+    bl.rb_add(ball, "ACTIVE", "SPHERE", mass=6.0, friction=.5, bounce=P["bounce"])
+    kit.frame(-1.0, 1.0, 0.0, rows * s + P["drop"] * 0.6, lens=42, side=0.08)
     return {"track": [ball] + blocks[:60], "sound": "wood", "threshold": 0.8, "max_per_frame": 6, "events": []}

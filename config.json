@@ -67,7 +67,7 @@
     "panels": 3,
     "liquid_types": 3,
     "liquid_pour": 2,
-    "liquid_sieve": 2,
+    "liquid_sieve": 0,
     "dam_break": 2,
     "vortex_bowl": 2,
     "wind_flag": 2,

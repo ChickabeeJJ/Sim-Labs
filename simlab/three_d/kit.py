@@ -115,3 +115,16 @@ def sphere(r, loc, name="ball", seg=32):
 def cam(loc, target, lens=50):
     from simlab.three_d import bl
     return bl.camera(loc, target, lens=lens)
+
+
+def frame(xmin, xmax, zmin, zmax, lens=40, side=0.0, tilt=0.16, text_room=0.22, y_depth=0.0):
+    """Camera that fits the action box [x, z] in the 9:16 frame (looking along +y), leaving
+    the top `text_room` of the frame free for the stage label."""
+    W = xmax - xmin
+    H = (zmax - zmin) / (1 - text_room)
+    hv = math.atan(18 / lens)
+    hh = math.atan(18 * 9 / 16 / lens)
+    dist = max(W / 2 / math.tan(hh), H / 2 / math.tan(hv)) * 1.1 + y_depth
+    cx = (xmin + xmax) / 2
+    cz = zmin + H / 2 - 0.02
+    return cam((cx + side * dist, -dist, cz + tilt * dist), (cx, 0, cz), lens=lens)

@@ -41,7 +41,10 @@ def jobs(name, P, chunk=45):
 
 def _bg_is_dark(P, name):
     mod = load(name)
-    if hasattr(mod, "BGS"):
+    if "pal" in P:
+        from simlab.three_d import kit
+        h = kit.PALS[P["pal"] % len(kit.PALS)]["bg"].lstrip("#")
+    elif hasattr(mod, "BGS"):
         h = mod.BGS[P.get("bg", 0)].lstrip("#")
     else:
         h = getattr(mod, "PALETTES", [{"bg": "#202020"}])[P.get("palette", 0)]["bg"].lstrip("#")

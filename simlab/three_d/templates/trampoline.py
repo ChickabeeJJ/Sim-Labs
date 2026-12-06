@@ -64,7 +64,7 @@ def build(P, shot, quality):
     z_top = 0.9 + br + 0.01
     t_hit = math.sqrt(2 * (2.2 - z_top) / 9.81)
     v_hit = 9.81 * t_hit
-    k = 4000.0 * P["layers"]
+    k = 260.0 * P["layers"]
     w = math.sqrt(k / max(mass, 0.05))
     depth = min(0.75, v_hit / w + mass * 9.81 / k)
     zeta = 0.18

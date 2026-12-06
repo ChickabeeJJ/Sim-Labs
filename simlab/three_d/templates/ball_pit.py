@@ -5,7 +5,7 @@ STAGE_FRAMES = 100
 
 def sample_params(rng):
     from simlab.three_d import kit
-    sets = [[10, 100, 500, 1000, 2500], [1, 50, 250, 1000, 2000], [20, 200, 600, 1200, 2400]]
+    sets = [[10, 100, 300, 700, 1500], [1, 50, 250, 600, 1200], [20, 150, 400, 900, 1600]]
     return {"counts": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng),
             "big": str(rng.choice(["gold", "chrome", "glossy"])), "drop": float(rng.uniform(1.5, 2.3))}
 
@@ -27,7 +27,7 @@ def build(P, shot, quality):
     W = 1.4
     wall_m = bl.material("pit", pal["bg"], "plastic", rough=.4)
     for (sx, sy, x, y) in ((W, 0.06, 0, -W / 2), (W, 0.06, 0, W / 2), (0.06, W, -W / 2, 0), (0.06, W, W / 2, 0)):
-        w = bl.box("wall", (sx, sy, 0.6), (x, y, 0.3), bevel=0.01)
+        w = bl.box("wall", (sx, sy, 0.75), (x, y, 0.375), bevel=0.01)
         bl.assign(w, wall_m)
         bl.rb_add(w, "PASSIVE", "BOX")
     n = shot["count"]

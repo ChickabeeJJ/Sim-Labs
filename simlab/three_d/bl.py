@@ -40,7 +40,7 @@ def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
     try:
         sc.cycles.use_fast_gi = True
         sc.cycles.fast_gi_method = "REPLACE"
-        sc.cycles.ao_bounces_render = 1
+        sc.cycles.ao_bounces_render = 3
         sc.world.light_settings.distance = 2.0 if sc.world else None
     except Exception:
         pass
@@ -669,10 +669,11 @@ LIQUIDS = {
 def liquid_material(name):
     col, kind, _ = LIQUIDS[name]
     if kind == "clear":
-        m = material(f"liq_{name}", col, "glossy", rough=0.03)
+        # tinted, glossy, see-through (alpha) - reads as liquid and stays clean at low samples
+        m = material(f"liq_{name}", col, "glossy", rough=0.02)
         b = m.node_tree.nodes.get("Principled BSDF")
-        _inp(b, ["Transmission Weight", "Transmission"], 1.0)
-        _inp(b, "IOR", 1.33)
+        _inp(b, "Alpha", 0.55)
+        _inp(b, ["Specular IOR Level", "Specular"], 0.9)
         return m
     if kind == "metal":
         return material(f"liq_{name}", col, "metal", rough=0.05)
@@ -708,6 +709,10 @@ def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1):
                 setattr(ds, k, v)
             except Exception:
                 pass
+    # open borders: liquid leaving the domain just disappears (no invisible walls)
+    for side in ("front", "back", "left", "right", "top"):
+        if hasattr(ds, f"use_collision_border_{side}"):
+            setattr(ds, f"use_collision_border_{side}", False)
     if viscosity:
         if hasattr(ds, "use_viscosity"):
             ds.use_viscosity = True

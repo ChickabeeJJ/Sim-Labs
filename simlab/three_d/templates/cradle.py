@@ -88,5 +88,5 @@ def build(P, shot, quality):
         events.append({"t": tc, "kind": "metal", "intensity": max(0.2, 0.9 * math.exp(-0.12 * tc)), "pitch": 1900.0})
         events.append({"t": tc, "kind": "tick", "intensity": 0.8, "pitch": 3200.0})
         m += 1
-    kit.cam((0.5, -2.6, 1.0), (0, 0, top - L * 0.7), lens=48)
+    kit.frame(-(n * r + 0.4), n * r + 0.4, 0.0, top + 0.05, lens=45, side=0.12, tilt=0.18)
     return {"track": [], "events": events}

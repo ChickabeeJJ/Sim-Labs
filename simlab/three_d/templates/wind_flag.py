@@ -42,9 +42,9 @@ def build(P, shot, quality):
     cl = fl.modifiers.new("cloth", "CLOTH")
     s = cl.settings
     s.quality = 8
-    s.mass = 0.15
+    s.mass = 0.006
     s.air_damping = 1.0
-    s.tension_stiffness = 15
+    s.tension_stiffness = 25
     s.bending_stiffness = 0.2
     s.vertex_group_mass = "pin"
     cl.point_cache.frame_end = shot["frames"]
@@ -54,7 +54,7 @@ def build(P, shot, quality):
         bpy.ops.object.effector_add(type="WIND", location=(-w - 0.5, 0, 2.2))
         fx = bpy.context.active_object
         fx.rotation_euler = (0, 1.5708, 0)
-        fx.field.strength = sp * 0.12
+        fx.field.strength = sp * 0.35
         fx.field.noise = min(2.0, sp / 60)
         fx.field.flow = 0.5
     kit.cam((0.3, -4.4, 1.8), (0.1, 0, 1.9), lens=40)

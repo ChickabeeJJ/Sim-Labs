@@ -7,7 +7,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     sets = [[0, 25, 50, 75, 100], [0, 20, 40, 60, 80, 100], [0, 50, 90, 99, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng), "steps": int(rng.integers(5, 9)),
-            "ball_r": float(rng.uniform(0.09, 0.15)), "step_h": float(rng.uniform(0.16, 0.26))}
+            "ball_r": float(rng.uniform(0.13, 0.18)), "step_h": float(rng.uniform(0.16, 0.26))}
 
 
 def plan(P):
@@ -39,5 +39,5 @@ def build(P, shot, quality):
     bl.assign(ball, kit.mat_for(pal, shot["i"], "glossy", "ball"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=1.0, friction=.4, bounce=lv, damping=(0.0, 0.05))
     span = n * 0.34
-    kit.cam((span / 2 + 0.3, -4.6, top * 0.75 + 0.5), (span / 2 - 0.2, 0, top * 0.45), lens=42)
+    kit.frame(-1.0, span + 0.6, 0.0, top + 0.8, lens=38, side=0.05)
     return {"track": [ball], "sound": "rubber", "threshold": 0.9, "events": []}

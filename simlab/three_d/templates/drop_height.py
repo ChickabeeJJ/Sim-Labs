@@ -48,11 +48,11 @@ def build(P, shot, quality):
     s = cl.settings
     s.quality = int(min(45, 12 + v * 0.9))       # more sub-steps for faster impacts
     s.mass = 0.05
-    s.tension_stiffness = 12
-    s.compression_stiffness = 12
+    s.tension_stiffness = 6
+    s.compression_stiffness = 6
     s.bending_stiffness = 0.6
     s.use_pressure = True
-    s.uniform_pressure_force = 5
+    s.uniform_pressure_force = 3
     s.air_damping = 0.0
     cl.collision_settings.distance_min = 0.012
     cl.collision_settings.collision_quality = 5

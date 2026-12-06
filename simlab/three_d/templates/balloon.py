@@ -36,9 +36,9 @@ def build(P, shot, quality):
     cl = o.modifiers.new("cloth", "CLOTH")
     s = cl.settings
     s.quality = 12
-    s.mass = 0.02
-    s.tension_stiffness = 6
-    s.compression_stiffness = 6
+    s.mass = 0.005
+    s.tension_stiffness = 2.5
+    s.compression_stiffness = 2.5
     s.bending_stiffness = 0.05
     s.use_pressure = True
     s.vertex_group_mass = "pin"
@@ -46,7 +46,7 @@ def build(P, shot, quality):
     s.keyframe_insert("uniform_pressure_force", frame=1)
     s.uniform_pressure_force = 0.0
     s.keyframe_insert("uniform_pressure_force", frame=10)
-    s.uniform_pressure_force = 1.2 * lv
+    s.uniform_pressure_force = 4.0 * lv
     s.keyframe_insert("uniform_pressure_force", frame=70)
     cl.point_cache.frame_end = frames
     sub = o.modifiers.new("sm", "SUBSURF"); sub.levels = 1; sub.render_levels = 1

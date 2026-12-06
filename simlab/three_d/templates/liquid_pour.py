@@ -26,7 +26,7 @@ def build(P, shot, quality):
     pal = kit.setup(P, shot, quality)
     frames = shot["frames"]
     liq = shot["liq"]
-    dom = bl.fluid_domain((1.2, 1.0, 2.0), (0, 0, 1.0), frames, res=84 if quality == "final" else 44,
+    dom = bl.fluid_domain((1.2, 1.0, 2.0), (0, 0, 1.0), frames, res=110 if quality == "final" else 64,
                           viscosity=bl.LIQUIDS[liq][2])
     bl.assign(dom, bl.liquid_material(liq))
     r, h = {"cylinder": (0.26, 0.6), "wide": (0.34, 0.45), "tall": (0.2, 0.8)}[P["glass"]]
@@ -38,7 +38,7 @@ def build(P, shot, quality):
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.9], context="FACES")
     bmesh.update_edit_mesh(g.data)
     bpy.ops.object.mode_set(mode="OBJECT")
-    sol = g.modifiers.new("t", "SOLIDIFY"); sol.thickness = 0.02
+    sol = g.modifiers.new("t", "SOLIDIFY"); sol.thickness = 0.05
     bpy.ops.object.modifier_apply(modifier="t")
     bl.smooth(g)
     gm = bl.material("glass", "#f4f8ff", "glossy", rough=0.02)

@@ -46,9 +46,10 @@ def build(P, shot, quality):
         bl.rb_add(o, "PASSIVE", "CYLINDER", friction=.2, bounce=.4)
     W = (rows + 3) * dx
     glass = bl.material("glass", "#f4f8ff", "glossy", rough=0.03)
-    bl._inp(glass.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.12)
+    bl._inp(glass.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.06)
+    HH = top + 2.4          # glass and side walls rise above the hopper so nothing can escape
     for y in (-D / 2 - 0.01, D / 2 + 0.01):
-        g = bl.box("glass", (W, 0.01, top + 0.4), (0, y, (top + 0.4) / 2))
+        g = bl.box("glass", (W, 0.01, HH), (0, y, HH / 2))
         bl.assign(g, glass)
         bl.rb_add(g, "PASSIVE", "BOX", friction=.1)
     nb = rows + 2
@@ -59,7 +60,7 @@ def build(P, shot, quality):
         bl.assign(w, bin_m)
         bl.rb_add(w, "PASSIVE", "BOX", friction=.2)
     for x in (-W / 2, W / 2):
-        w = bl.box("side", (0.02, D, top + 0.4), (x, 0, (top + 0.4) / 2))
+        w = bl.box("side", (0.02, D + 0.04, HH), (x, 0, HH / 2))
         bl.assign(w, bin_m)
         bl.rb_add(w, "PASSIVE", "BOX")
     # hopper: a V funnel above the pegs feeds everything through one gap at the centre

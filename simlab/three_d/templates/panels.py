@@ -101,11 +101,11 @@ def build(P, shot, quality):
             bl.rb_add(p, "PASSIVE", "BOX")
     rp, (xt, zt), _ = kit.ramp(width=0.6, height=P["ramp_h"], length=1.3, x0=-0.1)
     bl.assign(rp, bl.material("rp", pal["bg"], "plastic", rough=.4))
-    br = 0.12
+    br = 0.16
     ball = kit.sphere(br, (xt + 0.06, 0, zt + br + 0.02))
     bl.assign(ball, bl.textured("ball", P["ball"]))
     bl.rb_add(rp, "PASSIVE", "MESH", friction=.3)
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=9.0, friction=.3, bounce=.2)
-    kit.cam((-0.6, -3.6, 1.1), (0.45, 0, 0.5), lens=38)
+    kit.frame(-1.3, 1.6, 0.0, 1.25, lens=38, side=0.1)
     snd = {"glass": "glass", "ice": "glass", "wood": "wood", "brick": "crack", "foam": "thud", "steel": "metal", "tiles": "glass"}[m]
     return {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}

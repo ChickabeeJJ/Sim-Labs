@@ -38,7 +38,7 @@ def build(P, shot, quality):
     for k in range(n):
         layer, idx = divmod(k, side * side)
         i, j = divmod(idx, side)
-        loc = ((i - 4) * 0.1, (j - 4) * 0.1, 0.5 + layer * 0.1)
+        loc = ((i - 4) * 0.1 + (layer % 2) * 0.03, (j - 4) * 0.1, 0.4 + layer * 0.1)
         o = proto if not balls else bl.rb_clone(proto, f"m{k}", loc)
         if o is proto:
             o.location = loc
@@ -53,7 +53,7 @@ def build(P, shot, quality):
     fx.field.strength = 0.0
     fx.field.keyframe_insert("strength", frame=1)
     fx.field.keyframe_insert("strength", frame=30)
-    fx.field.strength = float(lv) * 0.25
+    fx.field.strength = float(lv) * 3.0
     fx.field.keyframe_insert("strength", frame=45)
     kit.cam((0.0, -2.9, 2.6), (0, 0, 0.35), lens=40)
     return {"track": balls[:80], "sound": "glass", "threshold": 0.7, "max_per_frame": 6, "events": [], "impact_gain": 0.4}
