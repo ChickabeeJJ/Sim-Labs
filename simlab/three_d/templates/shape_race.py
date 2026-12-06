@@ -88,5 +88,5 @@ def build(P, shot, quality):
     bar = bl.box("barrier", (0.15, W + 0.3, 0.3), (xe, 0, 0.15), bevel=0.03)
     bl.assign(bar, bl.material("bar", pal["cols"][0], "plastic", rough=.6))
     bl.rb_add(bar, "PASSIVE", "BOX", friction=.8, bounce=.05)
-    kit.cam((xe + 1.6, -0.9, 1.35), (-0.2, 0, 0.45), lens=28)
+    kit.cam((xe + 0.4, -0.25, 3.3), (-0.5, 0, 0.3), lens=34)
     return {"track": objs, "sound": "wood", "threshold": 1.2, "events": [{"t": 1.0, "kind": "tick", "intensity": .8}]}

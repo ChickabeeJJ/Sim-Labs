@@ -29,18 +29,15 @@ def build(P, shot, quality):
     dx, dz, D = 0.08, 0.072, 0.05
     top = 1.15 + rows * dz
     peg_m = kit.mat_for(pal, 4, "glossy", "peg") if not pal.get("metal") else bl.textured("peg", "gold")
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.015, depth=D, vertices=16, location=(0, 0, -9))
-    pp = bpy.context.active_object
-    pp.rotation_euler = (1.5708, 0, 0)
-    bpy.ops.object.transform_apply(rotation=True)
-    bl.assign(pp, peg_m)
     pegs = []
-    for r in range(rows):
-        for k in range(r + 2):
-            loc = ((k - (r + 1) / 2) * dx, 0, top - r * dz)
-            o = pp if not pegs else bl.link_copy(pp, f"peg{r}_{k}", loc)
-            if o is pp:
-                o.location = loc
+    for row in range(rows):
+        for k in range(row + 2):
+            loc = ((k - (row + 1) / 2) * dx, 0, top - row * dz)
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.015, depth=D, vertices=20, location=loc, rotation=(1.5708, 0, 0))
+            o = bpy.context.active_object
+            o.name = f"peg{row}_{k}"
+            bl.smooth(o)
+            bl.assign(o, peg_m)
             pegs.append(o)
     for o in pegs:
         bl.rb_add(o, "PASSIVE", "CYLINDER", friction=.2, bounce=.3)
@@ -89,7 +86,7 @@ def build(P, shot, quality):
     base = top + 0.16 + (hw) * math.tan(ang)
     for k in range(n):
         layer, j = divmod(k, per_row)
-        loc = ((j - (per_row - 1) / 2) * 0.042 + (0.005 if layer % 2 else -0.005), 0, base + layer * 0.042)
+        loc = ((j - (min(n - layer * per_row, per_row) - 1) / 2) * 0.042 + (0.005 if layer % 2 else -0.005), 0, base + layer * 0.042)
         o = proto if not balls else bl.rb_clone(proto, f"b{k}", loc)
         if o is proto:
             o.location = loc

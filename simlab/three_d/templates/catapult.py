@@ -9,7 +9,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     k = int(rng.integers(5, 7))
     ws = sorted(int(x) for x in rng.choice(WEIGHTS, size=k, replace=False))
-    return {"weights": ws, "pal": kit.pal_param(rng), "arm": float(rng.uniform(1.6, 2.0)),
+    return {"weights": ws, "pal": kit.pal_param(rng), "arm": float(rng.uniform(1.8, 2.2)),
             "ball": str(rng.choice(["gold", "chrome", "glossy"])), "drop": float(rng.uniform(0.8, 1.2))}
 
 
@@ -70,14 +70,14 @@ def build(P, shot, quality):
         """world point at distance u along the plank (from the hinge, +x) and `up` above its top."""
         return (u * ca + up * sa, 0, pz - u * sa + up * ca)
     ux = -A / 2 + 0.08
-    for name, u in (("lip_out", ux - 0.07), ("lip_in", ux + 0.16)):
+    for name, u in (("lip_out", ux - 0.07), ("lip_in", ux + 0.2)):
         lip = bl.box(name, (0.03, 0.32, 0.09 if name == "lip_out" else 0.05), on_plank(u, 0.025 + (0.045 if name == "lip_out" else 0.025)), bevel=0.005)
         lip.rotation_euler = (0, tilt, 0)
         bl.assign(lip, wood)
         bl.rb_add(lip, "ACTIVE", "BOX", mass=0.1, friction=.6, bounce=.05)
         _weld(plank, lip)
-    br = 0.08
-    ball = kit.sphere(br, on_plank(ux + 0.045, 0.025 + br + 0.003), "ball")
+    br = 0.11
+    ball = kit.sphere(br, on_plank(ux + 0.065, 0.025 + br + 0.003), "ball")
     bl.assign(ball, bl.textured("b", P["ball"]) if P["ball"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "b"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=0.3, friction=.6, bounce=.3, damping=(0.0, 0.05))
     w = shot["w"]
@@ -86,5 +86,5 @@ def build(P, shot, quality):
     wt = bl.box("weight", (size, size, size), (tip[0], 0, tip[2] + 0.1 + size / 2 + P["drop"]), bevel=0.01)
     bl.assign(wt, bl.textured("w", "brushed") if not pal.get("metal") else bl.textured("w", "concrete"))
     bl.rb_add(wt, "ACTIVE", "BOX", mass=float(w), friction=.6, bounce=.05)
-    kit.frame(-2.4, 1.3, 0.0, 3.2, lens=34, side=0.08)
+    kit.frame(-1.9, 1.3, 0.0, 2.2, lens=34, side=0.08)
     return {"track": [ball, wt, plank], "sound": "wood", "threshold": 1.0, "events": []}
