@@ -57,7 +57,7 @@ def build(P, shot, quality):
 
     if res == 1:
         # a 1-vertex "cloth" is just a point mass: a tiny bead that drops and bounces off
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, segments=16, ring_count=8, location=(0.05, 0, 1.45))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05, segments=24, ring_count=12, location=(0.05, 0, 1.45))
         bead = bpy.context.active_object
         bl.smooth(bead)
         bl.assign(bead, bl.material("bead", pal["cloth"][0], "glossy"))

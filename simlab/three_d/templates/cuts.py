@@ -82,6 +82,13 @@ def build(P, shot, quality):
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True
     bl.rb_add(floor, "PASSIVE", "BOX", friction=.6)
+    # narrow pedestal below: when the cut cube drops onto it, everything overhanging tumbles off
+    ped_top = 0.55
+    bpy.ops.mesh.primitive_cylinder_add(radius=P["pedestal_r"], depth=ped_top, location=(0, 0, ped_top / 2), vertices=64)
+    ped = bpy.context.active_object
+    bl.smooth(ped)
+    bl.assign(ped, bl.textured("ped", "concrete") if "mat" in pal else bl.material("pedestal", pal["bg"], "plastic", rough=.45))
+    bl.rb_add(ped, "PASSIVE", "CYLINDER", friction=.7)
 
     # one colour per stage, stepping linearly along the palette
     color = pal["colors"][shot["i"] % len(pal["colors"])]
@@ -94,7 +101,7 @@ def build(P, shot, quality):
     nx, ny, nz = grid(c)
     sx, sy, sz = L / nx, L / ny, L / nz
     gap = 0.006
-    hang_z = 1.25                      # cube hangs here while it is cut, then drops
+    hang_z = 1.4                       # cube hangs here while it is cut, then drops ~0.35 m
     proto = bl.box("piece", (sx - 0.0004, sy - 0.0004, sz - 0.0004), (0, 0, -10))
     bl.assign(proto, mat)
     bl.rb_add(proto, "ACTIVE", "BOX", mass=max(0.05, 600 * sx * sy * sz), friction=.55,
