@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 from simlab.common import audio, video
 
 FONT = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Inter-Bold.otf"
-TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press"]
+TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press",
+                "gravity_planets", "bounce_stairs", "friction_ramp", "bowling", "ball_pit", "wrecking_ball", "plinko3d", "tower_hit", "blast", "panels", "liquid_types", "liquid_pour", "liquid_sieve", "dam_break", "vortex_bowl", "wind_flag", "balloon", "trampoline", "hourglass", "drop_height", "chain", "cradle", "pendulum_wave3d"]
 FPS = 30
 
 
@@ -29,10 +30,12 @@ def jobs(name, P, chunk=45):
     out = []
     for i, s in enumerate(load(name).plan(P)):
         n = s["frames"]
-        k = max(1, math.ceil(n / chunk))
-        step = math.ceil(n / k)
+        sk = s.get("skip", 0)
+        vis = n - sk
+        k = max(1, math.ceil(vis / chunk))
+        step = math.ceil(vis / k)
         for j in range(k):
-            out.append({"shot": i, "f0": j * step + 1, "f1": min(n, (j + 1) * step)})
+            out.append({"shot": i, "f0": sk + j * step + 1, "f1": min(n, sk + (j + 1) * step)})
     return out
 
 
@@ -115,8 +118,9 @@ def assemble(name, P, work_dir, out_dir, seed=0):
     events = []
     t_shot = 0.0
     for i, s in enumerate(shots):
-        for fi, arr in enumerate(_shot_frames(work_dir / f"shot{i}", s["frames"])):
-            if fi >= s["frames"]:
+        n_vis = s["frames"] - s.get("skip", 0)
+        for fi, arr in enumerate(_shot_frames(work_dir / f"shot{i}", n_vis)):
+            if fi >= n_vis:
                 break
             img = Image.fromarray(np.array(arr))
             for text, y, size in hud_for(name, P, s, fi / FPS):
@@ -125,11 +129,14 @@ def assemble(name, P, work_dir, out_dir, seed=0):
         for ef in sorted(glob.glob(str(work_dir / f"shot{i}" / "events_*.json"))):
             for e in json.load(open(ef)):
                 e = dict(e)
-                e["t"] = e["t"] + t_shot
+                e["t"] = e["t"] - s.get("skip", 0) / FPS
+                if e["t"] < 0:
+                    continue
+                e["t"] += t_shot
                 events.append(e)
         if i > 0:
             events.append({"t": t_shot, "kind": "whoosh", "intensity": .25})
-        t_shot += s["frames"] / FPS
+        t_shot += n_vis / FPS
     vw.close()
     duration = vw.frames / FPS
     track = audio.render_events(events, duration, seed=seed, max_per_window=5, reverb_mix=0.14,

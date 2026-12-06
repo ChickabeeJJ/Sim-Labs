@@ -648,3 +648,101 @@ def bake_transforms(records, f0):
     w = bpy.context.scene.rigidbody_world
     if w is not None:
         w.enabled = False
+
+
+# ------------------------------------------------------------------ liquids (Mantaflow FLIP)
+LIQUIDS = {
+    # name: (colour, kind, viscosity (None = water-thin), alpha, emission)
+    "water": ("#9fd3ff", "clear", None),
+    "milk": ("#f4f1ea", "opaque", None),
+    "oil": ("#e8b33c", "clear", 0.02),
+    "juice": ("#ff8c2a", "clear", None),
+    "honey": ("#d98a1c", "clear", 0.6),
+    "chocolate": ("#5a3420", "opaque", 0.3),
+    "slime": ("#7fe35a", "opaque", 1.5),
+    "paint": ("#3d7bff", "opaque", 0.08),
+    "lava": ("#ff5a1f", "lava", 3.0),
+    "mercury": ("#d8dde3", "metal", None),
+}
+
+
+def liquid_material(name):
+    col, kind, _ = LIQUIDS[name]
+    if kind == "clear":
+        m = material(f"liq_{name}", col, "glossy", rough=0.03)
+        b = m.node_tree.nodes.get("Principled BSDF")
+        _inp(b, ["Transmission Weight", "Transmission"], 1.0)
+        _inp(b, "IOR", 1.33)
+        return m
+    if kind == "metal":
+        return material(f"liq_{name}", col, "metal", rough=0.05)
+    if kind == "lava":
+        m = material(f"liq_{name}", "#1a0c06", "stone", rough=0.6)
+        b = m.node_tree.nodes.get("Principled BSDF")
+        _inp(b, ["Emission Color", "Emission"], hex_rgba(col))
+        _inp(b, "Emission Strength", 6.0)
+        return m
+    return material(f"liq_{name}", col, "glossy", rough=0.12)
+
+
+def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    d = bpy.context.active_object
+    d.name = "fluid_domain"
+    d.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    mod = d.modifiers.new("fluid", "FLUID")
+    mod.fluid_type = "DOMAIN"
+    ds = mod.domain_settings
+    ds.domain_type = "LIQUID"
+    ds.resolution_max = res
+    ds.use_mesh = True
+    ds.cache_type = "ALL"
+    ds.cache_frame_start = 1
+    ds.cache_frame_end = frames
+    ds.cache_directory = "//fluid_cache"
+    for k, v in (("mesh_scale", mesh_scale), ("mesh_smoothen_pos", 2), ("mesh_smoothen_neg", 2),
+                 ("use_adaptive_timesteps", True), ("cfl_condition", 3.0)):
+        if hasattr(ds, k):
+            try:
+                setattr(ds, k, v)
+            except Exception:
+                pass
+    if viscosity:
+        if hasattr(ds, "use_viscosity"):
+            ds.use_viscosity = True
+            if hasattr(ds, "viscosity_value"):
+                ds.viscosity_value = viscosity
+    for p in d.data.polygons:
+        p.use_smooth = True
+    return d
+
+
+def fluid_flow(obj, behavior="GEOMETRY", velocity=(0, 0, 0)):
+    mod = obj.modifiers.new("fluid", "FLUID")
+    mod.fluid_type = "FLOW"
+    fs = mod.flow_settings
+    fs.flow_type = "LIQUID"
+    fs.flow_behavior = behavior
+    fs.flow_source = "MESH"
+    if any(velocity):
+        fs.use_initial_velocity = True
+        fs.velocity_coord = velocity
+    obj.hide_render = True
+    obj.display_type = "WIRE"
+    return mod
+
+
+def fluid_effector(obj):
+    mod = obj.modifiers.new("fluid", "FLUID")
+    mod.fluid_type = "EFFECTOR"
+    mod.effector_settings.effector_type = "COLLISION"
+    return mod
+
+
+def bake_fluids():
+    for d in [o for o in bpy.context.scene.objects if any(m.type == "FLUID" and m.fluid_type == "DOMAIN" for m in o.modifiers)]:
+        bpy.context.view_layer.objects.active = d
+        d.select_set(True)
+        with bpy.context.temp_override(active_object=d, object=d, selected_objects=[d]):
+            bpy.ops.fluid.bake_all()

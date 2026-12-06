@@ -25,7 +25,7 @@ for idx, it in enumerate(items):
     job = {"kind": "3d", "template": it["template"], "seed": seed, "params": params,
            "quality": it.get("quality", "final"), "idx": idx}
     Path(f"sjobs/{idx}.json").write_text(json.dumps(job))
-    js = assemble.jobs(it["template"], params, chunk=45)
+    js = assemble.jobs(it["template"], params, chunk=int(it.get("chunk", 45)))
     if not assemble.is_direct(it["template"]):
         for sh in sorted({j["shot"] for j in js}):
             sims.append({"idx": idx, "shot": sh})

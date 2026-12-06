@@ -5,17 +5,84 @@
     "youtube": "6b0d5ab65e53e0a75691cc5c",
     "tiktok": "6b0d5c2c3361cbac1b377326"
   },
-  "tiktok_local_hours": [0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21],
-  "jitter_minutes": {"2d": 3, "3d": 5},
-  "lookahead_hours": {"2d": [1.0, 12], "3d": [2.0, 20]},
+  "tiktok_local_hours": [
+    0,
+    1,
+    4,
+    5,
+    8,
+    9,
+    12,
+    13,
+    16,
+    17,
+    20,
+    21
+  ],
+  "jitter_minutes": {
+    "2d": 3,
+    "3d": 5
+  },
+  "lookahead_hours": {
+    "2d": [
+      1.0,
+      12
+    ],
+    "3d": [
+      2.0,
+      20
+    ]
+  },
   "templates_2d": {
-    "escape_rings": 3, "multiply_race": 2, "grow_ball": 2, "ellipse_foci": 2,
-    "chaos_balls": 2, "pendulum_wave": 1, "galton_board": 1, "double_pendulum": 1, "orbit_string": 2, "paint_ball": 2, "harmonograph": 0
+    "escape_rings": 3,
+    "multiply_race": 2,
+    "grow_ball": 2,
+    "ellipse_foci": 2,
+    "chaos_balls": 2,
+    "pendulum_wave": 1,
+    "galton_board": 1,
+    "double_pendulum": 1,
+    "orbit_string": 2,
+    "paint_ball": 2,
+    "harmonograph": 0
   },
   "templates_3d": {
-    "cuts": 3, "softness": 3, "dragon": 2, "domino": 0, "marbles": 2, "cloth_res": 2, "squeeze": 4, "press": 3
+    "cuts": 3,
+    "softness": 3,
+    "dragon": 2,
+    "domino": 0,
+    "marbles": 2,
+    "cloth_res": 2,
+    "squeeze": 4,
+    "press": 3,
+    "gravity_planets": 2,
+    "bounce_stairs": 2,
+    "friction_ramp": 2,
+    "bowling": 2,
+    "ball_pit": 2,
+    "wrecking_ball": 2,
+    "plinko3d": 2,
+    "tower_hit": 2,
+    "blast": 2,
+    "panels": 3,
+    "liquid_types": 3,
+    "liquid_pour": 2,
+    "liquid_sieve": 2,
+    "dam_break": 2,
+    "vortex_bowl": 2,
+    "wind_flag": 2,
+    "balloon": 2,
+    "trampoline": 2,
+    "hourglass": 2,
+    "drop_height": 2,
+    "chain": 2,
+    "cradle": 2,
+    "pendulum_wave3d": 2
   },
-  "youtube": {"categoryId": "28", "visibility": "public"},
+  "youtube": {
+    "categoryId": "28",
+    "visibility": "public"
+  },
   "title_model": "openai/gpt-4.1-mini",
   "render_3d_quality": "final"
 }

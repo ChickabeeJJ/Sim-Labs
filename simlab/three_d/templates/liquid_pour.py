@@ -1,0 +1,60 @@
+"""Pouring water vs oil vs honey vs slime into the same glass (FLIP fluid with viscosity)."""
+NAME = "liquid_pour"
+STAGE_FRAMES = 110
+ALL = ["water", "milk", "oil", "juice", "honey", "chocolate", "slime", "paint", "mercury"]
+
+
+def sample_params(rng):
+    from simlab.three_d import kit
+    k = int(rng.integers(5, 7))
+    picks = ["water"] + [str(x) for x in rng.choice([a for a in ALL if a != "water"], size=k - 1, replace=False)]
+    return {"liquids": picks, "pal": kit.pal_param(rng), "glass": str(rng.choice(["cylinder", "wide", "tall"])),
+            "rate": float(rng.uniform(1.6, 2.4))}
+
+
+def plan(P):
+    return [{"frames": STAGE_FRAMES, "label": l.capitalize(), "sub": "", "liq": l, "i": i} for i, l in enumerate(P["liquids"])]
+
+
+def facts(P):
+    return {"stages": [s["label"] for s in plan(P)], "topic": "pouring"}
+
+
+def build(P, shot, quality):
+    import bpy
+    from simlab.three_d import bl, kit
+    pal = kit.setup(P, shot, quality)
+    frames = shot["frames"]
+    liq = shot["liq"]
+    dom = bl.fluid_domain((1.2, 1.0, 2.0), (0, 0, 1.0), frames, res=84 if quality == "final" else 44,
+                          viscosity=bl.LIQUIDS[liq][2])
+    bl.assign(dom, bl.liquid_material(liq))
+    r, h = {"cylinder": (0.26, 0.6), "wide": (0.34, 0.45), "tall": (0.2, 0.8)}[P["glass"]]
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=64, location=(0, 0, h / 2))
+    g = bpy.context.active_object
+    import bmesh
+    bpy.ops.object.mode_set(mode="EDIT")
+    bm = bmesh.from_edit_mesh(g.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.9], context="FACES")
+    bmesh.update_edit_mesh(g.data)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    sol = g.modifiers.new("t", "SOLIDIFY"); sol.thickness = 0.02
+    bpy.ops.object.modifier_apply(modifier="t")
+    bl.smooth(g)
+    gm = bl.material("glass", "#f4f8ff", "glossy", rough=0.02)
+    bl._inp(gm.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.15)
+    bl.assign(g, gm)
+    bl.fluid_effector(g)
+    floor = bl.box("fl", (1.2, 1.0, 0.05), (0, 0, -0.02))
+    floor.hide_render = True
+    bl.fluid_effector(floor)
+    # inflow spout: on for the first 2.3 s
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.045, depth=0.08, location=(0.05, 0, 1.75))
+    sp = bpy.context.active_object
+    mod = bl.fluid_flow(sp, "INFLOW", velocity=(0, 0, -P["rate"]))
+    mod.flow_settings.use_flow = True
+    mod.flow_settings.keyframe_insert("use_flow", frame=1)
+    mod.flow_settings.use_flow = False
+    mod.flow_settings.keyframe_insert("use_flow", frame=70)
+    kit.cam((0.2, -3.4, 1.15), (0, 0, 0.7), lens=46)
+    return {"track": [], "events": [{"t": 0.4, "kind": "whoosh", "intensity": 0.3}]}

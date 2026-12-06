@@ -119,6 +119,13 @@ def offline(template, f, rng):
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
+    if template == "pendulum_wave3d":
+        T += [f"{f['stages'][0]}, one hypnotic pattern", "The 3D pendulum wave", "Chrome pendulums falling in and out of sync"]
+    if not T and f.get("stages"):
+        st = f["stages"]
+        topic = f.get("topic", "physics")
+        T += [f"{st[0]} vs {st[-1]}", f"{topic.capitalize()}: {st[0]} to {st[-1]}", f"{st[0]} vs {st[-1]}... wait for it",
+              f"What changes from {st[0]} to {st[-1]}?", f"{len(st)} levels of {topic}"]
     if not T:
         T = ["Satisfying physics simulation"]
     return rng.choice(T)
@@ -131,7 +138,8 @@ def _caption(template, title, rng):
         "3d": ["Real rigid-body physics, rendered in Blender.", "Sound on for the impacts.", "Which one is the most satisfying?",
                "Simulated and rendered frame by frame.", "Comment what we should cut next."],
     }
-    k = "3d" if template in ("cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press") else "2d"
+    from simlab.three_d.assemble import TEMPLATES_3D
+    k = "3d" if template in TEMPLATES_3D else "2d"
     return f"{title}. {rng.choice(lines[k])}"
 
 
