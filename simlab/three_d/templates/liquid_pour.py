@@ -57,4 +57,6 @@ def build(P, shot, quality):
     mod.flow_settings.use_flow = False
     mod.flow_settings.keyframe_insert("use_flow", frame=70)
     kit.cam((0.2, -3.4, 1.15), (0, 0, 0.7), lens=46)
-    return {"track": [], "events": [{"t": 0.4, "kind": "whoosh", "intensity": 0.3}]}
+    ev = [{"t": 0.55 + k * 0.5, "kind": "pour", "intensity": 0.6 - k * 0.05} for k in range(4)]
+    ev.append({"t": 0.55, "kind": "splash", "intensity": 0.6})
+    return {"track": [], "events": ev}

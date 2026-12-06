@@ -63,4 +63,4 @@ def build(P, shot, quality):
     src = bl.box("src", (v * 1.6, v * 1.6, v), (0, 0, 1.45))
     bl.fluid_flow(src, "GEOMETRY")
     kit.cam((0.4, -3.6, 1.6), (0, 0, 0.6), lens=44)
-    return {"track": [], "events": [{"t": 0.33, "kind": "squish", "intensity": .6}, {"t": 0.7, "kind": "whoosh", "intensity": .25}]}
+    return {"track": [], "events": [{"t": 0.33, "kind": "splash", "intensity": .8}, {"t": 1.3, "kind": "splash", "intensity": .4}, {"t": 0.7, "kind": "whoosh", "intensity": .25}]}

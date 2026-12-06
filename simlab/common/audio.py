@@ -224,15 +224,46 @@ def v_tick(rng, pitch=None, intensity=1.0):
     return y * (0.3 + 0.7 * intensity) * .6
 
 
+def v_splash(rng, pitch=None, intensity=1.0):
+    """Liquid impact: a filtered noise body plus a cloud of rising bubble chirps."""
+    dur = 0.55 + 0.4 * intensity
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    body = _lp(_noise(n, rng), 1800 + 2500 * intensity) * np.exp(-t / (0.07 + 0.1 * intensity))
+    out = body * 0.9
+    for _ in range(int(8 + 30 * intensity)):
+        t0 = rng.exponential(0.12)
+        d = rng.uniform(0.015, 0.05)
+        m = int(d * SR)
+        s0 = int(t0 * SR)
+        if s0 + m >= n:
+            continue
+        tt = np.arange(m) / SR
+        f0 = rng.uniform(500, 1600)
+        f = f0 * (1 + 2.5 * tt / d)            # bubbles chirp upwards
+        out[s0:s0 + m] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / d) * rng.uniform(0.15, 0.4)
+    return out * (0.3 + 0.7 * intensity)
+
+
+def v_pour(rng, pitch=None, intensity=1.0):
+    """A second of steady pouring: band-limited rumble with fine bubble texture."""
+    n = int(1.1 * SR)
+    t = np.arange(n) / SR
+    y = _bp(_noise(n, rng), 300, 2200) * (0.6 + 0.4 * np.sin(2 * np.pi * 3.1 * t + rng.uniform(0, 6)))
+    y *= np.clip(t / 0.05, 0, 1) * np.clip((1.1 - t) / 0.1, 0, 1)
+    return y * (0.3 + 0.7 * intensity)
+
+
 VOICES = {
     "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
     "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "shatter": v_shatter,
-    "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick,
+    "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick, "splash": v_splash, "pour": v_pour,
 }
 
 
 LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "shatter": .6, "whoosh": .4, "glass": .45,
-        "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6}
+        "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6,
+        "splash": .8, "pour": .45}
 
 
 # --------------------------------------------------------------------------- beds

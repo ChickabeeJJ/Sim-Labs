@@ -56,5 +56,6 @@ def build(P, shot, quality):
     bl.fluid_flow(src, "GEOMETRY")
     kit.cam((0.2, -4.0, 1.25), (0, 0, 0.55), lens=44)
     snd = {"lava": "thud", "mercury": "metal"}.get(liq, "squish")
-    ev = [{"t": 0.42, "kind": snd, "intensity": 0.7}, {"t": 0.5, "kind": "whoosh", "intensity": 0.25}]
+    ev = [{"t": 0.42, "kind": "splash", "intensity": 0.8}, {"t": 0.75, "kind": "splash", "intensity": 0.35},
+          {"t": 1.2, "kind": "splash", "intensity": 0.2}] if snd == "squish" else [{"t": 0.42, "kind": snd, "intensity": 0.7}]
     return {"track": [], "events": ev}
