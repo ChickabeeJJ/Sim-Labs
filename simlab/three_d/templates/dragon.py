@@ -3,6 +3,7 @@ tube lying on a studio floor. Fully procedural: no physics, exact geometry."""
 import math
 
 NAME = "dragon"
+DIRECT = True   # procedural, no physics: render directly
 FPS = 30
 
 PALETTES = [

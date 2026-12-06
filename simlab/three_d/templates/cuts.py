@@ -15,7 +15,8 @@ PALETTES = [
 
 def sample_params(rng):
     # 0 = a single cut (one wire, one round); n>0 = n wires on each of the 3 sides
-    sets = [[0, 1, 2, 4, 7], [0, 1, 3, 5, 8], [0, 1, 2, 3, 6], [0, 1, 3, 6, 9]]
+    # last stage ~10,000 pieces (21 cuts per side -> 22^3 = 10,648)
+    sets = [[0, 1, 3, 7, 13, 21], [0, 1, 2, 5, 11, 21], [0, 1, 4, 9, 21], [0, 2, 6, 12, 21]]
     return {"cuts": [int(x) for x in sets[int(rng.integers(len(sets)))]],
             "palette": int(rng.integers(len(PALETTES))),
             "material": str(rng.choice(["plastic", "glossy", "ceramic", "rubber"])),
@@ -37,12 +38,12 @@ def timeline(c):
     """At most 3 rounds: every wire on one side sweeps through at once.
     Returns [(axis, t0, dur)], release time (cube unanchors and drops), total."""
     rounds = [0] if c == 0 else [0, 1, 2]
-    d = 0.42
-    t = 0.35
+    d = 0.3
+    t = 0.3
     cuts = []
     for axis in rounds:
         cuts.append((axis, t, d))
-        t += d + 0.12
+        t += d + 0.08
     release = t + 0.15
     return cuts, release, release + 2.6
 
@@ -79,7 +80,7 @@ def build(P, shot, quality):
     bl.reset(frames=frames, samples=14, quality=quality)
     dark = pal["bg"] < "#5"
     bl.studio(pal["bg"], light="dramatic" if dark else "soft")
-    bl.rb_world(frames, substeps=20 if n < 7 else 14, iterations=20)
+    bl.rb_world(frames, substeps=20 if n < 7 else (12 if n < 15 else 8), iterations=16 if n < 15 else 10)
 
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True

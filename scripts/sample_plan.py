@@ -10,12 +10,12 @@ import numpy as np  # noqa: E402
 
 items = json.load(open("samples.json"))
 Path("sjobs").mkdir(exist_ok=True)
-matrix = []
+matrix, sims = [], []
 for idx, it in enumerate(items):
     it = dict(it, idx=idx)
     seed = int(it.get("seed", 1))
     if it["kind"] == "2d":
-        matrix.append({"idx": idx, "kind": "2d", "template": it["template"], "seed": seed, "chunk": -1})
+        matrix.append({"idx": idx, "kind": "2d", "template": it["template"], "seed": seed, "chunk": -1, "shot": -1})
         Path(f"sjobs/{idx}.json").write_text(json.dumps(it))
         continue
     from simlab.three_d import assemble
@@ -25,8 +25,13 @@ for idx, it in enumerate(items):
     job = {"kind": "3d", "template": it["template"], "seed": seed, "params": params,
            "quality": it.get("quality", "final"), "idx": idx}
     Path(f"sjobs/{idx}.json").write_text(json.dumps(job))
-    for k in range(len(assemble.jobs(it["template"], params, chunk=45))):
-        matrix.append({"idx": idx, "kind": "3d", "template": it["template"], "seed": seed, "chunk": k})
+    js = assemble.jobs(it["template"], params, chunk=45)
+    if not assemble.is_direct(it["template"]):
+        for sh in sorted({j["shot"] for j in js}):
+            sims.append({"idx": idx, "shot": sh})
+    for k, j in enumerate(js):
+        matrix.append({"idx": idx, "kind": "3d", "template": it["template"], "seed": seed, "chunk": k, "shot": j["shot"]})
 with open(os.environ.get("GITHUB_OUTPUT", "/dev/stdout"), "a") as f:
     f.write(f"matrix={json.dumps(matrix)}\n")
-print(len(matrix), "matrix entries")
+    f.write(f"sims={json.dumps(sims or [{'idx': -1, 'shot': -1}])}\n")
+print(len(matrix), "render entries,", len(sims), "sims")

@@ -151,23 +151,59 @@ def assemble(name, P, work_dir, out_dir, seed=0):
     return meta
 
 
-def run_local(name, P, work_dir, blender="blender", quality="final", only_jobs=None, chunk=45):
-    """Render all jobs sequentially on this machine (used by CI workers too)."""
+def is_direct(name):
+    return bool(getattr(load(name), "DIRECT", False))
+
+
+def _blender(blender, args, log_path):
+    r = subprocess.run([blender] + args, capture_output=True, text=True)
+    tail = (r.stdout[-4000:] + "\n" + r.stderr[-3000:])
+    Path(log_path).write_text(tail)
+    if r.returncode != 0 or "SHOT_DONE" not in r.stdout:
+        raise RuntimeError(f"blender failed ({log_path}):\n{tail}")
+
+
+RUN = str(Path(__file__).resolve().parent / "run_shot.py")
+
+
+def sim_shot(name, P, shot, work_dir, blender="blender", quality="final"):
+    """Simulate + bake one shot once -> work/shot{i}/shot.blend (+ disk caches, events)."""
     work_dir = Path(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     pfile = work_dir / "params.json"
     pfile.write_text(json.dumps(P))
+    out = work_dir / f"shot{shot}"
+    _blender(blender, ["-b", "--factory-startup", "-noaudio", "-P", RUN, "--", "--mode", "sim", "--template", name,
+                       "--params", str(pfile), "--shot", str(shot), "--out", str(out), "--quality", quality],
+             work_dir / f"sim{shot}.log")
+
+
+def render_chunk(name, P, j, work_dir, blender="blender", quality="final"):
+    """Render one chunk: from the baked shot.blend (physics) or directly (procedural)."""
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    out = work_dir / f"shot{j['shot']}"
+    rng = f"{j['f0']}-{j['f1']}"
+    if is_direct(name):
+        pfile = work_dir / "params.json"
+        pfile.write_text(json.dumps(P))
+        args = ["-b", "--factory-startup", "-noaudio", "-P", RUN, "--", "--mode", "direct", "--template", name,
+                "--params", str(pfile), "--shot", str(j["shot"]), "--range", rng, "--out", str(out), "--quality", quality]
+    else:
+        args = ["-b", str(out / "shot.blend"), "-noaudio", "-P", RUN, "--", "--mode", "render", "--range", rng,
+                "--out", str(out)]
+    _blender(blender, args, work_dir / f"render{j['shot']}_{j['f0']:04d}.log")
+    return encode_chunk(work_dir, j)
+
+
+def run_local(name, P, work_dir, blender="blender", quality="final", only_jobs=None, chunk=45):
+    """Everything on this machine: simulate each shot once, then render its chunks."""
     js = jobs(name, P, chunk=chunk)
+    shots = sorted({j["shot"] for j in js})
+    if not is_direct(name):
+        for sh in shots:
+            sim_shot(name, P, sh, work_dir, blender, quality)
     for k, j in enumerate(js):
-        if only_jobs is not None and k not in only_jobs:
-            continue
-        cmd = [blender, "-b", "--factory-startup", "-noaudio", "-P",
-               str(Path(__file__).resolve().parent / "run_shot.py"), "--",
-               "--template", name, "--params", str(pfile), "--shot", str(j["shot"]),
-               "--range", f"{j['f0']}-{j['f1']}", "--out", str(work_dir / f"shot{j['shot']}"), "--quality", quality]
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        tail = (r.stdout[-3000:] + "\n" + r.stderr[-3000:])
-        (work_dir / f"job{k}.log").write_text(tail)
-        if r.returncode != 0 or "SHOT_DONE" not in r.stdout:
-            raise RuntimeError(f"blender job {k} failed:\n{tail}")
+        if only_jobs is None or k in only_jobs:
+            render_chunk(name, P, j, work_dir, blender, quality)
     return js

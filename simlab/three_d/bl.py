@@ -18,7 +18,6 @@ def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
     # CPU-only CI runners: render at 720x1280 with few samples + OIDN (albedo/normal
     # guided) and upscale in the assembler. ~5-8 s/frame on 4 vCPU.
     samples = min(samples, 14)
-    motion_blur = False
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -63,7 +62,7 @@ def reset(fps=FPS, frames=120, samples=48, motion_blur=True, quality="final"):
     sc.render.fps = fps
     sc.frame_start, sc.frame_end = 1, frames
     sc.render.use_motion_blur = motion_blur
-    sc.render.motion_blur_shutter = 0.5
+    sc.render.motion_blur_shutter = 0.35
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGB"
     sc.render.image_settings.compression = 15
@@ -425,13 +424,19 @@ class Tracker:
             return ev.matrix_world @ Vector(c)
         return o.matrix_world.translation.copy()
 
-    def run(self, f0, f1, t_offset=0.0):
+    def run(self, f0, f1, t_offset=0.0, record=None):
+        """Step f0..f1. `record`: list of objects whose world transform is captured each
+        frame (for baking to keyframes); returned in self.records."""
         sc = bpy.context.scene
         g = Vector(sc.gravity)
         dt = 1.0 / self.fps
+        self.records = {o: [] for o in (record or [])}
         for f in range(f0, f1 + 1):
             sc.frame_set(f)
             dg = bpy.context.evaluated_depsgraph_get()
+            for o in self.records:
+                loc, rot, _ = o.matrix_world.decompose()
+                self.records[o].append((tuple(loc), tuple(rot)))
             cands = []
             for o in self.objs:
                 p = self._pos(o, dg)
@@ -575,3 +580,71 @@ def soft_shape(kind, size, loc):
     o = bpy.context.active_object
     smooth(o)
     return o
+
+
+# ------------------------------------------------------------------ bake-once support
+def use_disk_caches():
+    """Point every physics cache (cloth, soft body, particles) at disk so a baked shot
+    can be saved and re-opened by any render job with identical results."""
+    for o in bpy.context.scene.objects:
+        for m in o.modifiers:
+            pc = None
+            if m.type in ("CLOTH", "SOFT_BODY"):
+                pc = m.point_cache
+            elif m.type == "PARTICLE_SYSTEM":
+                pc = m.particle_system.point_cache
+            if pc is not None:
+                pc.use_disk_cache = True
+                pc.use_library_path = False
+
+
+def _fcurves(obj):
+    act = obj.animation_data.action
+    try:
+        return act.fcurves
+    except Exception:
+        slot = obj.animation_data.action_slot
+        return act.layers[0].strips[0].channelbag(slot).fcurves
+
+
+def bake_transforms(records, f0):
+    """records: {obj: [(loc, quat), ...]} per frame from f0. Replaces any animation with
+    dense per-frame keys (location + quaternion, sign-continuous) and turns off the
+    rigid body world so playback is identical everywhere."""
+    for o, frames in records.items():
+        if not frames:
+            continue
+        o.animation_data_clear()
+        o.rotation_mode = "QUATERNION"
+        loc0, q0 = frames[0]
+        o.location = loc0
+        o.rotation_quaternion = q0
+        o.keyframe_insert("location", frame=f0)
+        o.keyframe_insert("rotation_quaternion", frame=f0)
+        n = len(frames)
+        prev = None
+        quats = []
+        for (_, q) in frames:
+            q = list(q)
+            if prev is not None and sum(a * b for a, b in zip(prev, q)) < 0:
+                q = [-x for x in q]
+            quats.append(q)
+            prev = q
+        for fc in _fcurves(o):
+            idx = fc.array_index
+            if fc.data_path == "location":
+                vals = [fr[0][idx] for fr in frames]
+            elif fc.data_path == "rotation_quaternion":
+                vals = [q[idx] for q in quats]
+            else:
+                continue
+            fc.keyframe_points.clear()
+            fc.keyframe_points.add(n)
+            co = []
+            for k in range(n):
+                co += [f0 + k, vals[k]]
+            fc.keyframe_points.foreach_set("co", co)
+            fc.update()
+    w = bpy.context.scene.rigidbody_world
+    if w is not None:
+        w.enabled = False

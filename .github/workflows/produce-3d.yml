@@ -25,6 +25,7 @@ jobs:
     outputs:
       has_job: ${{ steps.next.outputs.has_job }}
       chunks: ${{ steps.mx.outputs.chunks }}
+      sims: ${{ steps.mx.outputs.sims }}
       tarball: ${{ steps.bv.outputs.tarball }}
     steps:
       - uses: actions/checkout@v4
@@ -44,16 +45,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with: {name: job, path: job.json, retention-days: 2}
 
-  render:
+  sim:
     needs: plan
     if: needs.plan.outputs.has_job == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: true
-      max-parallel: 14
+      max-parallel: 8
       matrix:
-        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+        shot: ${{ fromJSON(needs.plan.outputs.sims) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,13 +65,47 @@ jobs:
         with:
           path: ~/blender
           key: ${{ needs.plan.outputs.tarball }}
-      - run: BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh
-      - run: pip install -q -r requirements.txt
+      - if: matrix.shot >= 0
+        run: BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh && pip install -q -r requirements.txt
+      - name: Simulate + bake shot (once)
+        if: matrix.shot >= 0
+        run: python -m simlab.pipeline.produce sim3d --job job.json --index ${{ matrix.shot }} --blender ~/blender/blender --work work
+      - uses: actions/upload-artifact@v4
+        if: matrix.shot >= 0
+        with:
+          name: sim-${{ matrix.shot }}
+          path: work/shot${{ matrix.shot }}/
+          retention-days: 2
+
+  render:
+    needs: [plan, sim]
+    if: needs.plan.outputs.has_job == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      max-parallel: 16
+      matrix:
+        c: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/download-artifact@v4
+        with: {name: job}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {name: "sim-${{ matrix.c.shot }}", path: "work/shot${{ matrix.c.shot }}"}
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: ${{ needs.plan.outputs.tarball }}
+      - run: BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh && pip install -q -r requirements.txt
       - name: Render chunk
-        run: python -m simlab.pipeline.produce chunk3d --job job.json --index ${{ matrix.chunk }} --blender ~/blender/blender --work work
+        run: python -m simlab.pipeline.produce chunk3d --job job.json --index ${{ matrix.c.k }} --blender ~/blender/blender --work work
       - uses: actions/upload-artifact@v4
         with:
-          name: chunk-${{ matrix.chunk }}
+          name: chunk-${{ matrix.c.k }}
           path: |
             work/shot*/chunk_*.mp4
             work/shot*/events_*.json
@@ -78,7 +113,7 @@ jobs:
           retention-days: 2
 
   finish:
-    needs: [plan, render]
+    needs: [plan, sim, render]
     if: needs.plan.outputs.has_job == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60

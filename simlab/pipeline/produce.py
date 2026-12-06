@@ -176,21 +176,32 @@ def cmd_matrix3d(a):
     from simlab.three_d import assemble
     job = json.loads(Path(a.job).read_text())
     js = assemble.jobs(job["template"], job["params"], chunk=a.chunk)
-    idx = list(range(len(js)))
-    print(json.dumps(idx))
+    sims = [] if assemble.is_direct(job["template"]) else sorted({j["shot"] for j in js})
+    chunks = [{"k": k, "shot": j["shot"]} for k, j in enumerate(js)]
+    print(json.dumps({"sims": sims, "chunks": chunks}))
     gh = os.environ.get("GITHUB_OUTPUT")
     if gh:
         with open(gh, "a") as f:
-            f.write(f"chunks={json.dumps(idx)}\n")
+            f.write(f"sims={json.dumps(sims or [-1])}\n")
+            f.write(f"chunks={json.dumps(chunks)}\n")
+
+
+def cmd_sim3d(a):
+    from simlab.three_d import assemble
+    if a.index < 0:
+        print("procedural template: nothing to simulate")
+        return
+    job = json.loads(Path(a.job).read_text())
+    q = a.quality or job.get("quality") or CFG.get("render_3d_quality", "final")
+    assemble.sim_shot(job["template"], job["params"], a.index, a.work, blender=a.blender, quality=q)
 
 
 def cmd_chunk3d(a):
     from simlab.three_d import assemble
     job = json.loads(Path(a.job).read_text())
-    q = a.quality or CFG.get("render_3d_quality", "final")
-    js = assemble.run_local(job["template"], job["params"], a.work, blender=a.blender, quality=q,
-                            only_jobs={a.index}, chunk=a.chunk)
-    assemble.encode_chunk(a.work, js[a.index])
+    q = a.quality or job.get("quality") or CFG.get("render_3d_quality", "final")
+    js = assemble.jobs(job["template"], job["params"], chunk=a.chunk)
+    assemble.render_chunk(job["template"], job["params"], js[a.index], a.work, blender=a.blender, quality=q)
 
 
 def cmd_assemble3d(a):
@@ -240,10 +251,12 @@ def main():
     p = sub.add_parser("chunk3d"); p.add_argument("--job", default="job.json"); p.add_argument("--index", type=int, required=True)
     p.add_argument("--blender", default="blender"); p.add_argument("--work", default="work"); p.add_argument("--quality")
     p.add_argument("--chunk", type=int, default=45)
+    p = sub.add_parser("sim3d"); p.add_argument("--job", default="job.json"); p.add_argument("--index", type=int, required=True)
+    p.add_argument("--blender", default="blender"); p.add_argument("--work", default="work"); p.add_argument("--quality")
     p = sub.add_parser("assemble3d"); p.add_argument("--job", default="job.json"); p.add_argument("--work", default="work"); p.add_argument("--out", default="out")
     p = sub.add_parser("publish"); p.add_argument("--job", default="job.json"); p.add_argument("--out", default="out"); p.add_argument("--force", action="store_true")
     a = ap.parse_args()
-    {"next": cmd_next, "render2d": cmd_render2d, "matrix3d": cmd_matrix3d, "chunk3d": cmd_chunk3d,
+    {"next": cmd_next, "render2d": cmd_render2d, "matrix3d": cmd_matrix3d, "chunk3d": cmd_chunk3d, "sim3d": cmd_sim3d,
      "assemble3d": cmd_assemble3d, "publish": cmd_publish}[a.cmd](a)
 
 

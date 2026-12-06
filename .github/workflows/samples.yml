@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.p.outputs.matrix }}
+      sims: ${{ steps.p.outputs.sims }}
       tarball: ${{ steps.bv.outputs.tarball }}
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +37,42 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: sjobs, path: sjobs/, retention-days: 2}
 
-  render:
+  sim:
     needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        s: ${{ fromJSON(needs.plan.outputs.sims) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/download-artifact@v4
+        with: {name: sjobs, path: sjobs}
+      - uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: ${{ needs.plan.outputs.tarball }}
+      - if: matrix.s.idx >= 0
+        run: BLENDER_TARBALL=${{ needs.plan.outputs.tarball }} ./scripts/setup_blender.sh && pip install -q -r requirements.txt
+      - if: matrix.s.idx >= 0
+        run: |
+          set -o pipefail
+          mkdir -p work/${{ matrix.s.idx }}
+          python -m simlab.pipeline.produce sim3d --job sjobs/${{ matrix.s.idx }}.json --index ${{ matrix.s.shot }} --blender ~/blender/blender --work work/${{ matrix.s.idx }} 2>&1 | tail -80 | tee work/${{ matrix.s.idx }}/simjob${{ matrix.s.shot }}.log
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.s.idx >= 0
+        with:
+          name: sim-${{ matrix.s.idx }}-${{ matrix.s.shot }}
+          path: work/${{ matrix.s.idx }}/
+          retention-days: 2
+
+  render:
+    needs: [plan, sim]
+    if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -53,6 +88,10 @@ jobs:
         with: {python-version: "3.12", cache: pip}
       - uses: actions/download-artifact@v4
         with: {name: sjobs, path: sjobs}
+      - uses: actions/download-artifact@v4
+        if: matrix.item.kind == '3d'
+        continue-on-error: true
+        with: {name: "sim-${{ matrix.item.idx }}-${{ matrix.item.shot }}", path: "work/${{ matrix.item.idx }}"}
       - uses: actions/cache@v4
         if: matrix.item.kind == '3d'
         with:
@@ -82,11 +121,14 @@ jobs:
           name: s${{ matrix.item.idx }}-c${{ matrix.item.chunk }}
           path: |
             pub/
-            work/
+            work/**/chunk_*.mp4
+            work/**/events_*.json
+            work/**/*.log
+            work/**/log_*.json
           retention-days: 2
 
   publish:
-    needs: [plan, render]
+    needs: [plan, sim, render]
     if: always()
     runs-on: ubuntu-latest
     env:
@@ -120,7 +162,7 @@ jobs:
               idx, name = job["idx"], job["template"]
               D = f"pub/{idx}_{name}"
               os.makedirs(D, exist_ok=True)
-              for f in glob.glob(f"dl/work/{idx}/*.log") + glob.glob(f"dl/work/{idx}/shot*/log_*.json"):
+              for f in glob.glob(f"dl/work/{idx}/*.log") + glob.glob(f"dl/work/{idx}/shot*/log_*.json") + glob.glob(f"dl/work/{idx}/*/*.log"):
                   shutil.copy(f, os.path.join(D, os.path.basename(os.path.dirname(f)) + "_" + os.path.basename(f)))
               st = {"item": job}
               try:

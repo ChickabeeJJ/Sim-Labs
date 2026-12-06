@@ -16,7 +16,7 @@ def sample_params(rng):
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": f"{lv}% Soft", "sub": "vs hydraulic press", "level": lv} for lv in P["levels"]]
+    return [{"frames": STAGE_FRAMES + (30 if lv == 0 else 0), "label": f"{lv}% Soft", "sub": "vs hydraulic press", "level": lv} for lv in P["levels"]]
 
 
 def facts(P):
@@ -61,7 +61,22 @@ def build(P, shot, quality):
     f_dn = 8
     f_lo = f_dn + P.get("press_frames", 26)
     f_up = f_lo + 14
-    for f, z in ((1, 2.2), (f_dn, 2.2), (f_lo, low), (f_up, low), (76, 2.2)):
+    rigid = lv <= 0.05
+    if rigid:
+        # visible strain: the plate meets it, grinds down a few mm with a slight judder
+        # while the object bulges, then it gives way and shatters
+        contact = top + 0.02 + d + half_plate
+        f_c = f_lo
+        f_s = f_c + 36
+        keys = [(1, 2.2), (f_dn, 2.2), (f_c, contact)]
+        for q in range(1, 12):
+            z = contact - 0.1 * d * q / 12 + (0.0025 if q % 2 else -0.0025)
+            keys.append((f_c + 3 * q, z))
+        keys += [(f_s + 6, low), (f_s + 20, low), (frames - 2, 2.2)]
+        f_burst = f_s
+    else:
+        keys = [(1, 2.2), (f_dn, 2.2), (f_lo, low), (f_up, low), (76, 2.2)]
+    for f, z in keys:
         plate.location.z = z
         plate.keyframe_insert("location", frame=f)
     obj_z = top + 0.24
@@ -77,19 +92,11 @@ def build(P, shot, quality):
     bl.assign(obj, mat)
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True
-    if lv <= 0.05:
-        # rigid: press stops on it (kinematic contact) - object stays intact
-        bl.rb_world(frames, substeps=20)
-        bl.rb_add(anvil, "PASSIVE", "BOX")
-        bl.rb_add(floor, "PASSIVE", "BOX")
-        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=3.0, friction=.6, bounce=.1)
-        for c in (anvil, plate, floor):
-            bl.collider(c, thickness=0.02, friction=3)   # so the shards land on them
-        sound, deform = "metal", False
-    else:
-        for c in (anvil, plate, floor):
-            bl.collider(c, thickness=0.025, friction=3)
-        k = 1.0 - lv
+    for c in (anvil, plate, floor):
+        bl.collider(c, thickness=0.025, friction=3)
+    if True:
+        # 0% is modelled as an extremely stiff shell: it only gives a few millimetres
+        k = 1.0 - lv if not rigid else 3.0
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
         s.quality = 16
@@ -105,13 +112,13 @@ def build(P, shot, quality):
         cl.point_cache.frame_start = 1
         cl.point_cache.frame_end = frames
         sub = obj.modifiers.new("smooth", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
-        sound, deform = "squish", True
+        sound, deform = ("metal" if rigid else "squish"), True
     # camera at anvil height so the gap between plate and anvil (the squash) is in view
     bl.camera((0.35, -4.4, top + 0.28), (0, 0, top + 0.45), lens=45)
     ev = [{"t": f_dn / 30, "kind": "whoosh", "intensity": .35}, {"t": f_lo / 30, "kind": "thud", "intensity": .7}]
-    if lv <= 0.05:
-        # payoff: the rigid one cannot deform, so it shatters the instant the plate touches it
-        f_b = int(f_dn + (f_lo - f_dn) * ((2.2 - (top + d + half_plate)) / (2.2 - low))) + 2
-        bl.burst(obj, f_b, (0, 0, top + d * 0.5), 0.2, obj.active_material, count=700, speed=3.6, shard=True)
-        ev += bl.burst_events((f_b - 1) / 30, kind="shatter")
+    if rigid:
+        ev.append({"t": f_lo / 30 + 0.3, "kind": "metal", "intensity": .3, "gain": .5})   # creak under load
+        ev.append({"t": f_lo / 30 + 0.8, "kind": "crack", "intensity": .35, "gain": .5})
+        bl.burst(obj, f_burst, (0, 0, top + d * 0.45), d * 0.42, obj.active_material, count=700, speed=3.6, shard=True)
+        ev += bl.burst_events((f_burst - 1) / 30, kind="shatter")
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": 0.9, "events": ev}

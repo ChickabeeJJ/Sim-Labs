@@ -81,7 +81,7 @@ class Sim:
             A.r[i] = min(A.r[i] * 1.06 + 2.5, R * 0.62)          # clearly visible growth every hit
         elif self.mode == "speed":
             sp = math.hypot(*A.v[i])
-            A.v[i] *= min(1.12, 2600 / max(sp, 1))                # +9% per hit (capped)
+            A.v[i] *= min(1.3, 4200 / max(sp, 1))                 # +30% per hit (capped)
         elif self.mode == "split" and len(A.p) < 128:
             # the copy launches back into the circle in a fresh direction (inward +-55 deg)
             inward = math.atan2(CY - A.p[i, 1], CX - A.p[i, 0]) + self.rng.uniform(-0.95, 0.95)

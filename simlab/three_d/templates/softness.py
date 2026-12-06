@@ -130,8 +130,8 @@ def build(P, shot, quality):
         sound, deform, th = "squish", True, 1.0
 
     events = []
-    if lv >= 0.999:
-        # payoff: at 100% the shape bursts on impact
+    if lv >= 0.999 and P["obstacle"] in ("spikes", "pins", "wedge"):
+        # payoff: only sharp obstacles burst it, and only at 100%
         h = {"spikes": 0.5, "pins": 0.35, "wedge": 0.4, "bars": 0.5, "floor": 0.0, "edge": 0.7, "stairs": 0.25}[P["obstacle"]]
         half = {"capsule": 0.39, "torus": 0.1, "cylinder": 0.28}.get(P["shape"], 0.31)
         t_hit = ((2 * max(0.05, z0 - half - h)) / 9.81) ** 0.5
