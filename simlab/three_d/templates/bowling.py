@@ -37,7 +37,7 @@ def build(P, shot, quality):
     proto = bpy.context.active_object
     sub = proto.modifiers.new("b", "BEVEL"); sub.width = r * 0.5; sub.segments = 3
     bl.smooth(proto)
-    bl.assign(proto, bl.material("pin", "#f6f4ef", "ceramic"))
+    bl.assign(proto, bl.material("pin", "#ffffff", "ceramic", use_object_color=True))
     bl.rb_add(proto, "ACTIVE", "CYLINDER", mass=0.4, friction=.4, bounce=.3)
     pins, k = [], 0
     x0 = 0.6
@@ -49,6 +49,10 @@ def build(P, shot, quality):
             o = proto if not pins else bl.rb_clone(proto, f"pin{k}", loc)
             if o is proto:
                 o.location = loc
+            f = row / max(1, rows - 1) * (len(pal["cols"]) - 1)
+            ca, cb = bl.hex_rgba(pal["cols"][int(f)]), bl.hex_rgba(pal["cols"][min(int(f) + 1, len(pal["cols"]) - 1)])
+            t = f - int(f)
+            o.color = tuple(ca[q] * (1 - t) + cb[q] * t for q in range(3)) + (1,)
             pins.append(o)
             k += 1
     rp, (xt, zt), _ = kit.ramp(width=0.7, height=1.1, length=1.3, x0=-0.6)
@@ -59,5 +63,5 @@ def build(P, shot, quality):
     bl.assign(ball, bl.textured("ball", P["ball"]) if P["ball"] != "glossy" else kit.mat_for(pal, shot["i"], "glossy", "ball"))
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=7.0, friction=.3, bounce=.1)
     depth = x0 + rows * sp
-    kit.frame(-1.2, depth + 0.3, 0.0, 1.3, lens=36, side=0.12, tilt=0.35)
+    kit.cam((-2.6, -2.2, 1.9), ((depth - 1.2) / 2, 0, 0.2), lens=30 if depth < 1.6 else 26)
     return {"track": [ball] + pins[:80], "sound": "wood", "threshold": 0.8, "max_per_frame": 8, "events": []}

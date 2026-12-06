@@ -91,6 +91,6 @@ def build(P, shot, quality):
         p.keyframe_insert("location", frame=30)
         p.location = (x - ux * 0.2, y - uy * 0.2, H * 0.85)
         p.keyframe_insert("location", frame=44)
-    cd = 3.6 * rmax + 0.6
+    cd = 4.0 * rmax + 0.7
     kit.cam((0, -cd * 0.62, cd * 0.8), (0, 0.06 * cd, 0), lens=32)
     return {"track": objs[:160], "sound": "wood", "events": [], "threshold": 0.9, "max_per_frame": 8}

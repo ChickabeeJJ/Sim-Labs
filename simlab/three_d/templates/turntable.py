@@ -8,7 +8,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     sets = [[0, 15, 30, 60, 90, 120], [0, 20, 40, 80, 160], [0, 10, 25, 50, 100]]
     return {"rpms": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng),
-            "items": str(rng.choice(["cubes", "spheres", "cylinders", "mixed"])), "rings": int(rng.integers(2, 4))}
+            "items": str(rng.choice(["cubes", "cylinders", "mixed"])), "rings": int(rng.integers(2, 4))}
 
 
 def plan(P):
@@ -35,7 +35,7 @@ def build(P, shot, quality):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=0.26, vertices=48, location=(0, 0, 0.13))
     base = bpy.context.active_object
     bl.assign(base, bl.textured("base", "chrome"))
-    bl.rb_add(plate, "PASSIVE", "CYLINDER", friction=.55)
+    bl.rb_add(plate, "PASSIVE", "CYLINDER", friction=.8)
     plate.rigid_body.kinematic = True
     w = shot["rpm"] * 2 * math.pi / 60
     # spin up over the first second, then hold speed (keyframed every frame)
@@ -55,7 +55,7 @@ def build(P, shot, quality):
         for j in range(n):
             a = 2 * math.pi * j / n + ring * 0.3
             loc = (rr * math.cos(a), rr * math.sin(a), 0.34 + 0.07)
-            kind = P["items"] if P["items"] != "mixed" else ["cubes", "spheres", "cylinders"][k % 3]
+            kind = P["items"] if P["items"] != "mixed" else ["cubes", "cylinders"][k % 2]
             if kind == "spheres":
                 o = kit.sphere(0.06, loc, f"it{k}", seg=24); shape = "SPHERE"
             elif kind == "cylinders":
@@ -66,7 +66,7 @@ def build(P, shot, quality):
             o.location.z = 0.34 + 0.061
             o.rotation_euler = (0, 0, a)
             bl.assign(o, bl.material(f"it{k}", cols[ring % len(cols)], "glossy"))
-            bl.rb_add(o, "ACTIVE", shape, mass=0.3, friction=.5, bounce=.1, damping=(0.05, 0.3 if kind == "spheres" else 0.1))
+            bl.rb_add(o, "ACTIVE", shape, mass=0.3, friction=.8, bounce=.1, damping=(0.05, 0.1))
             items.append(o)
             k += 1
     kit.cam((0.0, -3.4, 2.4), (0, 0, 0.25), lens=40)
