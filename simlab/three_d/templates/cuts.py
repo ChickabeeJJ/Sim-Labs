@@ -14,33 +14,45 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[1, 2, 3, 4, 5], [1, 2, 3, 5, 7], [1, 2, 4, 6, 8], [1, 2, 3, 4, 6]]
+    # 0 = a single cut (one wire, one round); n>0 = n wires on each of the 3 sides
+    sets = [[0, 1, 2, 4, 7], [0, 1, 3, 5, 8], [0, 1, 2, 3, 6], [0, 1, 3, 6, 9]]
     return {"cuts": [int(x) for x in sets[int(rng.integers(len(sets)))]],
             "palette": int(rng.integers(len(PALETTES))),
             "material": str(rng.choice(["plastic", "glossy", "ceramic", "rubber"])),
             "pedestal_r": float(rng.uniform(.2, .28)), "cam_side": float(rng.uniform(-1.0, 1.0))}
 
 
+def grid(c):
+    """pieces per axis (x, y, z) for a stage."""
+    return (2, 1, 1) if c == 0 else (c + 1, c + 1, c + 1)
+
+
+def total_cuts(c):
+    return 1 if c == 0 else 3 * c
+
+
 def timeline(c):
-    """Cut schedule for c cuts per axis: list of (axis, plane_index, t0, dur), release time, total."""
-    K = 3 * c
-    d = min(0.45, max(0.12, 2.6 / K))
-    t = 0.5
+    """At most 3 rounds: every wire on one side sweeps through at once.
+    Returns [(axis, t0, dur)], release time (cube unanchors and drops), total."""
+    rounds = [0] if c == 0 else [0, 1, 2]
+    d = 0.42
+    t = 0.35
     cuts = []
-    for axis in (0, 1, 2):
-        for p in range(c):
-            cuts.append((axis, p, t, d * 0.85))
-            t += d
-    release = t + 0.35
-    return cuts, release, release + 3.4
+    for axis in rounds:
+        cuts.append((axis, t, d))
+        t += d + 0.12
+    release = t + 0.15
+    return cuts, release, release + 2.6
 
 
 def plan(P):
     shots = []
     for i, c in enumerate(P["cuts"]):
         _, _, total = timeline(c)
-        pieces = (c + 1) ** 3
-        shots.append({"frames": int(total * FPS), "label": f"{3 * c} cuts",
+        gx, gy, gz = grid(c)
+        pieces = gx * gy * gz
+        k = total_cuts(c)
+        shots.append({"frames": int(total * FPS), "label": f"{k} cut{'s' if k > 1 else ''}",
                       "sub": f"{pieces:,} pieces", "cuts": c, "i": i})
     return shots
 
@@ -49,7 +61,7 @@ SOUND = {"plastic": "wood", "glossy": "wood", "ceramic": "glass", "rubber": "thu
 
 
 def facts(P):
-    return {"cuts": [3 * c for c in P["cuts"]], "max_pieces": (P["cuts"][-1] + 1) ** 3, "material": P["material"]}
+    return {"cuts": [total_cuts(c) for c in P["cuts"]], "max_pieces": (P["cuts"][-1] + 1) ** 3, "material": P["material"]}
 
 
 def build(P, shot, quality):
@@ -67,12 +79,6 @@ def build(P, shot, quality):
     bl.studio(pal["bg"], light="dramatic" if dark else "soft")
     bl.rb_world(frames, substeps=20 if n < 7 else 14, iterations=20)
 
-    top_z = 0.9
-    bpy.ops.mesh.primitive_cylinder_add(radius=P["pedestal_r"], depth=top_z, location=(0, 0, top_z / 2), vertices=64)
-    ped = bpy.context.active_object
-    bl.smooth(ped)
-    bl.assign(ped, bl.textured("ped", "concrete") if "mat" in pal else bl.material("pedestal", pal["bg"], "plastic", rough=.45))
-    bl.rb_add(ped, "PASSIVE", "CYLINDER", friction=.7)
     floor = bl.box("floor_col", (40, 40, 1), (0, 0, -0.5))
     floor.hide_render = True
     bl.rb_add(floor, "PASSIVE", "BOX", friction=.6)
@@ -85,84 +91,97 @@ def build(P, shot, quality):
         mat = bl.material("pieces", color, mat_kind)
 
     L = 1.0
-    s = L / n
+    nx, ny, nz = grid(c)
+    sx, sy, sz = L / nx, L / ny, L / nz
     gap = 0.006
-    proto = bl.box("piece", (s - 0.0004, s - 0.0004, s - 0.0004), (0, 0, -10))
+    hang_z = 1.25                      # cube hangs here while it is cut, then drops
+    proto = bl.box("piece", (sx - 0.0004, sy - 0.0004, sz - 0.0004), (0, 0, -10))
     bl.assign(proto, mat)
-    bl.rb_add(proto, "ACTIVE", "BOX", mass=max(0.05, 600 * s ** 3), friction=.55,
-              bounce=.12 if mat_kind != "rubber" else .4)
+    bl.rb_add(proto, "ACTIVE", "BOX", mass=max(0.05, 600 * sx * sy * sz), friction=.55,
+              bounce=.15 if mat_kind != "rubber" else .45)
     base = {}
     objs = []
-    for i in range(n):
-        for j in range(n):
-            for k in range(n):
-                x = (i - (n - 1) / 2) * s
-                y = (j - (n - 1) / 2) * s
-                z = top_z + s / 2 + k * s
+    for i in range(nx):
+        for j in range(ny):
+            for k in range(nz):
+                x = (i - (nx - 1) / 2) * sx
+                y = (j - (ny - 1) / 2) * sy
+                z = hang_z + (k - (nz - 1) / 2) * sz
                 o = proto if not objs else bl.rb_clone(proto, f"p{i}_{j}_{k}", (x, y, z))
                 if o is proto:
                     o.location = (x, y, z)
-                base[o.name] = (i, j, k, [x, y, z])
+                base[o.name] = ((i, j, k), [x, y, z])
                 objs.append(o)
 
-    # kinematic hold: every cut opens a seam (pieces past the plane slide by `gap`)
+    # kinematic hold: each round opens every seam on that side at once
     rf = int(release * FPS) + 1
-    offset = {o.name: [0.0, 0.0, 0.0] for o in objs}
+    n_axis = (nx, ny, nz)
     for o in objs:
         o.rigid_body.kinematic = True
         o.keyframe_insert("location", frame=1)
-    for (axis, p, t0, dur) in cuts:
+    offset = {o.name: [0.0, 0.0, 0.0] for o in objs}
+    for (axis, t0, dur) in cuts:
         f_open = int((t0 + dur) * FPS) + 1
         for o in objs:
-            idx = base[o.name][axis]
-            if idx > p:
-                o.location = [base[o.name][3][q] + offset[o.name][q] for q in range(3)]
-                o.keyframe_insert("location", frame=f_open)
-                offset[o.name][axis] += gap
-                o.location = [base[o.name][3][q] + offset[o.name][q] for q in range(3)]
-                o.keyframe_insert("location", frame=f_open + 2)
+            idx = base[o.name][0][axis]
+            p0 = base[o.name][1]
+            o.location = [p0[q] + offset[o.name][q] for q in range(3)]
+            o.keyframe_insert("location", frame=f_open)
+            offset[o.name][axis] += (idx - (n_axis[axis] - 1) / 2) * gap
+            o.location = [p0[q] + offset[o.name][q] for q in range(3)]
+            o.keyframe_insert("location", frame=f_open + 2)
     for o in objs:
         o.rigid_body.keyframe_insert("kinematic", frame=1)
         o.rigid_body.keyframe_insert("kinematic", frame=rf - 1)
         o.rigid_body.kinematic = False
         o.rigid_body.keyframe_insert("kinematic", frame=rf)
 
-    # the wire: a taut thin string that sweeps through each cut plane
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.004, depth=1.9, vertices=12, location=(0, 0, 30))
-    wire = bpy.context.active_object
-    bl.assign(wire, bl.material("wire", "#202024" if not dark else "#e8e8ec", "metal", rough=.25))
-    span = L / 2 + 0.2
+    # wires: one taut string per cut plane on the current side, all sweeping together
+    wmat = bl.material("wire", "#202024" if not dark else "#e8e8ec", "metal", rough=.25)
+    n_w = max(1, n_axis[0] - 1)
+    wires = []
+    for w in range(n_w):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.004, depth=1.9, vertices=12, location=(0, 0, 30))
+        wires.append(bpy.context.active_object)
+        bl.assign(wires[-1], wmat)
+    span = L / 2 + 0.25
     park = (0, 0, 30)
 
-    def key(frame, loc, rot):
+    def key(wire, frame, loc, rot):
         wire.location = loc
         wire.rotation_euler = rot
         wire.keyframe_insert("location", frame=frame)
         wire.keyframe_insert("rotation_euler", frame=frame)
 
-    key(1, park, (0, 0, 0))
+    for wire in wires:
+        key(wire, 1, park, (0, 0, 0))
     events = []
-    zc = top_z + L / 2
-    for (axis, p, t0, dur) in cuts:
-        pos = (p + 1 - n / 2) * s          # plane coordinate between piece p and p+1
+    for (axis, t0, dur) in cuts:
         f0, f1 = int(t0 * FPS) + 1, int((t0 + dur) * FPS) + 1
-        if axis == 0:     # vertical plane x = pos, wire along y, sweeps down
-            rot, a, b = (1.5708, 0, 0), (pos, 0, zc + span), (pos, 0, zc - span)
-        elif axis == 1:   # vertical plane y = pos, wire along x, sweeps down
-            rot, a, b = (0, 1.5708, 0), (0, pos, zc + span), (0, pos, zc - span)
-        else:             # horizontal plane z = top + pos, wire along y, sweeps across
-            rot, a, b = (1.5708, 0, 0), (-span, 0, zc + pos), (span, 0, zc + pos)
-        key(f0 - 1, park, rot)
-        key(f0, a, rot)
-        key(f1, b, rot)
-        key(f1 + 1, park, rot)
-        events.append({"t": round(t0, 3), "kind": "slice", "intensity": .4, "gain": .6})
-    for o in [wire] + objs:
+        n_planes = n_axis[axis] - 1
+        size = L / n_axis[axis]
+        for w, wire in enumerate(wires):
+            if w >= n_planes:
+                continue
+            pos = (w + 1 - n_axis[axis] / 2) * size
+            if axis == 0:
+                rot, a, b = (1.5708, 0, 0), (pos, 0, hang_z + span), (pos, 0, hang_z - span)
+            elif axis == 1:
+                rot, a, b = (0, 1.5708, 0), (0, pos, hang_z + span), (0, pos, hang_z - span)
+            else:
+                rot, a, b = (1.5708, 0, 0), (-span, 0, hang_z + pos), (span, 0, hang_z + pos)
+            key(wire, f0 - 1, park, rot)
+            key(wire, f0, a, rot)
+            key(wire, f1, b, rot)
+            key(wire, f1 + 1, park, rot)
+        events.append({"t": round(t0, 3), "kind": "slice", "intensity": .55, "gain": .7})
+    events.append({"t": round(release, 3), "kind": "whoosh", "intensity": .3, "gain": .5})
+    for o in wires + objs:
         ad = o.animation_data
         if ad and ad.action:
             for fc in getattr(ad.action, "fcurves", []):
                 for kp in fc.keyframe_points:
                     kp.interpolation = "LINEAR"
 
-    bl.camera((P["cam_side"], -4.4, 2.3), (0, 0, 1.0), lens=50)
+    bl.camera((P["cam_side"], -4.6, 1.9), (0, 0, 0.85), lens=48)
     return {"track": objs, "sound": SOUND.get(mat_kind, "wood"), "events": events, "threshold": 1.0, "max_per_frame": 4}

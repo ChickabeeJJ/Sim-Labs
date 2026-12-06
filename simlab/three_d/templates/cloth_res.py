@@ -1,7 +1,7 @@
 """Cloth resolution: the same sheet with 9 vs 100 vs 1,000 vs 10,000 vertices
 dropped over an object. Low resolution looks blocky; high looks like silk."""
 NAME = "cloth_res"
-STAGE_FRAMES = 120
+STAGE_FRAMES = 90
 
 PALETTES = [
     {"bg": "#dadce1", "cloth": ["#ff6b8b", "#ff9f5a", "#5ac8fa", "#8e7dff"], "obj": "#f5f5f7"},
@@ -11,13 +11,13 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[3, 5, 10, 32, 100], [2, 4, 8, 16, 64], [3, 6, 12, 24, 80], [4, 8, 16, 40, 100]]
+    sets = [[1, 2, 5, 20, 100], [1, 3, 10, 40, 100], [1, 2, 8, 32, 100]]
     return {"res": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "target": str(rng.choice(["sphere", "cube", "torus", "cylinder"])), "silky": bool(rng.random() < .5)}
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": f"{r * r:,} vertices", "sub": "", "res": r, "i": i}
+    return [{"frames": STAGE_FRAMES, "label": f"{r * r:,} vert{'ex' if r == 1 else 'ices'}", "sub": "", "res": r, "i": i}
             for i, r in enumerate(P["res"])]
 
 
@@ -55,6 +55,20 @@ def build(P, shot, quality):
     floor.modifiers.new("col", "COLLISION")
     floor.collision.thickness_outer = 0.01
 
+    if res == 1:
+        # a 1-vertex "cloth" is just a point mass: a tiny bead that drops and bounces off
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03, segments=16, ring_count=8, location=(0.05, 0, 1.45))
+        bead = bpy.context.active_object
+        bl.smooth(bead)
+        bl.assign(bead, bl.material("bead", pal["cloth"][0], "glossy"))
+        bl.rb_world(frames, substeps=20)
+        tgt.modifiers.remove(tgt.modifiers["col"])
+        floor.modifiers.remove(floor.modifiers["col"])
+        bl.rb_add(tgt, "PASSIVE", "MESH", friction=.5)
+        bl.rb_add(floor, "PASSIVE", "BOX", friction=.5)
+        bl.rb_add(bead, "ACTIVE", "SPHERE", mass=0.05, friction=.4, bounce=.4)
+        bl.camera((0.35, -3.6, 1.6), (0, 0, 0.55), lens=48)
+        return {"track": [bead], "sound": "tick", "deform": False, "threshold": 0.6, "events": []}
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=res - 1, y_subdivisions=res - 1, size=1.7, location=(0, 0, 1.45))
     cloth = bpy.context.active_object
     cloth.rotation_euler = (0, 0, 0.3)

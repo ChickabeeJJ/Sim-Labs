@@ -73,8 +73,8 @@ def offline(template, f, rng):
               "A tiny difference becomes total chaos", "Double pendulums: order to chaos"]
     elif template == "cuts":
         c = f["cuts"]
-        T += [f"{c[0]} cuts vs {c[-1]} cuts", f"{c[0]} cuts vs {c[-1]} cuts: {_n(f['max_pieces'])} pieces",
-              "Slicing a cube one wire at a time", f"{c[-1]} wire cuts, then it falls apart",
+        T += [f"1 cut vs {c[-1]} cuts", f"1 cut vs {c[-1]} cuts: {_n(f['max_pieces'])} pieces",
+              "Wire-cutting a cube, then dropping it", f"{c[-1]} wire cuts, then it drops",
               f"What {c[-1]} cuts do to a cube", f"Cutting a cube into {_n(f['max_pieces'])} pieces",
               f"From 8 pieces to {_n(f['max_pieces'])}"]
     elif template == "softness":
@@ -97,7 +97,7 @@ def offline(template, f, rng):
               "How many marbles fit in a jar?"]
     elif template == "cloth_res":
         v = f["vertices"]
-        T += [f"{_n(v[0])} vs {_n(v[-1])} vertices", "Low poly vs high poly cloth", f"Cloth with {_n(v[0])} to {_n(v[-1])} vertices",
+        T += [f"1 vertex vs {_n(v[-1])} vertices" if v[0] == 1 else f"{_n(v[0])} vs {_n(v[-1])} vertices", "Low poly vs high poly cloth", f"Cloth with {_n(v[0])} to {_n(v[-1])} vertices",
               "Why cloth needs more vertices"]
     elif template == "squeeze":
         where = "the ring" if f.get("obstacle") == "ring" else "the hole"

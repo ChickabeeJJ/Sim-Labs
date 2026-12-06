@@ -1,7 +1,7 @@
 """Hydraulic press vs objects of increasing softness (or different objects).
 A chrome press plate descends onto a concrete anvil and flattens the object."""
 NAME = "press"
-STAGE_FRAMES = 120
+STAGE_FRAMES = 78
 BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#2a2b30"]
 
 
@@ -34,18 +34,23 @@ def build(P, shot, quality):
     anvil = bl.box("anvil", (1.0, 1.0, 0.8), (0, 0, 0.4), bevel=0.01)
     bl.assign(anvil, bl.textured("concrete", "concrete"))
     # press: piston + plate, keyframed down then up
-    plate = bl.box("plate", (0.95, 0.95, 0.12), (0, 0, 2.2), bevel=0.01)
+    plate = bl.box("plate", (0.95, 0.95, 0.3), (0, 0, 2.2), bevel=0.01)
     bpy.ops.mesh.primitive_cylinder_add(radius=0.12, depth=3, location=(0, 0, 3.75), vertices=48)
     rod = bpy.context.active_object
     bl.smooth(rod)
     rod.parent = plate
-    rod.location = (0, 0, 1.56)
+    rod.location = (0, 0, 1.65)
     chrome = bl.textured("chrome", "chrome")
     bl.assign(plate, chrome)
     bl.assign(rod, chrome)
     top = 0.8
-    low = top + 0.13 if lv > 0.05 else top + 0.505  # a rigid object stops the press on top of it
-    for f, z in ((1, 2.2), (28, 2.2), (70, low), (88, low), (115, 2.2)):
+    # press depth follows softness: rigid stops it on top, softer ones squash further
+    d = 0.44
+    half_plate = 0.15
+    squash = {True: 0.0}.get(lv <= 0.05, 0.62 * lv)
+    low = top + d * (1 - squash) + half_plate + 0.005
+    f_dn, f_lo, f_up = 8, 34, 50
+    for f, z in ((1, 2.2), (f_dn, 2.2), (f_lo, low), (f_up, low), (76, 2.2)):
         plate.location.z = z
         plate.keyframe_insert("location", frame=f)
     obj_z = top + 0.24
@@ -79,13 +84,11 @@ def build(P, shot, quality):
         sound, deform = "metal", False
     else:
         for c in (anvil, plate, floor):
-            c.modifiers.new("col", "COLLISION")
-            c.collision.thickness_outer = 0.01
-            c.collision.cloth_friction = 3
+            bl.collider(c, thickness=0.025, friction=3)
         k = 1.0 - lv
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
-        s.quality = 12
+        s.quality = 16
         s.mass = 0.03
         s.tension_stiffness = 2 + 60 * k ** 2
         s.compression_stiffness = 2 + 60 * k ** 2
@@ -93,11 +96,17 @@ def build(P, shot, quality):
         s.bending_stiffness = 0.05 + 5 * k ** 2
         s.use_pressure = True
         s.uniform_pressure_force = 2.0 + 8 * k
-        cl.collision_settings.distance_min = 0.006
+        cl.collision_settings.distance_min = 0.015
+        cl.collision_settings.collision_quality = 4
         cl.point_cache.frame_start = 1
         cl.point_cache.frame_end = frames
         sub = obj.modifiers.new("smooth", "SUBSURF"); sub.levels = 1; sub.render_levels = 1
         sound, deform = "squish", True
     bl.camera((0.25, -4.6, 1.3), (0, 0, 1.2), lens=45)
-    ev = [{"t": 28 / 30, "kind": "whoosh", "intensity": .4}, {"t": 70 / 30, "kind": "thud", "intensity": .8}]
+    ev = [{"t": f_dn / 30, "kind": "whoosh", "intensity": .35}, {"t": f_lo / 30, "kind": "thud", "intensity": .7}]
+    if lv >= 0.999:
+        # payoff: at 100% the press pops it - the moment the plate has squashed it to half height
+        f_b = int(f_dn + (f_lo - f_dn) * ((2.2 - (top + d * 0.5 + half_plate)) / (2.2 - low))) + 1
+        bl.burst(obj, f_b, (0, 0, top + d * 0.3), 0.18, obj.active_material, count=900, speed=3.4)
+        ev += bl.burst_events((f_b - 1) / 30)
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": 0.9, "events": ev}

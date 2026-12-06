@@ -1,6 +1,6 @@
 """10 vs 100 vs 1000 marbles poured into a glass jar (rigid bodies)."""
 NAME = "marbles"
-STAGE_FRAMES = 135
+STAGE_FRAMES = 96
 
 PALETTES = [
     {"bg": "#d9dbe0", "cols": ["#ff5e78", "#ffb35c", "#ffe066", "#7ee08a", "#59c3ff", "#9b7bff"]},
@@ -11,7 +11,7 @@ PALETTES = [
 
 
 def sample_params(rng):
-    sets = [[1, 10, 50, 100, 500], [5, 25, 100, 250, 1000], [1, 5, 25, 100, 500], [10, 50, 100, 250, 750]]
+    sets = [[1, 10, 100, 500, 1000], [1, 5, 50, 250, 1000], [1, 10, 50, 250, 750]]
     return {"counts": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "material": str(rng.choice(["glossy", "metal", "ceramic"])), "jar": str(rng.choice(["cylinder", "box"]))}
 
@@ -115,4 +115,6 @@ def build(P, shot, quality):
         k += 1
     top = 1.25 + (n // (side * side)) * step
     bl.camera((0.3, -3.9, 1.9), (0, 0, 0.55), lens=46)
-    return {"track": objs, "sound": SOUND[P["material"]], "events": [], "threshold": 1.0, "max_per_frame": 7}
+    # every marble that lands makes its own soft clink (pitched by size), never one big hit
+    return {"track": objs, "sound": SOUND[P["material"]], "events": [], "threshold": 0.7, "max_per_frame": 12,
+            "impact_gain": 0.5}

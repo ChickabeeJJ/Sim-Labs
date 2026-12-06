@@ -1,7 +1,7 @@
 """0% vs 100% softness: the same shape dropped with increasing softness.
 0% is a rigid body; the rest are pressurised cloth (true soft-body look)."""
 NAME = "softness"
-STAGE_FRAMES = 120
+STAGE_FRAMES = 84
 
 PALETTES = [
     {"bg": "#d9dbe0", "obj": ["#ff6b9a", "#ff9e6b", "#ffd36b", "#7de0a6", "#6bc4ff"]},
@@ -17,8 +17,8 @@ def sample_params(rng):
     sets = [[0, 25, 50, 75, 100]]
     return {"levels": sets[int(rng.integers(len(sets)))], "palette": int(rng.integers(len(PALETTES))),
             "shape": str(rng.choice(["cube", "sphere", "cube"])),
-            "obstacle": str(rng.choice(["floor", "spikes", "stairs", "edge"])),
-            "material": str(rng.choice(["jelly", "glossy", "rubber"])), "height": float(rng.uniform(1.6, 2.4))}
+            "obstacle": str(rng.choice(["spikes", "spikes", "floor", "edge"])),
+            "material": str(rng.choice(["jelly", "glossy", "rubber"])), "height": float(rng.uniform(1.4, 1.7))}
 
 
 def plan(P):
@@ -45,7 +45,7 @@ def build(P, shot, quality):
     colliders = []
     if P["obstacle"] == "spikes":
         for i, x in enumerate([-0.42, -0.14, 0.14, 0.42]):
-            bpy.ops.mesh.primitive_cone_add(radius1=0.09, radius2=0.0, depth=0.5, location=(x, 0, 0.25), vertices=32)
+            bpy.ops.mesh.primitive_cone_add(radius1=0.09, radius2=0.012, depth=0.5, location=(x, 0, 0.25), vertices=32)
             colliders.append(bpy.context.active_object)
     elif P["obstacle"] == "stairs":
         for i in range(4):
@@ -76,7 +76,7 @@ def build(P, shot, quality):
         b.factor = 0.25
         bpy.ops.object.modifier_apply(modifier="cast")
     obj = bpy.context.active_object
-    obj.rotation_euler = (0.12, 0.18, 0.1)
+    obj.rotation_euler = (0.05, 0.08, 0.1)
     bl.smooth(obj)
     color = pal["obj"][shot["i"] % len(pal["obj"])]
     bl.assign(obj, bl.textured("soft", color) if luxe else bl.material("soft", color, P["material"]))
@@ -85,17 +85,15 @@ def build(P, shot, quality):
         bl.rb_world(frames, substeps=20)
         for cobj in colliders:
             bl.rb_add(cobj, "PASSIVE", "MESH", friction=.6)
-        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=1.0, friction=.9, bounce=.25, damping=(0.1, 0.4))
+        bl.rb_add(obj, "ACTIVE", "CONVEX_HULL", mass=1.0, friction=1.0, bounce=.05, damping=(0.3, 0.8))
         sound, deform, th = "thud", False, 1.5
     else:
         for cobj in colliders:
-            cm = cobj.modifiers.new("col", "COLLISION")
-            cobj.collision.thickness_outer = 0.01
-            cobj.collision.cloth_friction = 8
+            bl.collider(cobj, thickness=0.025, friction=8)
         k = 1.0 - lv
         cl = obj.modifiers.new("cloth", "CLOTH")
         s = cl.settings
-        s.quality = 10
+        s.quality = 16
         s.mass = 0.05
         s.air_damping = 1.0
         s.tension_stiffness = 0.6 + 40 * k ** 3
@@ -109,7 +107,8 @@ def build(P, shot, quality):
         s.uniform_pressure_force = 0.4 + 9 * k ** 2
         s.pressure_factor = 1.0
         cs = cl.collision_settings
-        cs.distance_min = 0.006
+        cs.distance_min = 0.015
+        cs.collision_quality = 4
         cs.use_self_collision = lv > 0.6
         cs.self_distance_min = 0.006
         cl.point_cache.frame_start = 1
@@ -119,5 +118,14 @@ def build(P, shot, quality):
         sub.render_levels = 1
         sound, deform, th = "squish", True, 1.0
 
+    events = []
+    if lv >= 0.999:
+        # payoff: at 100% the shape bursts on impact
+        h = {"spikes": 0.5, "floor": 0.0, "edge": 0.7, "stairs": 0.25}[P["obstacle"]]
+        half = 0.32 if P["shape"] == "sphere" else 0.3
+        t_hit = ((2 * max(0.05, z0 - half - h)) / 9.81) ** 0.5
+        f_b = int((t_hit + 0.1) * 30) + 1
+        bl.burst(obj, f_b, (x0, y0, h + half * 0.8), half * 0.8, obj.active_material, count=900, speed=3.0)
+        events += bl.burst_events((f_b - 1) / 30)
     bl.camera((0.2, -4.3, 1.35), (0, 0, 0.55), lens=48)
-    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": []}
+    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": events}

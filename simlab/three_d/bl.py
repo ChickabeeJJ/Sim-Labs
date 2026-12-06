@@ -341,6 +341,15 @@ def smooth(obj):
 
 
 # ------------------------------------------------------------------ rigid bodies
+def collider(o, thickness=0.02, friction=5.0):
+    o.modifiers.new("col", "COLLISION")
+    o.collision.thickness_outer = thickness
+    o.collision.cloth_friction = friction
+    o.collision.damping = 0.6
+    o.collision.friction = 0.6
+    return o
+
+
 def rb_world(frames, substeps=20, iterations=20):
     sc = bpy.context.scene
     if sc.rigidbody_world is None:
@@ -459,3 +468,63 @@ def render_frames(out_dir, f0, f1):
     sc.frame_start, sc.frame_end = f0, f1
     sc.render.filepath = f"{out_dir}/f_"
     bpy.ops.render.render(animation=True)
+
+
+def burst(obj, frame, center, radius, mat, count=900, speed=3.2, drop_r=0.022):
+    """Payoff: at `frame` the object vanishes and bursts into droplets of the same
+    material that fly out and land with real particle physics (they collide with
+    every object that has a Collision modifier)."""
+    sc = bpy.context.scene
+    obj.hide_render = False
+    obj.keyframe_insert("hide_render", frame=frame - 1)
+    obj.hide_render = True
+    obj.keyframe_insert("hide_render", frame=frame)
+    obj.hide_viewport = False
+    # droplet shape (kept far away; only its instances are seen)
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=drop_r, subdivisions=2, location=(0, 0, -60))
+    drop = bpy.context.active_object
+    smooth(drop)
+    assign(drop, mat)
+    # hidden emitter where the object is at the moment it bursts
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=radius, subdivisions=3, location=center)
+    em = bpy.context.active_object
+    em.show_instancer_for_render = False
+    em.show_instancer_for_viewport = False
+    mod = em.modifiers.new("burst", "PARTICLE_SYSTEM")
+    ps = mod.particle_system.settings
+    ps.count = count
+    ps.frame_start = frame
+    ps.frame_end = frame + 1
+    ps.lifetime = 2000
+    ps.emit_from = "VOLUME"
+    ps.normal_factor = 0.0
+    ps.object_align_factor = (0, 0, 0)
+    ps.factor_random = speed
+    ps.physics_type = "NEWTON"
+    ps.mass = 0.02
+    ps.particle_size = 1.0
+    ps.size_random = 0.6
+    ps.render_type = "OBJECT"
+    ps.instance_object = drop
+    ps.use_rotations = True
+    ps.rotation_factor_random = 1.0
+    try:
+        ps.use_die_on_collision = False
+        ps.effector_weights.gravity = 1.0
+    except Exception:
+        pass
+    mod.particle_system.point_cache.frame_start = 1
+    mod.particle_system.point_cache.frame_end = sc.frame_end
+    return em
+
+
+def burst_events(t, n=14):
+    """Pop + wet splatter of droplets landing."""
+    import random
+    r = random.Random(int(t * 1000))
+    ev = [{"t": round(t, 3), "kind": "pop", "intensity": 1.0, "gain": 1.2},
+          {"t": round(t + 0.01, 3), "kind": "squish", "intensity": 1.0, "gain": 1.0}]
+    for k in range(n):
+        ev.append({"t": round(t + 0.25 + r.random() * 0.7, 3), "kind": "squish", "intensity": 0.25 + r.random() * 0.25,
+                   "gain": 0.45, "pan": r.uniform(-.6, .6)})
+    return ev

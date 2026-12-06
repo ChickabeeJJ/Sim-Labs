@@ -2,7 +2,7 @@
 concrete block with a hole. Rigid stays stuck; softer ones squeeze through.
 Studio look: grey backdrop, concrete pedestal, marble, polished metal."""
 NAME = "squeeze"
-STAGE_FRAMES = 120
+STAGE_FRAMES = 96
 
 BGS = ["#b8b8bb", "#c9c7c2", "#a9abb0", "#d6d4cf"]
 
