@@ -23,7 +23,7 @@ for idx, it in enumerate(items):
     params = mod.sample_params(np.random.default_rng(seed))
     params.update(it.get("params", {}))
     job = {"kind": "3d", "template": it["template"], "seed": seed, "params": params,
-           "quality": it.get("quality", "final"), "idx": idx}
+           "quality": it.get("quality", "final"), "idx": idx, "chunk": int(it.get("chunk", 45))}
     Path(f"sjobs/{idx}.json").write_text(json.dumps(job))
     js = assemble.jobs(it["template"], params, chunk=int(it.get("chunk", 45)))
     if not assemble.is_direct(it["template"]):

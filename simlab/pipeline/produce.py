@@ -200,7 +200,7 @@ def cmd_chunk3d(a):
     from simlab.three_d import assemble
     job = json.loads(Path(a.job).read_text())
     q = a.quality or job.get("quality") or CFG.get("render_3d_quality", "final")
-    js = assemble.jobs(job["template"], job["params"], chunk=a.chunk)
+    js = assemble.jobs(job["template"], job["params"], chunk=int(job.get("chunk", a.chunk)))
     assemble.render_chunk(job["template"], job["params"], js[a.index], a.work, blender=a.blender, quality=q)
 
 

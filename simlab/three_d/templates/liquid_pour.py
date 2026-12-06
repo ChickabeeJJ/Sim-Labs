@@ -52,10 +52,13 @@ def build(P, shot, quality):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.045, depth=0.08, location=(0.05, 0, 1.75))
     sp = bpy.context.active_object
     mod = bl.fluid_flow(sp, "INFLOW", velocity=(0, 0, -P["rate"]))
-    mod.flow_settings.use_flow = True
-    mod.flow_settings.keyframe_insert("use_flow", frame=1)
-    mod.flow_settings.use_flow = False
-    mod.flow_settings.keyframe_insert("use_flow", frame=70)
+    fs = mod.flow_settings
+    key = "use_inflow" if hasattr(fs, "use_inflow") else "use_flow"
+    setattr(fs, key, True)
+    fs.keyframe_insert(key, frame=1)
+    fs.keyframe_insert(key, frame=69)
+    setattr(fs, key, False)
+    fs.keyframe_insert(key, frame=70)
     kit.cam((0.2, -3.4, 1.15), (0, 0, 0.7), lens=46)
     ev = [{"t": 0.55 + k * 0.5, "kind": "pour", "intensity": 0.6 - k * 0.05} for k in range(4)]
     ev.append({"t": 0.55, "kind": "splash", "intensity": 0.6})
