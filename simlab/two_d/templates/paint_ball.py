@@ -1,5 +1,7 @@
-"""A ball paints the circle as it bounces; every bounce shifts its colour.
-How long until the whole circle is covered?"""
+"""One ball paints the circle as it bounces until 100% is covered.
+Each post uses one twist, applied on every hit in clearly visible steps:
+grow (ball gets bigger), split (ball duplicates), speed (ball gets faster).
+Light gravity keeps the paths from repeating."""
 import math
 
 import numpy as np
@@ -11,121 +13,141 @@ from simlab.two_d import hud
 
 NAME = "paint_ball"
 CX, CY, R = 540, 1000, 430
+G = 8  # coverage grid cell (px)
 
 
 def sample_params(rng):
-    return {"balls": 1, "mode": str(rng.choice(["grow", "split", "speed"])), "brush": float(rng.uniform(24, 34)), "gravity": float(rng.uniform(500, 900)),
-            "speed": float(rng.uniform(1000, 1300)), "hue0": float(rng.random()), "hue_step": float(rng.uniform(.008, .016)),
+    return {"mode": str(rng.choice(["grow", "split", "speed"])), "r0": float(rng.uniform(15, 19)),
+            "gravity_frac": float(rng.uniform(0.6, 0.85)), "speed": float(rng.uniform(650, 800)),
+            "hue0": float(rng.random()), "hue_step": float(rng.uniform(.02, .03)),
             "scale": str(rng.choice(["pentatonic", "lydian", "major"])), "root": float(rng.choice([196.0, 220.0, 261.6])),
             "bg": str(rng.choice(["#07080c", "#0b0b10", "#050a18"]))}
 
 
 class Sim:
     fps = 60
-    max_seconds = 50
-    hold_seconds = 2.0
+    max_seconds = 90
+    hold_seconds = 2.2
 
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
+        self.mode = P["mode"]
         self.ring = Ring(R, 0, 0, 0, (.92, .94, 1), 6.0)
-        self.arena = Arena(CX, CY, [self.ring], gravity=P["gravity"], speed=None if P["gravity"] else P["speed"])
-        for b in range(P["balls"]):
-            a = rng.uniform(0, 2 * math.pi)
-            self.arena.add_balls([CX + rng.uniform(-60, 60), CY - 100], np.array([math.cos(a), math.sin(a)]) * P["speed"] * (.6 if P["gravity"] else 1),
-                                 P["brush"] / 2, hsv(P["hue0"] + b / 3, .8))
-        self.hue = [P["hue0"] + b / 3 for b in range(P["balls"])]
-        self.grow_step = 1.6
-        # coverage grid (8 px cells) inside the circle
-        g = 8
-        yy, xx = np.mgrid[0:1920 // g, 0:1080 // g]
-        self.inside = ((xx * g + g / 2 - CX) ** 2 + (yy * g + g / 2 - CY) ** 2) < (R - 16) ** 2
+        # light gravity, scaled so the ball always has the energy to reach the top of the circle
+        g = P.get("gravity_frac", 0.4) * (P["speed"] * (0.6 if self.mode == "split" else 1.0)) ** 2 / (4 * R)
+        self.arena = Arena(CX, CY, [self.ring], gravity=g, speed=None)
+        a = rng.uniform(-2.6, -0.5)
+        r0 = {"grow": P["r0"], "split": P["r0"] * 0.3, "speed": P["r0"] * 2.6}[self.mode]
+        v0 = P["speed"] * (0.6 if self.mode == "split" else 1.0)
+        self.arena.add_balls([CX + rng.uniform(-80, 80), CY - 120], np.array([math.cos(a), math.sin(a)]) * v0,
+                             r0, hsv(P["hue0"], .8))
+        self.hue = [P["hue0"]]
+        yy, xx = np.mgrid[0:1920 // G, 0:1080 // G]
+        self.inside = ((xx * G + G / 2 - CX) ** 2 + (yy * G + G / 2 - CY) ** 2) < (R - 14 - G) ** 2
+        self.n_inside = int(self.inside.sum())
         self.cov = np.zeros_like(self.inside)
-        self.g = g
+        pyy, pxx = np.mgrid[0:1920, 0:1080]
+        self.clip = (((pxx + .5 - CX) ** 2 + (pyy + .5 - CY) ** 2) < (R - 3) ** 2)
         self.paint = None
         self.events, self.end_t = [], None
-        self.bounces = 0
+        self.hits = 0
         self.bed = {"root": P["root"] / 2, "scale": P["scale"], "level": .05}
         self.prev = self.arena.p.copy()
+        self.stroke = []
 
     @property
     def done(self):
         return self.end_t is not None and self.t > self.end_t
 
     def coverage(self):
-        return float((self.cov & self.inside).sum() / self.inside.sum())
+        return float((self.cov & self.inside).sum() / self.n_inside)
+
+    def _on_hit(self, i, ang):
+        A, P = self.arena, self.P
+        self.hits += 1
+        # slightly rough wall (+-3 deg) so paths never lock into a repeating star
+        j = self.rng.uniform(-0.05, 0.05)
+        cj, sj = math.cos(j), math.sin(j)
+        vx, vy = A.v[i]
+        A.v[i] = (cj * vx - sj * vy, sj * vx + cj * vy)
+        self.hue[i] += P["hue_step"]
+        A.col[i] = hsv(self.hue[i], .8)
+        if self.mode == "grow":
+            A.r[i] = min(A.r[i] * 1.06 + 2.5, R * 0.62)          # clearly visible growth every hit
+        elif self.mode == "speed":
+            sp = math.hypot(*A.v[i])
+            A.v[i] *= min(1.12, 2600 / max(sp, 1))                # +9% per hit (capped)
+        elif self.mode == "split" and len(A.p) < 128:
+            # the copy launches back into the circle in a fresh direction (inward +-55 deg)
+            inward = math.atan2(CY - A.p[i, 1], CX - A.p[i, 0]) + self.rng.uniform(-0.95, 0.95)
+            sp = math.hypot(*A.v[i])
+            A.add_balls(A.p[i], np.array([math.cos(inward), math.sin(inward)]) * sp, A.r[i], hsv(self.hue[i] + .04, .8))
+            self.hue.append(self.hue[i] + .04)
+            self.prev = np.vstack([self.prev, A.p[i:i + 1]])
+        # keep every ball fully inside after it grows
+        lim = self.ring.r - self.ring.width / 2 - A.r[i]
+        d = math.hypot(A.p[i, 0] - CX, A.p[i, 1] - CY)
+        if d > lim:
+            A.p[i] = np.array([CX, CY]) + (A.p[i] - (CX, CY)) * (lim - .5) / d
+        f = self.coverage()
+        self.events.append({"t": self.t, "kind": "note", "timbre": "soft", "intensity": .55,
+                            "pitch": scale_freq(int(f * 12) + self.hits % 3, P["root"], P["scale"]),
+                            "pan": math.cos(ang) * .6, "gain": .8 if self.mode == "split" else 1.0})
+        if self.mode == "split" and len(A.p) > 8 and self.rng.random() > 8 / len(A.p):
+            self.events.pop()  # keep the soundtrack musical when there are many balls
 
     def step(self, dt):
-        P, A = self.P, self.arena
+        A = self.arena
         if self.end_t is not None:
             return
         self.prev = A.p.copy()
         for kind, *info in A.step(dt, self.t):
             if kind == "bounce":
-                i = info[0]
-                self.bounces += 1
-                # colour walks smoothly around the wheel, one small step per hit
-                self.hue[i] += P["hue_step"]
-                A.col[i] = hsv(self.hue[i], .8)
-                mode = P.get("mode", "grow")
-                if mode == "grow":
-                    A.r[i] = min(A.r[i] + self.grow_step, 300)
-                elif mode == "speed":
-                    sp = np.hypot(*A.v[i])
-                    A.v[i] *= min(1.04, 3200 / max(sp, 1))
-                elif mode == "split" and len(A.p) < min(64, 2 ** int(self.t / 6.5 + 1)):
-                    v = A.v[i]
-                    rot = np.array([[np.cos(.5), -np.sin(.5)], [np.sin(.5), np.cos(.5)]])
-                    A.add_balls(A.p[i], rot @ v, A.r[i], A.col[i])
-                    self.hue.append(self.hue[i] + 0.03)
-                    self.prev = np.vstack([self.prev, A.p[i:i + 1]])
-                self.events.append({"t": self.t, "kind": "note", "timbre": "soft", "intensity": .6,
-                                    "pitch": scale_freq(int(self.coverage() * 12) + self.bounces % 3, P["root"], P["scale"]),
-                                    "pan": (A.p[i, 0] - CX) / 600})
-        # pacing so every run finishes in ~40 s: grow mode steers its per-hit growth,
-        # the others get a gentle brush growth only when far behind
-        target = min(1, (self.t - 2) / 38)
-        if P.get("mode", "grow") == "grow":
-            self.grow_step = float(np.clip(self.grow_step * (1.05 if self.coverage() < target else 0.98), 0.4, 25))
-        elif self.t > 8 and self.coverage() < target:
-            A.r[:] = np.minimum(A.r + 10 * dt, 120)
-        g = self.g
+                self._on_hit(info[0], info[2])
+        # fallback only if a run stalls late (keeps the guarantee of reaching 100%)
+        # only the 'grow' twist ever changes ball size
+        if self.mode == "grow" and self.t > 28:
+            A.r[:] = np.minimum(A.r + 9 * dt, R * 0.8)
+        self.stroke = []
         for i in range(len(A.p)):
-            rr = A.r[i] / g + .5
-            for f in np.linspace(0, 1, 6):
+            for f in np.linspace(0, 1, 5 if len(A.p) < 48 else 2):
                 q = self.prev[i] + (A.p[i] - self.prev[i]) * f
-                cx, cy = q[0] / g, q[1] / g
-                y0, y1 = int(cy - rr), int(cy + rr) + 1
-                x0, x1 = int(cx - rr), int(cx + rr) + 1
-                yy, xx = np.mgrid[y0:y1, x0:x1]
+                self.stroke.append((q[0], q[1], A.r[i], A.col[i].copy()))
+                cx, cy, rr = q[0] / G, q[1] / G, A.r[i] / G + .5
+                y0, y1, x0, x1 = int(cy - rr), int(cy + rr) + 1, int(cx - rr), int(cx + rr) + 1
+                yy, xx = np.mgrid[max(0, y0):y1, max(0, x0):x1]
                 m = (xx + .5 - cx) ** 2 + (yy + .5 - cy) ** 2 < rr * rr
                 self.cov[yy[m], xx[m]] = True
-        if self.coverage() > 0.99 or (self.t > self.max_seconds - 2.5 and self.end_t is None):
-            self.end_t = self.t + 0.6
-            self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1, "pitch": scale_freq(12, P["root"], P["scale"])})
+        if self.coverage() >= 1.0:
+            self.end_t = self.t + 0.4
+            self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1,
+                                "pitch": scale_freq(12, self.P["root"], self.P["scale"])})
+            self.events.append({"t": self.t + .05, "kind": "shatter", "intensity": .5})
 
     def quality(self):
-        return self.coverage() >= 0.985 and self.t > 20
+        return self.end_t is not None and 12 < self.t < 75
 
     def facts(self):
-        return {"balls": len(self.arena.p), "mode": self.P.get("mode", "grow"), "bounces": self.bounces,
-                "covered": round(self.coverage() * 100, 1)}
+        return {"balls": len(self.arena.p), "mode": self.mode, "bounces": self.hits,
+                "covered": round(self.coverage() * 100, 1), "final_radius": round(float(self.arena.r.max()), 1)}
 
     def draw(self, c, t):
         A = self.arena
         if self.paint is None:
             self.paint = np.zeros_like(c.img)
-        # paint persists: stamp the swept path into the paint layer
-        for i in range(len(A.p)):
-            for f in np.linspace(0, 1, 6):
-                q = self.prev[i] + (A.p[i] - self.prev[i]) * f
-                c.circle(q[0], q[1], A.r[i], A.col[i] * 0.85, layer=self.paint)
+        for (x, y, r, col) in self.stroke:
+            c.circle(x, y, r, col * 0.62, layer=self.paint)
+        self.paint[~self.clip] = 0
         mask = self.paint.any(axis=2)
         c.img[mask] = self.paint[mask]
-        c.ring(CX, CY, R, 6, (.92, .94, 1), glow=.3)
-        for i in range(len(A.p)):
-            c.circle(A.p[i, 0], A.p[i, 1], A.r[i] * 0.7, (1, 1, 1), glow=.4)
+        c.ring(CX, CY, R, 6, (.92, .94, 1), glow=.25)
+        if self.end_t is None:
+            for i in range(len(A.p)):
+                c.circle(A.p[i, 0], A.p[i, 1], A.r[i] + 2.5, (1, 1, 1))
+                c.circle(A.p[i, 0], A.p[i, 1], A.r[i], A.col[i])
         hud.title(c, {"grow": "Every hit, the ball gets bigger", "split": "Every hit, the ball duplicates",
-                      "speed": "Every hit, the ball gets faster"}.get(self.P.get("mode", "grow"), ""), 280, 56)
+                      "speed": "Every hit, the ball gets faster"}[self.mode], 280, 56)
         c.text("Can it paint the whole circle?", 540, 380, 38, color=(.75, .75, .8), bold=False)
-        c.text(f"{self.coverage() * 100:.1f}%", 540, 1640, 110)
+        pct = self.coverage() * 100
+        c.text("100%" if pct >= 100 else f"{min(pct, 99.9):.1f}%", 540, 1640, 110)
         c.text("painted", 540, 1725, 40, color=(.7, .7, .75), bold=False)
