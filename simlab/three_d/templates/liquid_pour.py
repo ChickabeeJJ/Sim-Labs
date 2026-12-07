@@ -26,8 +26,8 @@ def build(P, shot, quality):
     pal = kit.setup(P, shot, quality)
     frames = shot["frames"]
     liq = shot["liq"]
-    dom = bl.fluid_domain((1.2, 1.0, 2.0), (0, 0, 1.0), frames, res=110 if quality == "final" else 64,
-                          viscosity=bl.LIQUIDS[liq][2])
+    dom = bl.fluid_domain((1.6, 1.2, 1.5), (0, 0, 0.75), frames, res=120 if quality == "final" else 72,
+                          viscosity=bl.LIQUIDS[liq][2], open_borders=False)
     bl.assign(dom, bl.liquid_material(liq))
     r, h = {"cylinder": (0.26, 0.6), "wide": (0.34, 0.45), "tall": (0.2, 0.8)}[P["glass"]]
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, vertices=64, location=(0, 0, h / 2))
@@ -45,13 +45,14 @@ def build(P, shot, quality):
     bl._inp(gm.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.15)
     bl.assign(g, gm)
     bl.fluid_effector(g)
-    floor = bl.box("fl", (1.2, 1.0, 0.05), (0, 0, -0.02))
+    floor = bl.box("fl", (1.6, 1.2, 0.05), (0, 0, -0.02))
     floor.hide_render = True
     bl.fluid_effector(floor)
     # inflow spout: on for the first 2.3 s
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.045, depth=0.08, location=(0.05, 0, 1.75))
+    # lower, wider, slower spout: a calm stream that lands in the glass instead of splashing out
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=0.08, location=(0.04, 0, 1.3))
     sp = bpy.context.active_object
-    mod = bl.fluid_flow(sp, "INFLOW", velocity=(0, 0, -P["rate"]))
+    mod = bl.fluid_flow(sp, "INFLOW", velocity=(0, 0, -0.6 * P["rate"]))
     fs = mod.flow_settings
     key = "use_inflow" if hasattr(fs, "use_inflow") else "use_flow"
     setattr(fs, key, True)
@@ -59,7 +60,7 @@ def build(P, shot, quality):
     fs.keyframe_insert(key, frame=69)
     setattr(fs, key, False)
     fs.keyframe_insert(key, frame=70)
-    kit.cam((0.2, -3.4, 1.15), (0, 0, 0.7), lens=46)
-    ev = [{"t": 0.55 + k * 0.5, "kind": "pour", "intensity": 0.6 - k * 0.05} for k in range(4)]
-    ev.append({"t": 0.55, "kind": "splash", "intensity": 0.6})
+    kit.cam((0.2, -3.2, 0.95), (0, 0, 0.62), lens=46)
+    ev = [{"t": 0.45 + k * 0.5, "kind": "pour", "intensity": 0.6 - k * 0.05} for k in range(4)]
+    ev.append({"t": 0.45, "kind": "splash", "intensity": 0.6})
     return {"track": [], "events": ev}

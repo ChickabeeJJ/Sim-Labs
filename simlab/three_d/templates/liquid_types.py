@@ -38,7 +38,8 @@ def build(P, shot, quality):
     frames = shot["frames"]
     liq = shot["liq"]
     visc = bl.LIQUIDS[liq][2]
-    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
+    res = 120 if quality == "final" else 80
+    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=res, viscosity=visc, open_borders=False)
     bl.assign(dom, bl.liquid_material(liq))
     obs_hex = "#c9a27a" if ob_is_cube_wood(P) else ("#f4f4f6" if not pal.get("dark") else "#3a3b44")
     if liq == "lava":
@@ -74,10 +75,27 @@ def build(P, shot, quality):
         bl.fluid_effector(o)
     floor = bl.box("fl", (3.6, 2.4, 0.05), (0, 0, -0.02))
     floor.hide_render = True
-    for o in obs + [floor]:
+    bl.assign(floor, obs_m)
+    bl.fluid_effector(floor)
+    # The liquid mesh always keeps ~1 grid cell of film against a collider. So each visible
+    # obstacle gets a hidden collider one cell smaller (bottom kept on the dish): the film then
+    # sits inside the visible surface instead of wrapping it like a gel coat.
+    cell = 3.6 / res
+    for o in obs:
         bl.assign(o, obs_m)
         bl.smooth(o)
-        bl.fluid_effector(o)
+        bpy.context.view_layer.update()
+        dx, dy, dz = o.dimensions
+        c = o.copy()
+        c.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(c)
+        c.name = o.name + "_col"
+        bottom = o.location.z - dz / 2
+        c.scale = (o.scale.x * max(0.3, (dx - 2 * cell) / dx), o.scale.y * max(0.3, (dy - 2 * cell) / dy),
+                   o.scale.z * max(0.3, (dz - cell) / dz))
+        c.location.z = bottom + (o.location.z - bottom) * max(0.3, (dz - cell) / dz)
+        c.hide_render = True
+        bl.fluid_effector(c)
     if liq == "lava":
         bl.embers(obs[0], 18, frames - 10)
         bl.dim_studio(0.12)
