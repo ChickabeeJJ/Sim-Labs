@@ -54,6 +54,24 @@ def slot_time(slot_hour_local: dt.datetime, kind):
     return slot_hour_local + dt.timedelta(minutes=off)
 
 
+def open_slots(kind, now=None):
+    """How many slots in the lookahead window still have no scheduled video."""
+    tz = ZoneInfo(CFG["timezone"])
+    now = now or dt.datetime.now(tz)
+    lo, hi = CFG["lookahead_hours"][kind]
+    taken = {p["slot"] for p in load_state(kind)["posts"]}
+    h = now.replace(minute=0, second=0, microsecond=0)
+    n = 0
+    for k in range(0, int(hi) + 2):
+        cand = h + dt.timedelta(hours=k)
+        if (kind == "2d") != (cand.hour % 2 == 0):
+            continue
+        when = slot_time(cand, kind)
+        if now + dt.timedelta(hours=lo) <= when <= now + dt.timedelta(hours=hi) and cand.isoformat() not in taken:
+            n += 1
+    return n
+
+
 def find_slot(kind, now=None):
     tz = ZoneInfo(CFG["timezone"])
     now = now or dt.datetime.now(tz)
@@ -165,6 +183,10 @@ def cmd_next(a):
             f.write("has_job=true\n")
 
 
+def cmd_open(a):
+    print(open_slots(a.kind) if CFG.get("posting_enabled") else 0)
+
+
 def cmd_render2d(a):
     from simlab.two_d import base
     job = json.loads(Path(a.job).read_text())
@@ -244,6 +266,7 @@ def cmd_publish(a):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("open"); p.add_argument("--kind", required=True)
     p = sub.add_parser("next"); p.add_argument("--kind", required=True); p.add_argument("--job", default="job.json")
     p.add_argument("--sample-template"); p.add_argument("--seed-offset", type=int, default=0); p.add_argument("--force", action="store_true")
     p = sub.add_parser("render2d"); p.add_argument("--job", default="job.json"); p.add_argument("--out", default="out")
@@ -257,7 +280,7 @@ def main():
     p = sub.add_parser("publish"); p.add_argument("--job", default="job.json"); p.add_argument("--out", default="out"); p.add_argument("--force", action="store_true")
     a = ap.parse_args()
     {"next": cmd_next, "render2d": cmd_render2d, "matrix3d": cmd_matrix3d, "chunk3d": cmd_chunk3d, "sim3d": cmd_sim3d,
-     "assemble3d": cmd_assemble3d, "publish": cmd_publish}[a.cmd](a)
+     "assemble3d": cmd_assemble3d, "publish": cmd_publish, "open": cmd_open}[a.cmd](a)
 
 
 if __name__ == "__main__":
