@@ -998,4 +998,36 @@ def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density
             bond_between(objs[a], anchor, (X, cy, z0 + cz), hold)
     iy, iz = impact
     objs.sort(key=lambda o: (o.location.y - iy) ** 2 + (o.location.z - z0 - iz) ** 2)
-    return objs
+    # the uncut pane that is actually seen until the first crack (pre-cut seams would show)
+    intact = box(f"{name}_intact", (thick, width, height), (X, 0, z0 + height / 2))
+    assign(intact, mat)
+    return objs, intact
+
+
+def swap_on_break(intact, shards, records, f0, tol=0.0005):
+    """After baking: show `intact` until the first frame any shard moves, then the shards."""
+    start = {o: records[o][0][0] for o in shards if o in records and records[o]}
+    n = max((len(v) for v in records.values()), default=0)
+    brk = None
+    for i in range(n):
+        for o, s0 in start.items():
+            p = records[o][min(i, len(records[o]) - 1)][0]
+            if (p[0] - s0[0]) ** 2 + (p[1] - s0[1]) ** 2 + (p[2] - s0[2]) ** 2 > tol * tol:
+                brk = f0 + i
+                break
+        if brk is not None:
+            break
+    if brk is None:                                   # never cracked: the pane stays whole
+        for o in shards:
+            o.hide_render = True
+        return "intact"
+    for o in shards:
+        o.hide_render = True
+        o.keyframe_insert("hide_render", frame=brk - 1)
+        o.hide_render = False
+        o.keyframe_insert("hide_render", frame=brk)
+    intact.hide_render = False
+    intact.keyframe_insert("hide_render", frame=brk - 1)
+    intact.hide_render = True
+    intact.keyframe_insert("hide_render", frame=brk)
+    return f"break@{brk}"

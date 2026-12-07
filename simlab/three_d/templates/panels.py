@@ -57,8 +57,8 @@ def build(P, shot, quality):
         import random
         rr = random.Random(hash((P["ramp_h"], shot["i"])) & 0xffff)
         impact = (rr.uniform(-0.07, 0.07), 0.16 - 0.03)
-        thick, bond, hold = (0.008, 0.4, 0.6) if m == "glass" else (0.04, 1.4, 1.8)
-        pieces = bl.shatter_pane(m, X, W, Hh, 0.03, thick, impact, mat, seed=rr.randint(0, 10 ** 6),
+        thick, bond, hold = (0.008, 0.4, 0.6) if m == "glass" else (0.04, 0.7, 0.9)
+        pieces, intact = bl.shatter_pane(m, X, W, Hh, 0.03, thick, impact, mat, seed=rr.randint(0, 10 ** 6),
                                  density=2500 if m == "glass" else 917, bond=bond, hold=hold)
         for p in posts:
             bl.rb_add(p, "PASSIVE", "BOX")
@@ -112,4 +112,7 @@ def build(P, shot, quality):
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=9.0, friction=.3, bounce=.2)
     kit.cam((-1.9, -2.6, 1.3), (0.55, 0, 0.5), lens=36)
     snd = {"glass": "glass", "ice": "glass", "wood": "wood", "brick": "crack", "foam": "thud", "steel": "metal", "tiles": "glass"}[m]
-    return {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}
+    info = {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}
+    if m in ("glass", "ice"):
+        info["post_bake"] = lambda recs, f0: bl.swap_on_break(intact, pieces, recs, f0)
+    return info
