@@ -1,5 +1,5 @@
 {
-  "posting_enabled": false,
+  "posting_enabled": true,
   "timezone": "Asia/Singapore",
   "accounts": {
     "youtube": "6b0d5ab65e53e0a75691cc5c",

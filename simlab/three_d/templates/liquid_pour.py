@@ -48,7 +48,7 @@ def build(P, shot, quality):
     floor = bl.box("fl", (1.6, 1.2, 0.05), (0, 0, -0.02))
     floor.hide_render = True
     bl.fluid_effector(floor)
-    # inflow spout: on for the first 2.3 s
+    # inflow spout: on for the first 1.8 s
     # lower, wider, slower spout: a calm stream that lands in the glass instead of splashing out
     bpy.ops.mesh.primitive_cylinder_add(radius=0.06, depth=0.08, location=(0.04, 0, 1.3))
     sp = bpy.context.active_object
@@ -57,9 +57,9 @@ def build(P, shot, quality):
     key = "use_inflow" if hasattr(fs, "use_inflow") else "use_flow"
     setattr(fs, key, True)
     fs.keyframe_insert(key, frame=1)
-    fs.keyframe_insert(key, frame=69)
+    fs.keyframe_insert(key, frame=54)
     setattr(fs, key, False)
-    fs.keyframe_insert(key, frame=70)
+    fs.keyframe_insert(key, frame=55)
     kit.cam((0.2, -3.2, 0.95), (0, 0, 0.62), lens=46)
     ev = [{"t": 0.45 + k * 0.5, "kind": "pour", "intensity": 0.6 - k * 0.05} for k in range(4)]
     ev.append({"t": 0.45, "kind": "splash", "intensity": 0.6})
