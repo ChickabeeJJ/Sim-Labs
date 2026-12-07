@@ -56,9 +56,9 @@ def build(P, shot, quality):
         # real impact fracture: radial + concentric cracks around where the ball hits
         import random
         rr = random.Random(hash((P["ramp_h"], shot["i"])) & 0xffff)
-        impact = (rr.uniform(-0.07, 0.07), 0.16 - 0.03)
+        impact = (rr.uniform(-0.07, 0.07), 0.16 - 0.034)
         thick, bond, hold = (0.008, 0.4, 0.6) if m == "glass" else (0.04, 0.7, 0.9)
-        pieces, intact = bl.shatter_pane(m, X, W, Hh, 0.03, thick, impact, mat, seed=rr.randint(0, 10 ** 6),
+        pieces, intact = bl.shatter_pane(m, X, W - 0.014, Hh - 0.012, 0.034, thick, impact, mat, seed=rr.randint(0, 10 ** 6),
                                  density=2500 if m == "glass" else 917, bond=bond, hold=hold)
         for p in posts:
             bl.rb_add(p, "PASSIVE", "BOX")

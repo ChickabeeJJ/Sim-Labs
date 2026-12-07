@@ -932,7 +932,7 @@ def glass_material(name="glass", tint="#f3fbf7", edge="#5fb894", density=22.0, r
 
 
 def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density=2500,
-                 bond=0.4, hold=0.6, shrink=0.0004):
+                 bond=0.4, hold=0.6, shrink=0.0012):
     """A pane in the plane x = X (y in [-w/2, w/2], z in [z0, z0 + h]) pre-cut into a real
     impact pattern (radial + concentric cracks around `impact` = (y, z - z0)). Shards are
     glued to their neighbours and the frame by breakable FIXED constraints, so a hit breaks
