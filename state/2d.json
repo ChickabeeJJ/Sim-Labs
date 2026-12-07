@@ -74,6 +74,21 @@
    "post_id": "6b16867e24954cd64ded1ef6",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T06:00:00+08:00",
+   "when": "2026-12-08T06:02:29+08:00",
+   "template": "ellipse_foci",
+   "seed": 1522190784,
+   "sig": "a2daa5ed89d52f43",
+   "title": "Ellipse chaos from one point",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 44.02,
+   "created": "2026-12-07T10:14:26Z",
+   "post_id": "6b168707bd8f8e50b5780ed9",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
