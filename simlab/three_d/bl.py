@@ -1004,16 +1004,20 @@ def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density
     return objs, intact
 
 
-def swap_on_break(intact, shards, records, f0, tol=0.0005):
-    """After baking: show `intact` until the first frame any shard moves, then the shards."""
-    start = {o: records[o][0][0] for o in shards if o in records and records[o]}
-    n = max((len(v) for v in records.values()), default=0)
+def swap_on_break(intact, shards, records, f0, step=0.0015):
+    """After baking: show `intact` until the impact, then the shards. The impact is the first
+    frame a shard jumps more than `step` in one frame (slow settling of the bonded pane under
+    gravity stays far below that)."""
+    tracks = [records[o] for o in shards if o in records and len(records[o]) > 1]
+    n = max((len(v) for v in tracks), default=0)
     brk = None
-    for i in range(n):
-        for o, s0 in start.items():
-            p = records[o][min(i, len(records[o]) - 1)][0]
-            if (p[0] - s0[0]) ** 2 + (p[1] - s0[1]) ** 2 + (p[2] - s0[2]) ** 2 > tol * tol:
-                brk = f0 + i
+    for i in range(1, n):
+        for tr in tracks:
+            if i >= len(tr):
+                continue
+            p, q = tr[i - 1][0], tr[i][0]
+            if (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 > step * step:
+                brk = f0 + i - 1
                 break
         if brk is not None:
             break
