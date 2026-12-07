@@ -662,7 +662,7 @@ LIQUIDS = {
     "oil": ("#e8b33c", "clear", 0.02),
     "honey": ("#d88a00", "clear", 0.25),
     "chocolate": ("#24120a", "choc", 0.08),
-    "slime": ("#4fd11a", "slime", 0.4),
+    "slime": ("#4fd11a", "slime", 0.8),
     "paint": ("#3d7bff", "opaque", 0.05),
     "lava": ("#ff5000", "lava", 0.5),
     "mercury": ("#d8dde3", "metal", None),
@@ -717,6 +717,10 @@ def _refractive(name, tint, absorb, density, ior, rough=0.0, coat=0.0):
 
 def lava_material(name="lava"):
     """Molten rock: dark cooling crust with glowing cracks (noise -> ramp -> emission)."""
+    try:
+        bpy.context.scene.view_settings.look = "AgX - Punchy"     # keeps the glow orange, not peach
+    except Exception:
+        pass
     m = bpy.data.materials.new(f"liq_{name}")
     m.use_nodes = True
     nt = m.node_tree
@@ -732,18 +736,18 @@ def lava_material(name="lava"):
     hot = nt.nodes.new("ShaderNodeValToRGB")          # emission colour (black = crust)
     e = hot.color_ramp.elements
     e[0].position, e[0].color = 0.47, (0.0, 0.0, 0.0, 1)
-    e[1].position, e[1].color = 0.60, (1.0, 0.07, 0.0, 1)
+    e[1].position, e[1].color = 0.60, (1.0, 0.30, 0.01, 1)
     e3 = hot.color_ramp.elements.new(0.74)
-    e3.color = (1.0, 0.32, 0.0, 1)
+    e3.color = (1.0, 0.62, 0.12, 1)
     nt.links.new(nz.outputs["Fac"], hot.inputs["Fac"])
     crust = nt.nodes.new("ShaderNodeValToRGB")        # base colour: charcoal crust -> red-hot
     c = crust.color_ramp.elements
     c[0].position, c[0].color = 0.47, (0.018, 0.008, 0.005, 1)
-    c[1].position, c[1].color = 0.62, (0.5, 0.04, 0.0, 1)
+    c[1].position, c[1].color = 0.62, (0.45, 0.12, 0.0, 1)
     nt.links.new(nz.outputs["Fac"], crust.inputs["Fac"])
     nt.links.new(crust.outputs["Color"], b.inputs["Base Color"])
     nt.links.new(hot.outputs["Color"], b.inputs["Emission Color"] if "Emission Color" in b.inputs else b.inputs["Emission"])
-    _inp(b, "Emission Strength", 2.6)       # higher washes to peach under AgX
+    _inp(b, "Emission Strength", 1.6)       # pure red / high strength reads pink under AgX
     return m
 
 
