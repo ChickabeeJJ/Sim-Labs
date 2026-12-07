@@ -1,0 +1,39 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "panels",
+  "seed": 4,
+  "params": {
+   "mats": [
+    "ice",
+    "wood",
+    "glass",
+    "steel",
+    "foam"
+   ],
+   "pal": 3,
+   "ball": "gold",
+   "ramp_h": 1.550594633750909
+  },
+  "quality": "preview",
+  "idx": 1,
+  "chunk": 400
+ },
+ "ok": true,
+ "facts": {
+  "stages": [
+   "Ice",
+   "Wood",
+   "Glass",
+   "Steel",
+   "Foam"
+  ],
+  "topic": "materials",
+  "duration": 16.67,
+  "events": 61,
+  "render_seconds": 1900.3,
+  "per_frame_s": 1.9
+ },
+ "title": "Materials: Ice to Foam",
+ "title_source": "offline"
+}

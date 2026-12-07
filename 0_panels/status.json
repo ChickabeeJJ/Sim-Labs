@@ -1,0 +1,43 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "panels",
+  "seed": 1,
+  "params": {
+   "mats": [
+    "steel",
+    "glass",
+    "ice",
+    "foam",
+    "wood",
+    "tiles",
+    "brick"
+   ],
+   "pal": 2,
+   "ball": "chrome",
+   "ramp_h": 1.5636796545476646
+  },
+  "quality": "preview",
+  "idx": 0,
+  "chunk": 400
+ },
+ "ok": true,
+ "facts": {
+  "stages": [
+   "Steel",
+   "Glass",
+   "Ice",
+   "Foam",
+   "Wood",
+   "Tiles",
+   "Brick"
+  ],
+  "topic": "materials",
+  "duration": 23.33,
+  "events": 101,
+  "render_seconds": 2743.7,
+  "per_frame_s": 1.96
+ },
+ "title": "Materials: Steel to Brick",
+ "title_source": "offline"
+}
