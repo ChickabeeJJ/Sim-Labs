@@ -44,6 +44,21 @@
    "post_id": "6b16959ecb5243f8e17d6a00",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T03:00:00+08:00",
+   "when": "2026-12-08T03:03:06+08:00",
+   "template": "cloth_res",
+   "seed": 748192106,
+   "sig": "a4c521738f69a579",
+   "title": "Low poly vs high poly cloth",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 15.0,
+   "created": "2026-12-07T11:41:14Z",
+   "post_id": "6b169b5d757bf19634cac920",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
