@@ -38,7 +38,7 @@ def build(P, shot, quality):
     frames = shot["frames"]
     liq = shot["liq"]
     visc = bl.LIQUIDS[liq][2]
-    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False, mesh_scale=2)
+    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
     bl.assign(dom, bl.liquid_material(liq))
     obs_hex = "#c9a27a" if ob_is_cube_wood(P) else ("#f4f4f6" if not pal.get("dark") else "#3a3b44")
     if liq == "lava":
@@ -62,7 +62,7 @@ def build(P, shot, quality):
             bpy.ops.mesh.primitive_cone_add(radius1=0.07, radius2=0.01, depth=0.42, location=((i - 2) * 0.2, 0, 0.21), vertices=24)
             obs.append(bpy.context.active_object)
     # shallow dish catches every liquid, so no puddle ever runs to the domain walls
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.82, depth=0.02, vertices=96, location=(0, 0, 0.01))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.86, depth=0.08, vertices=96, location=(0, 0, -0.02))
     dish = bpy.context.active_object
     bpy.ops.mesh.primitive_torus_add(major_radius=0.84, minor_radius=0.075, major_segments=96, minor_segments=16,
                                      location=(0, 0, 0.07))
