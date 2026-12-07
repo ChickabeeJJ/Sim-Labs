@@ -1,15 +1,19 @@
-"""Water vs oil vs honey vs slime vs lava: the same block of liquid is released over
+"""Water vs honey vs chocolate vs slime vs lava vs mercury: the same block of liquid is released over
 the same obstacle. Real FLIP fluid with viscosity."""
 NAME = "liquid_types"
 STAGE_FRAMES = 96
-ALL = ["water", "milk", "oil", "juice", "honey", "chocolate", "slime", "paint", "lava", "mercury"]
+ALL = ["water", "honey", "chocolate", "slime", "lava", "mercury"]
+ORDER = {"water": 0, "mercury": 1, "chocolate": 2, "honey": 3, "slime": 4, "lava": 5}
 
 
 def sample_params(rng):
     from simlab.three_d import kit
     k = int(rng.integers(5, 7))
     picks = ["water"] + [str(x) for x in rng.choice([a for a in ALL if a != "water"], size=k - 1, replace=False)]
-    return {"liquids": picks, "pal": kit.pal_param(rng), "obstacle": str(rng.choice(["sphere", "steps", "cube", "spikes"])),
+    if rng.random() < 0.5:                       # thin -> thick, or random order
+        picks.sort(key=ORDER.get)
+    ob = "cube" if "lava" in picks else str(rng.choice(["sphere", "steps", "cube", "spikes"]))
+    return {"liquids": picks, "pal": kit.pal_param(rng), "obstacle": ob,
             "vol": float(rng.uniform(0.32, 0.42))}
 
 
@@ -21,6 +25,10 @@ def facts(P):
     return {"stages": [s["label"] for s in plan(P)], "topic": "liquids"}
 
 
+def ob_is_cube_wood(P):
+    return P["obstacle"] == "cube" and "lava" in P["liquids"]
+
+
 def build(P, shot, quality):
     import bpy
     from simlab.three_d import bl, kit
@@ -28,9 +36,15 @@ def build(P, shot, quality):
     frames = shot["frames"]
     liq = shot["liq"]
     visc = bl.LIQUIDS[liq][2]
-    dom = bl.fluid_domain((2.2, 1.2, 2.2), (0, 0, 1.08), frames, res=88 if quality == "final" else 48, viscosity=visc)
+    dom = bl.fluid_domain((3.2, 2.0, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
     bl.assign(dom, bl.liquid_material(liq))
-    obs_m = bl.textured("obs", "concrete") if pal.get("metal") else bl.material("obs", "#f4f4f6" if not pal.get("dark") else "#3a3b44", "plastic", rough=.35)
+    obs_hex = "#c9a27a" if ob_is_cube_wood(P) else ("#f4f4f6" if not pal.get("dark") else "#3a3b44")
+    if liq == "lava":
+        obs_m = bl.burn_material("obs", obs_hex, start=16)
+    elif P["obstacle"] == "cube" and "lava" in P["liquids"]:
+        obs_m = bl.material("obs", obs_hex, "plastic", rough=.45)
+    else:
+        obs_m = bl.textured("obs", "concrete") if pal.get("metal") else bl.material("obs", obs_hex, "plastic", rough=.35)
     obs = []
     ob = P["obstacle"]
     if ob == "sphere":
@@ -45,17 +59,24 @@ def build(P, shot, quality):
         for i in range(5):
             bpy.ops.mesh.primitive_cone_add(radius1=0.07, radius2=0.01, depth=0.42, location=((i - 2) * 0.2, 0, 0.21), vertices=24)
             obs.append(bpy.context.active_object)
-    floor = bl.box("fl", (2.2, 1.2, 0.05), (0, 0, -0.02))
+    floor = bl.box("fl", (3.2, 2.0, 0.05), (0, 0, -0.02))
     floor.hide_render = True
     for o in obs + [floor]:
         bl.assign(o, obs_m)
         bl.smooth(o)
         bl.fluid_effector(o)
+    if liq == "lava":
+        bl.embers(obs[0], 18, frames - 10)
     v = P["vol"]
     src = bl.box("src", (v, v, v * 1.4), (-0.1 if ob != "steps" else -0.45, 0, 1.45))
     bl.fluid_flow(src, "GEOMETRY")
     kit.cam((0.2, -4.0, 1.25), (0, 0, 0.55), lens=44)
     snd = {"lava": "thud", "mercury": "metal"}.get(liq, "squish")
+    if liq == "lava":
+        import random
+        rr = random.Random(shot["i"] * 7 + 1)
+        crackle = [{"t": 0.6 + rr.random() * 2.4, "kind": "crack", "intensity": 0.15 + rr.random() * 0.2} for _ in range(14)]
+        return {"track": [], "events": [{"t": 0.45, "kind": "thud", "intensity": 0.6}, {"t": 0.5, "kind": "pour", "intensity": 0.5}] + crackle}
     ev = [{"t": 0.42, "kind": "splash", "intensity": 0.8}, {"t": 0.75, "kind": "splash", "intensity": 0.35},
           {"t": 1.2, "kind": "splash", "intensity": 0.2}] if snd == "squish" else [{"t": 0.42, "kind": snd, "intensity": 0.7}]
     return {"track": [], "events": ev}

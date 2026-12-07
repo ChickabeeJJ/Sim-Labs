@@ -1,7 +1,7 @@
 """Pouring water vs oil vs honey vs slime into the same glass (FLIP fluid with viscosity)."""
 NAME = "liquid_pour"
 STAGE_FRAMES = 110
-ALL = ["water", "milk", "oil", "juice", "honey", "chocolate", "slime", "paint", "mercury"]
+ALL = ["water", "honey", "chocolate", "slime", "mercury", "milk"]
 
 
 def sample_params(rng):

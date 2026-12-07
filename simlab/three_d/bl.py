@@ -656,41 +656,187 @@ def bake_transforms(records, f0):
 
 # ------------------------------------------------------------------ liquids (Mantaflow FLIP)
 LIQUIDS = {
-    # name: (colour, kind, viscosity (None = water-thin), alpha, emission)
-    "water": ("#9fd3ff", "clear", None),
+    # name: (colour, look, viscosity strength (None = water-thin))
+    "water": ("#d4ecff", "water", None),
     "milk": ("#f4f1ea", "opaque", None),
     "oil": ("#e8b33c", "clear", 0.02),
-    "juice": ("#ffa31a", "clear", None),
-    "honey": ("#c27400", "clear", 0.6),
-    "chocolate": ("#5a3420", "opaque", 0.3),
-    "slime": ("#7fe35a", "opaque", 1.5),
-    "paint": ("#3d7bff", "opaque", 0.08),
-    "lava": ("#ff6a00", "lava", 3.0),
+    "honey": ("#d88a00", "clear", 0.25),
+    "chocolate": ("#24120a", "choc", 0.08),
+    "slime": ("#4fd11a", "slime", 0.4),
+    "paint": ("#3d7bff", "opaque", 0.05),
+    "lava": ("#ff5000", "lava", 0.5),
     "mercury": ("#d8dde3", "metal", None),
 }
 
 
+def liquid_render_setup():
+    """Refractive liquids need real light paths: fast-GI cuts paths after a few bounces,
+    which turns the inside of water black."""
+    sc = bpy.context.scene
+    try:
+        sc.cycles.use_fast_gi = False
+    except Exception:
+        pass
+    sc.cycles.max_bounces = 12
+    sc.cycles.transmission_bounces = 12
+    sc.cycles.transparent_max_bounces = 8
+    sc.cycles.glossy_bounces = 4
+    sc.cycles.volume_bounces = 1
+
+
+def _refractive(name, tint, absorb, density, ior, rough=0.0, coat=0.0):
+    """Clear liquid: glass BSDF + coloured volume absorption; shadow rays pass through
+    (no caustics on CPU, so this keeps shadows light like real water's)."""
+    m = bpy.data.materials.new(f"liq_{name}")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _inp(b, "Base Color", hex_rgba(tint))
+    _inp(b, ["Transmission Weight", "Transmission"], 1.0)
+    _inp(b, "IOR", ior)
+    _inp(b, "Roughness", rough)
+    if coat:
+        _inp(b, ["Coat Weight", "Clearcoat"], coat)
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    _inp(tr, "Color", hex_rgba(tint))
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Shadow Ray"], mix.inputs[0])
+    nt.links.new(b.outputs[0], mix.inputs[1])
+    nt.links.new(tr.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    if density > 0:
+        va = nt.nodes.new("ShaderNodeVolumeAbsorption")
+        _inp(va, "Color", hex_rgba(absorb))
+        _inp(va, "Density", density)
+        nt.links.new(va.outputs[0], out.inputs["Volume"])
+    return m
+
+
+def lava_material(name="lava"):
+    """Molten rock: dark cooling crust with glowing cracks (noise -> ramp -> emission)."""
+    m = bpy.data.materials.new(f"liq_{name}")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    _inp(b, "Roughness", 0.55)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    _inp(nz, "Scale", 4.5)
+    _inp(nz, "Detail", 8.0)
+    _inp(nz, "Roughness", 0.62)
+    _inp(nz, "Distortion", 0.6)
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    hot = nt.nodes.new("ShaderNodeValToRGB")          # emission colour (black = crust)
+    e = hot.color_ramp.elements
+    e[0].position, e[0].color = 0.40, (0.0, 0.0, 0.0, 1)
+    e[1].position, e[1].color = 0.62, (1.0, 0.16, 0.0, 1)
+    e3 = hot.color_ramp.elements.new(0.78)
+    e3.color = (1.0, 0.55, 0.05, 1)
+    nt.links.new(nz.outputs["Fac"], hot.inputs["Fac"])
+    crust = nt.nodes.new("ShaderNodeValToRGB")        # base colour: charcoal crust -> red-hot
+    c = crust.color_ramp.elements
+    c[0].position, c[0].color = 0.40, (0.025, 0.012, 0.008, 1)
+    c[1].position, c[1].color = 0.65, (0.6, 0.08, 0.0, 1)
+    nt.links.new(nz.outputs["Fac"], crust.inputs["Fac"])
+    nt.links.new(crust.outputs["Color"], b.inputs["Base Color"])
+    nt.links.new(hot.outputs["Color"], b.inputs["Emission Color"] if "Emission Color" in b.inputs else b.inputs["Emission"])
+    _inp(b, "Emission Strength", 7.0)
+    return m
+
+
+def burn_material(name, base_hex, start, length=45):
+    """Surface that chars from `base_hex` to charcoal with glowing embers, starting at frame
+    `start` (keyframed, so it renders identically in every chunk)."""
+    m = material(name, base_hex, "plastic", rough=.45)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    k = nt.nodes.new("ShaderNodeValue")
+    k.outputs[0].default_value = 0.0
+    k.outputs[0].keyframe_insert("default_value", frame=start)
+    k.outputs[0].default_value = 1.0
+    k.outputs[0].keyframe_insert("default_value", frame=start + length)
+    mixc = nt.nodes.new("ShaderNodeMix")
+    mixc.data_type = "RGBA"
+    nt.links.new(k.outputs[0], mixc.inputs["Factor"])
+    mixc.inputs["A"].default_value = hex_rgba(base_hex)
+    mixc.inputs["B"].default_value = (0.02, 0.016, 0.014, 1)
+    nt.links.new(mixc.outputs["Result"], b.inputs["Base Color"])
+    rough = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(k.outputs[0], rough.inputs["Value"])
+    rough.inputs["To Min"].default_value = 0.45
+    rough.inputs["To Max"].default_value = 0.9
+    nt.links.new(rough.outputs[0], b.inputs["Roughness"])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    _inp(nz, "Scale", 14.0)
+    _inp(nz, "Detail", 6.0)
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    emb = nt.nodes.new("ShaderNodeValToRGB")
+    e = emb.color_ramp.elements
+    e[0].position, e[0].color = 0.56, (0, 0, 0, 1)
+    e[1].position, e[1].color = 0.68, (1.0, 0.25, 0.02, 1)
+    nt.links.new(nz.outputs["Fac"], emb.inputs["Fac"])
+    nt.links.new(emb.outputs["Color"], b.inputs["Emission Color"] if "Emission Color" in b.inputs else b.inputs["Emission"])
+    st = nt.nodes.new("ShaderNodeMath")
+    st.operation = "MULTIPLY"
+    st.inputs[1].default_value = 5.0
+    nt.links.new(k.outputs[0], st.inputs[0])
+    nt.links.new(st.outputs[0], b.inputs["Emission Strength"])
+    return m
+
+
+def embers(obj, start, end, count=260):
+    """Glowing sparks rising off a burning object (particle system, cached with the shot)."""
+    bpy.ops.mesh.primitive_ico_sphere_add(radius=0.006, subdivisions=1, location=(0, 0, -20))
+    sp = bpy.context.active_object
+    sp.name = "ember"
+    sp.hide_render = False
+    m = material("ember", "#ff7a1a", "emission")
+    _inp(m.node_tree.nodes.get("Principled BSDF"), "Emission Strength", 18.0)
+    assign(sp, m)
+    ps_mod = obj.modifiers.new("embers", "PARTICLE_SYSTEM")
+    ps = ps_mod.particle_system.settings
+    ps.count = count
+    ps.frame_start, ps.frame_end = start, end
+    ps.lifetime = 34
+    ps.lifetime_random = 0.6
+    ps.emit_from = "FACE"
+    ps.normal_factor = 0.25
+    ps.factor_random = 0.25
+    ps.effector_weights.gravity = -0.12
+    ps.render_type = "OBJECT"
+    ps.instance_object = sp
+    ps.particle_size = 1.0
+    ps.size_random = 0.6
+    ps.use_dead = False
+    obj.show_instancer_for_render = True
+    return sp
+
+
 def liquid_material(name):
-    col, kind, _ = LIQUIDS[name]
-    if kind == "clear":
-        # tinted, glossy, see-through (alpha) - reads as liquid and stays clean at low samples
-        m = material(f"liq_{name}", col, "glossy", rough=0.02)
-        b = m.node_tree.nodes.get("Principled BSDF")
-        _inp(b, "Alpha", 0.55 if name == "water" else 0.82)
-        _inp(b, ["Specular IOR Level", "Specular"], 0.9)
-        return m
-    if kind == "metal":
+    col, look, _ = LIQUIDS[name]
+    liquid_render_setup()
+    if look == "water":
+        return _refractive(name, "#f2f9ff", "#3f86c8", 0.6, 1.333)
+    if look == "clear":
+        return _refractive(name, col, col, 6.0, 1.45, coat=0.2)
+    if look == "slime":
+        return _refractive(name, "#c9ff9e", col, 9.0, 1.40, rough=0.06, coat=0.5)
+    if look == "metal":
         return material(f"liq_{name}", col, "metal", rough=0.05)
-    if kind == "lava":
-        m = material(f"liq_{name}", "#5a1a04", "stone", rough=0.55)
-        b = m.node_tree.nodes.get("Principled BSDF")
-        _inp(b, ["Emission Color", "Emission"], hex_rgba(col))
-        _inp(b, "Emission Strength", 0.9)
+    if look == "lava":
+        return lava_material(name)
+    if look == "choc":
+        m = material(f"liq_{name}", col, "glossy", rough=0.22)
+        _inp(m.node_tree.nodes.get("Principled BSDF"), ["Coat Weight", "Clearcoat"], 0.35)
         return m
     return material(f"liq_{name}", col, "glossy", rough=0.12)
 
 
-def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1):
+def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1, open_borders=True):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     d = bpy.context.active_object
     d.name = "fluid_domain"
@@ -707,16 +853,17 @@ def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1):
     ds.cache_frame_end = frames
     ds.cache_directory = "//fluid_cache"
     for k, v in (("mesh_scale", mesh_scale), ("mesh_smoothen_pos", 2), ("mesh_smoothen_neg", 2),
-                 ("use_adaptive_timesteps", True), ("cfl_condition", 3.0)):
+                 ("use_adaptive_timesteps", True), ("cfl_condition", 2.0), ("timesteps_max", 6), ("timesteps_min", 2)):
         if hasattr(ds, k):
             try:
                 setattr(ds, k, v)
             except Exception:
                 pass
-    # open borders: liquid leaving the domain just disappears (no invisible walls)
     for side in ("front", "back", "left", "right", "top"):
         if hasattr(ds, f"use_collision_border_{side}"):
-            setattr(ds, f"use_collision_border_{side}", False)
+            # open: liquid leaving the domain just disappears; closed: it pools against
+            # the (off-camera) domain walls. The top always stays open.
+            setattr(ds, f"use_collision_border_{side}", (not open_borders) and side != "top")
     if viscosity:
         if hasattr(ds, "use_viscosity"):
             ds.use_viscosity = True

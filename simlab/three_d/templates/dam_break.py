@@ -7,7 +7,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     sets = [[0, 1, 3, 6, 12], [0, 2, 4, 8, 16], [0, 1, 2, 5, 10]]
     return {"pillars": sets[int(rng.integers(len(sets)))], "pal": kit.pal_param(rng),
-            "liq": str(rng.choice(["water", "water", "juice", "paint", "milk"])), "height": float(rng.uniform(0.7, 1.0))}
+            "liq": str(rng.choice(["water", "water", "water", "slime", "chocolate"])), "height": float(rng.uniform(0.7, 1.0))}
 
 
 def plan(P):
