@@ -74,6 +74,21 @@
    "post_id": "6b16a0b5b8df516f3b469a3d",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T07:00:00+08:00",
+   "when": "2026-12-08T06:59:59+08:00",
+   "template": "softness",
+   "seed": 6371062,
+   "sig": "7885f222a449ceef",
+   "title": "0% softness vs 100% softness",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 14.0,
+   "created": "2026-12-07T12:27:25Z",
+   "post_id": "6b16a62f1647c415545b6742",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
