@@ -922,3 +922,80 @@ def bake_fluids():
         d.select_set(True)
         with bpy.context.temp_override(active_object=d, object=d, selected_objects=[d]):
             bpy.ops.fluid.bake_all()
+
+
+def glass_material(name="glass", tint="#f3fbf7", edge="#5fb894", density=22.0, rough=0.0, ior=1.52):
+    """Physically based float glass: refraction (IOR 1.52), clear faces and the green tint
+    real soda-lime glass shows along its edges (volume absorption over the edge length)."""
+    liquid_render_setup()
+    return _refractive(name, tint, edge, density, ior, rough=rough)
+
+
+def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density=2500,
+                 bond=0.4, hold=0.6, shrink=0.0004):
+    """A pane in the plane x = X (y in [-w/2, w/2], z in [z0, z0 + h]) pre-cut into a real
+    impact pattern (radial + concentric cracks around `impact` = (y, z - z0)). Shards are
+    glued to their neighbours and the frame by breakable FIXED constraints, so a hit breaks
+    it locally and the cracks run outward the way glass does. Returns shards sorted by
+    distance to the impact."""
+    from simlab.common import fracture as F
+    cells = F.radial_shards(width, height, impact, random.Random(seed))
+    objs = []
+    for ci, c in enumerate(cells):
+        cy, cz = F.centroid(c["poly"])
+        poly = []
+        for (py, pz) in c["poly"]:                  # pull each shard in a hair: no start overlaps
+            dy, dz = py - cy, pz - cz
+            d = math.hypot(dy, dz) or 1.0
+            k = max(0.0, d - shrink) / d
+            poly.append((dy * k, dz * k))
+        n = len(poly)
+        verts = [(-thick / 2, y, z) for (y, z) in poly] + [(thick / 2, y, z) for (y, z) in poly]
+        faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+        faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        me = bpy.data.meshes.new(f"{name}{ci}")
+        me.from_pydata(verts, [], faces)
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(f"{name}{ci}", me)
+        o.location = (X, cy, z0 + cz)
+        bpy.context.scene.collection.objects.link(o)
+        assign(o, mat)
+        area = F.area(c["poly"])
+        rb_add(o, "ACTIVE", "CONVEX_HULL", mass=max(0.004, density * area * thick), friction=.4, bounce=.15,
+               margin=0.0004)
+        objs.append(o)
+    # frame anchor (hidden) + bonds
+    anchor = box(f"{name}_anchor", (0.02, width + 0.1, height + 0.1), (X + thick + 0.03, 0, z0 + height / 2))
+    anchor.hide_render = True
+    rb_add(anchor, "PASSIVE", "BOX")
+    anchor.rigid_body.collision_collections[0] = False
+    anchor.rigid_body.collision_collections[19] = True
+
+    def bond_between(a, b, at, thr):
+        e = bpy.data.objects.new(f"{name}_bond", None)
+        e.location = at
+        bpy.context.scene.collection.objects.link(e)
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = e
+        e.select_set(True)
+        bpy.ops.rigidbody.constraint_add(type="FIXED")
+        rc = e.rigid_body_constraint
+        rc.object1, rc.object2 = a, b
+        rc.use_breaking = True
+        rc.breaking_threshold = thr
+        rc.disable_collisions = True
+
+    for a, c in enumerate(cells):
+        for b, (my, mz) in c["nbrs"].items():
+            if b > a:
+                bond_between(objs[a], objs[b], (X, my, z0 + mz), bond)
+        if c["border"]:
+            cy, cz = F.centroid(c["poly"])
+            bond_between(objs[a], anchor, (X, cy, z0 + cz), hold)
+    iy, iz = impact
+    objs.sort(key=lambda o: (o.location.y - iy) ** 2 + (o.location.z - z0 - iz) ** 2)
+    return objs
