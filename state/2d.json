@@ -134,6 +134,21 @@
    "post_id": "6b168a090b4f304532b13655",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T14:00:00+08:00",
+   "when": "2026-12-08T14:02:47+08:00",
+   "template": "galton_board",
+   "seed": 2010179457,
+   "sig": "6d657827619f659f",
+   "title": "Randomness creates a bell curve",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 29.87,
+   "created": "2026-12-07T10:30:06Z",
+   "post_id": "6b168ab00e0a56061da8b945",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
