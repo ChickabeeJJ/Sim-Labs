@@ -179,6 +179,21 @@
    "post_id": "6b168c8845ac9186752550a8",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T20:00:00+08:00",
+   "when": "2026-12-08T20:02:51+08:00",
+   "template": "chaos_balls",
+   "seed": 226384262,
+   "sig": "8bf3cff64b3ae405",
+   "title": "Order to chaos in seconds",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 45.02,
+   "created": "2026-12-07T10:41:37Z",
+   "post_id": "6b168d657af5a86af56f11e1",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
