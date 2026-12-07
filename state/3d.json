@@ -89,6 +89,21 @@
    "post_id": "6b16a62f1647c415545b6742",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T09:00:00+08:00",
+   "when": "2026-12-08T09:00:10+08:00",
+   "template": "gravity_planets",
+   "seed": 1843693853,
+   "sig": "03d3c6e9ce53db3a",
+   "title": "Moon vs Sun... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 16.0,
+   "created": "2026-12-07T12:49:11Z",
+   "post_id": "6b16ab4a077279cf457230b4",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
