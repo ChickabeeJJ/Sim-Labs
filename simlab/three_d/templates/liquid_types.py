@@ -14,7 +14,7 @@ def sample_params(rng):
         picks.sort(key=ORDER.get)
     ob = "cube" if "lava" in picks else str(rng.choice(["sphere", "steps", "cube", "spikes"]))
     return {"liquids": picks, "pal": kit.pal_param(rng), "obstacle": ob,
-            "vol": float(rng.uniform(0.32, 0.42))}
+            "vol": float(rng.uniform(0.24, 0.3))}
 
 
 def plan(P):
@@ -36,7 +36,7 @@ def build(P, shot, quality):
     frames = shot["frames"]
     liq = shot["liq"]
     visc = bl.LIQUIDS[liq][2]
-    dom = bl.fluid_domain((3.2, 2.0, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
+    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
     bl.assign(dom, bl.liquid_material(liq))
     obs_hex = "#c9a27a" if ob_is_cube_wood(P) else ("#f4f4f6" if not pal.get("dark") else "#3a3b44")
     if liq == "lava":
@@ -59,7 +59,7 @@ def build(P, shot, quality):
         for i in range(5):
             bpy.ops.mesh.primitive_cone_add(radius1=0.07, radius2=0.01, depth=0.42, location=((i - 2) * 0.2, 0, 0.21), vertices=24)
             obs.append(bpy.context.active_object)
-    floor = bl.box("fl", (3.2, 2.0, 0.05), (0, 0, -0.02))
+    floor = bl.box("fl", (3.6, 2.4, 0.05), (0, 0, -0.02))
     floor.hide_render = True
     for o in obs + [floor]:
         bl.assign(o, obs_m)
