@@ -18,7 +18,8 @@ def sample_params(rng):
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": l.capitalize(), "sub": "", "liq": l, "i": i} for i, l in enumerate(P["liquids"])]
+    return [{"frames": STAGE_FRAMES, "label": l.capitalize(), "sub": "", "liq": l, "i": i, "dark": l == "lava" or None}
+            for i, l in enumerate(P["liquids"])]
 
 
 def facts(P):
@@ -67,6 +68,7 @@ def build(P, shot, quality):
         bl.fluid_effector(o)
     if liq == "lava":
         bl.embers(obs[0], 18, frames - 10)
+        bl.dim_studio(0.12)
     v = P["vol"]
     src = bl.box("src", (v, v, v * 1.4), (-0.1 if ob != "steps" else -0.45, 0, 1.45))
     bl.fluid_flow(src, "GEOMETRY")

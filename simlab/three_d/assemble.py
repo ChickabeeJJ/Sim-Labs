@@ -127,7 +127,7 @@ def assemble(name, P, work_dir, out_dir, seed=0):
                 break
             img = Image.fromarray(np.array(arr))
             for text, y, size in hud_for(name, P, s, fi / FPS):
-                _draw_text(img, text, y, size, dark)
+                _draw_text(img, text, y, size, s.get("dark") if s.get("dark") is not None else dark)
             vw.write(np.asarray(img))
         for ef in sorted(glob.glob(str(work_dir / f"shot{i}" / "events_*.json"))):
             for e in json.load(open(ef)):

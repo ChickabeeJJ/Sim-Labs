@@ -660,11 +660,11 @@ LIQUIDS = {
     "water": ("#d4ecff", "water", None),
     "milk": ("#f4f1ea", "opaque", None),
     "oil": ("#e8b33c", "clear", 0.02),
-    "honey": ("#d88a00", "clear", 0.25),
-    "chocolate": ("#24120a", "choc", 0.08),
-    "slime": ("#4fd11a", "slime", 0.8),
+    "honey": ("#d88a00", "clear", 0.12),
+    "chocolate": ("#24120a", "choc", 0.035),
+    "slime": ("#4fd11a", "slime", 0.18),
     "paint": ("#3d7bff", "opaque", 0.05),
-    "lava": ("#ff5000", "lava", 0.5),
+    "lava": ("#ff5000", "lava", 0.22),
     "mercury": ("#d8dde3", "metal", None),
 }
 
@@ -747,8 +747,20 @@ def lava_material(name="lava"):
     nt.links.new(nz.outputs["Fac"], crust.inputs["Fac"])
     nt.links.new(crust.outputs["Color"], b.inputs["Base Color"])
     nt.links.new(hot.outputs["Color"], b.inputs["Emission Color"] if "Emission Color" in b.inputs else b.inputs["Emission"])
-    _inp(b, "Emission Strength", 1.6)       # pure red / high strength reads pink under AgX
+    _inp(b, "Emission Strength", 3.0)
     return m
+
+
+def dim_studio(factor=0.15):
+    """Lights down: an emissive subject (lava) only reads as glowing in a dark room."""
+    for o in bpy.context.scene.objects:
+        if o.type == "LIGHT":
+            o.data.energy *= factor
+    w = bpy.context.scene.world
+    if w and w.use_nodes:
+        bg = w.node_tree.nodes.get("Background")
+        if bg:
+            bg.inputs["Strength"].default_value *= factor
 
 
 def burn_material(name, base_hex, start, length=45):
