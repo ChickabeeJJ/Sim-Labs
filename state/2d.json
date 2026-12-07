@@ -194,6 +194,21 @@
    "post_id": "6b168d657af5a86af56f11e1",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T22:00:00+08:00",
+   "when": "2026-12-08T22:02:30+08:00",
+   "template": "ellipse_foci",
+   "seed": 2043480220,
+   "sig": "fe49e086e7a7ca4e",
+   "title": "The secret of an ellipse",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 44.02,
+   "created": "2026-12-07T13:42:33Z",
+   "post_id": "6b16b7cd835c2b52a5469468",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
