@@ -60,6 +60,17 @@ def build(P, shot, quality):
         for i in range(5):
             bpy.ops.mesh.primitive_cone_add(radius1=0.07, radius2=0.01, depth=0.42, location=((i - 2) * 0.2, 0, 0.21), vertices=24)
             obs.append(bpy.context.active_object)
+    # shallow dish catches every liquid, so no puddle ever runs to the domain walls
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.82, depth=0.02, vertices=96, location=(0, 0, 0.01))
+    dish = bpy.context.active_object
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.045, major_segments=96, minor_segments=16,
+                                     location=(0, 0, 0.045))
+    rim = bpy.context.active_object
+    dish_m = bl.material("dish", "#2c2d33" if not pal.get("dark") else "#e9e9ee", "ceramic")
+    for o in (dish, rim):
+        bl.assign(o, dish_m)
+        bl.smooth(o)
+        bl.fluid_effector(o)
     floor = bl.box("fl", (3.6, 2.4, 0.05), (0, 0, -0.02))
     floor.hide_render = True
     for o in obs + [floor]:
