@@ -119,6 +119,21 @@
    "post_id": "6b1688cd8233888037b217f0",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T12:00:00+08:00",
+   "when": "2026-12-08T11:59:44+08:00",
+   "template": "multiply_race",
+   "seed": 1574705387,
+   "sig": "dbc961e9a613bb3e",
+   "title": "1 ball x10 vs 2 balls squared: who ends up with more?",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 45.17,
+   "created": "2026-12-07T10:27:18Z",
+   "post_id": "6b168a090b4f304532b13655",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
