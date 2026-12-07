@@ -3,13 +3,14 @@ the same obstacle. Real FLIP fluid with viscosity."""
 NAME = "liquid_types"
 STAGE_FRAMES = 96
 ALL = ["water", "honey", "chocolate", "slime", "lava", "mercury"]
+SWAP = ("honey", "slime")          # one or the other per video, never both
 ORDER = {"water": 0, "mercury": 1, "chocolate": 2, "honey": 3, "slime": 4, "lava": 5}
 
 
 def sample_params(rng):
     from simlab.three_d import kit
-    k = int(rng.integers(5, 7))
-    picks = ["water"] + [str(x) for x in rng.choice([a for a in ALL if a != "water"], size=k - 1, replace=False)]
+    thick = str(rng.choice(SWAP))
+    picks = ["water"] + [str(x) for x in rng.permutation([a for a in ALL if a != "water" and (a not in SWAP or a == thick)])]
     if rng.random() < 0.5:                       # thin -> thick, or random order
         picks.sort(key=ORDER.get)
     ob = "cube" if "lava" in picks else str(rng.choice(["sphere", "steps", "cube", "spikes"]))
@@ -37,7 +38,7 @@ def build(P, shot, quality):
     frames = shot["frames"]
     liq = shot["liq"]
     visc = bl.LIQUIDS[liq][2]
-    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False)
+    dom = bl.fluid_domain((3.6, 2.4, 2.2), (0, 0, 1.08), frames, res=120 if quality == "final" else 80, viscosity=visc, open_borders=False, mesh_scale=2)
     bl.assign(dom, bl.liquid_material(liq))
     obs_hex = "#c9a27a" if ob_is_cube_wood(P) else ("#f4f4f6" if not pal.get("dark") else "#3a3b44")
     if liq == "lava":

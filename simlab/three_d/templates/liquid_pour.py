@@ -6,8 +6,8 @@ ALL = ["water", "honey", "chocolate", "slime", "mercury", "milk"]
 
 def sample_params(rng):
     from simlab.three_d import kit
-    k = int(rng.integers(5, 7))
-    picks = ["water"] + [str(x) for x in rng.choice([a for a in ALL if a != "water"], size=k - 1, replace=False)]
+    thick = str(rng.choice(["honey", "slime"]))           # one or the other per video
+    picks = ["water"] + [str(x) for x in rng.permutation([a for a in ALL if a not in ("water", "honey", "slime")] + [thick])]
     return {"liquids": picks, "pal": kit.pal_param(rng), "glass": str(rng.choice(["cylinder", "wide", "tall"])),
             "rate": float(rng.uniform(1.6, 2.4))}
 

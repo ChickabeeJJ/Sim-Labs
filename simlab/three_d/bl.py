@@ -869,7 +869,10 @@ def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1, open_b
     ds.cache_frame_end = frames
     ds.cache_directory = "//fluid_cache"
     for k, v in (("mesh_scale", mesh_scale), ("mesh_smoothen_pos", 2), ("mesh_smoothen_neg", 2),
-                 ("use_adaptive_timesteps", True), ("cfl_condition", 2.0), ("timesteps_max", 6), ("timesteps_min", 2)):
+                 ("use_adaptive_timesteps", True), ("cfl_condition", 2.0), ("timesteps_max", 6), ("timesteps_min", 2),
+                 # fractional obstacles: smooth sub-cell collision, so liquid neither sticks to nor
+                 # shrink-wraps obstacles as a skin; smaller mesh particle radius = tighter surface
+                 ("use_fractions", True), ("fractions_threshold", 0.05), ("mesh_particle_radius", 1.4)):
         if hasattr(ds, k):
             try:
                 setattr(ds, k, v)
@@ -909,6 +912,8 @@ def fluid_effector(obj):
     mod = obj.modifiers.new("fluid", "FLUID")
     mod.fluid_type = "EFFECTOR"
     mod.effector_settings.effector_type = "COLLISION"
+    if hasattr(mod.effector_settings, "surface_distance"):
+        mod.effector_settings.surface_distance = 0.0
     return mod
 
 
