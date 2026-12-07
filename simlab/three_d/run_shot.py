@@ -62,6 +62,8 @@ def sim(a):
         t2 = time.time()
         bl.bake_transforms(tr.records, 1)
         log["keyframe_s"] = round(time.time() - t2, 1)
+    if info.get("post_bake"):                         # e.g. swap an intact pane for its shards
+        log["post_bake"] = info["post_bake"](tr.records, 1)
     bpy.context.scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     json.dump(log, open(os.path.join(a.out, "log_sim.json"), "w"))

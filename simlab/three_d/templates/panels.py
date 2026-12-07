@@ -22,13 +22,9 @@ def facts(P):
 
 def _material(bl, m):
     if m == "glass":
-        g = bl.material("glass", "#dff3ff", "glossy", rough=0.02)
-        bl._inp(g.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.35)
-        return g
+        return bl.glass_material("glass")
     if m == "ice":
-        g = bl.material("ice", "#a9d8f5", "glossy", rough=0.12)
-        bl._inp(g.node_tree.nodes.get("Principled BSDF"), "Alpha", 0.7)
-        return g
+        return bl.glass_material("ice", tint="#eef8ff", edge="#7fbfe8", density=5.0, rough=0.07, ior=1.31)
     return {"wood": lambda: bl.material("wood", "#b07a4a", "plastic", rough=.55),
             "brick": lambda: bl.material("brick", "#b5523b", "stone", rough=.85),
             "foam": lambda: bl.material("foam", "#ffd166", "rubber"),
@@ -53,22 +49,30 @@ def build(P, shot, quality):
     bl.assign(top, frame_m)
     posts.append(top)
     mat = _material(bl, m)
-    bl.rb_world(frames, substeps=24, iterations=20)
+    bl.rb_world(frames, substeps=40 if m in ("glass", "ice") else 24, iterations=20)
     kit.floor_col()
     pieces = []
-    if False:
-        pass
+    if m in ("glass", "ice"):
+        # real impact fracture: radial + concentric cracks around where the ball hits
+        import random
+        rr = random.Random(hash((P["ramp_h"], shot["i"])) & 0xffff)
+        impact = (rr.uniform(-0.07, 0.07), 0.16 - 0.034)
+        thick, bond, hold = (0.008, 0.14, 0.3) if m == "glass" else (0.04, 0.35, 0.5)
+        pieces, intact = bl.shatter_pane(m, X, W - 0.014, Hh - 0.012, 0.034, thick, impact, mat, seed=rr.randint(0, 10 ** 6),
+                                 density=2500 if m == "glass" else 917, bond=bond, hold=hold)
+        for p in posts:
+            bl.rb_add(p, "PASSIVE", "BOX")
     elif m == "steel":
         p = bl.box("plate", (0.03, W, Hh), (X, 0, Hh / 2 + 0.03))
         bl.assign(p, mat)
         bl.rb_add(p, "PASSIVE", "BOX", friction=.3, bounce=.4)
     else:
-        nx, nz, thick, thr = {"glass": (10, 10, 0.012, 0.25), "ice": (7, 7, 0.05, 1.0), "wood": (6, 3, 0.03, 4.0),
+        nx, nz, thick, thr = {"wood": (6, 3, 0.03, 4.0),
                               "brick": (5, 10, 0.1, 25.0), "tiles": (8, 8, 0.02, 0.6), "foam": (5, 5, 0.12, 0.08)}[m]
         cw, ch = W / nx, Hh / nz
         proto = bl.box("cell", (thick, cw * 0.985, ch * 0.985), (0, 0, -9), bevel=min(0.003, thick * 0.2))
         bl.assign(proto, mat)
-        dens = {"glass": 2500, "ice": 900, "wood": 600, "brick": 1900, "tiles": 2000, "foam": 30}[m]
+        dens = {"wood": 600, "brick": 1900, "tiles": 2000, "foam": 30}[m]
         bl.rb_add(proto, "ACTIVE", "BOX", mass=max(0.02, dens * thick * cw * ch), friction=.5, bounce=.1, margin=0.0005)
         for i in range(nx):
             for k in range(nz):
@@ -108,4 +112,7 @@ def build(P, shot, quality):
     bl.rb_add(ball, "ACTIVE", "SPHERE", mass=9.0, friction=.3, bounce=.2)
     kit.cam((-1.9, -2.6, 1.3), (0.55, 0, 0.5), lens=36)
     snd = {"glass": "glass", "ice": "glass", "wood": "wood", "brick": "crack", "foam": "thud", "steel": "metal", "tiles": "glass"}[m]
-    return {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}
+    info = {"track": [ball] + pieces[:60], "sound": snd, "threshold": 0.9, "max_per_frame": 8, "events": []}
+    if m in ("glass", "ice"):
+        info["post_bake"] = lambda recs, f0: bl.swap_on_break(intact, pieces, recs, f0)
+    return info
