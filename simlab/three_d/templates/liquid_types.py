@@ -63,8 +63,8 @@ def build(P, shot, quality):
     # shallow dish catches every liquid, so no puddle ever runs to the domain walls
     bpy.ops.mesh.primitive_cylinder_add(radius=0.82, depth=0.02, vertices=96, location=(0, 0, 0.01))
     dish = bpy.context.active_object
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.82, minor_radius=0.045, major_segments=96, minor_segments=16,
-                                     location=(0, 0, 0.045))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.84, minor_radius=0.075, major_segments=96, minor_segments=16,
+                                     location=(0, 0, 0.07))
     rim = bpy.context.active_object
     dish_m = bl.material("dish", "#2c2d33" if not pal.get("dark") else "#e9e9ee", "ceramic")
     for o in (dish, rim):
@@ -80,7 +80,7 @@ def build(P, shot, quality):
     if liq == "lava":
         bl.embers(obs[0], 18, frames - 10)
         bl.dim_studio(0.12)
-    v = P["vol"]
+    v = P["vol"] * (0.8 if liq in ("water", "mercury") else 1.0)     # thin liquids spread widest
     src = bl.box("src", (v, v, v * 1.4), (-0.1 if ob != "steps" else -0.45, 0, 1.45))
     bl.fluid_flow(src, "GEOMETRY")
     kit.cam((0.2, -4.0, 1.25), (0, 0, 0.55), lens=44)
