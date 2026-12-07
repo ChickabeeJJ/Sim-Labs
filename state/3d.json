@@ -149,6 +149,21 @@
    "post_id": "6b1700f774cd8f42b7049934",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-08T17:00:00+08:00",
+   "when": "2026-12-08T16:56:00+08:00",
+   "template": "squeeze",
+   "seed": 1927488163,
+   "sig": "2a09a5f1eb1eefe5",
+   "title": "Can a glass capsule squeeze through the ring?",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 16.0,
+   "created": "2026-12-07T19:29:32Z",
+   "post_id": "6b17091e89a06d7f6fcede82",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
