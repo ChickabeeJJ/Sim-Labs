@@ -660,11 +660,11 @@ LIQUIDS = {
     "water": ("#d4ecff", "water", None),
     "milk": ("#f4f1ea", "opaque", None),
     "oil": ("#e8b33c", "clear", 0.02),
-    "honey": ("#d88a00", "clear", 0.12),
-    "chocolate": ("#24120a", "choc", 0.035),
-    "slime": ("#4fd11a", "slime", 0.18),
+    "honey": ("#d88a00", "clear", 0.025),
+    "chocolate": ("#24120a", "choc", 0.01),
+    "slime": ("#4fd11a", "slime", 0.04),
     "paint": ("#3d7bff", "opaque", 0.05),
-    "lava": ("#ff5000", "lava", 0.22),
+    "lava": ("#ff5000", "lava", 0.05),
     "mercury": ("#d8dde3", "metal", None),
 }
 

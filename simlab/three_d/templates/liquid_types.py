@@ -18,7 +18,7 @@ def sample_params(rng):
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": l.capitalize(), "sub": "", "liq": l, "i": i, "dark": l == "lava" or None}
+    return [{"frames": STAGE_FRAMES if l in ("water", "mercury") else 130, "label": l.capitalize(), "sub": "", "liq": l, "i": i, "dark": l == "lava" or None}
             for i, l in enumerate(P["liquids"])]
 
 
