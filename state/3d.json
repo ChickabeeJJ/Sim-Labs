@@ -456,6 +456,22 @@
    "post_id": "6b186cc709d77c3de211b155",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T07:00:00+08:00",
+   "when": "2026-12-10T06:59:50+08:00",
+   "template": "chain",
+   "seed": 1250162947,
+   "sig": "1c407fc93180f3cd",
+   "title": "5 levels of chain",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 16.67,
+   "created": "2026-12-08T22:03:31Z",
+   "post_id": "6b187eb5e78d0ebf5b9b4d1c",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
