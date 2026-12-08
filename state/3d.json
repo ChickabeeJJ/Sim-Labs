@@ -269,6 +269,21 @@
    "post_id": "6b17852092c9d1a3eafb19d1",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T09:00:00+08:00",
+   "when": "2026-12-09T08:59:55+08:00",
+   "template": "friction_ramp",
+   "seed": 563433939,
+   "sig": "796e7e72f490a3b8",
+   "title": "What changes from 0% friction to 100% friction?",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 15.0,
+   "created": "2026-12-08T04:43:12Z",
+   "post_id": "6b178ae291ef156bc3e13b0b",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
