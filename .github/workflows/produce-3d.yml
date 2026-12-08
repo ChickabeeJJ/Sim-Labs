@@ -1,5 +1,5 @@
 name: produce-3d
-# Every hour: if an odd-hour (Singapore time) slot in the next ~20 h has no
+# Every hour: if a 3D slot (config kind_local_hours, Singapore time) in the next ~20 h has no
 # video yet, render one Blender simulation across parallel runners, stitch it,
 # and schedule it in Zernio.
 on:

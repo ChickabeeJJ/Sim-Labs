@@ -54,6 +54,11 @@ def slot_time(slot_hour_local: dt.datetime, kind):
     return slot_hour_local + dt.timedelta(minutes=off)
 
 
+def is_kind_hour(kind, hour):
+    hours = CFG.get("kind_local_hours")
+    return hour in hours[kind] if hours else (kind == "2d") == (hour % 2 == 0)
+
+
 def platforms_for(hour):
     yt = hour in CFG.get("youtube_local_hours", range(24))
     tt = hour in CFG["tiktok_local_hours"]
@@ -65,12 +70,12 @@ def open_slots(kind, now=None):
     tz = ZoneInfo(CFG["timezone"])
     now = now or dt.datetime.now(tz)
     lo, hi = CFG["lookahead_hours"][kind]
-    taken = {p["slot"] for p in load_state(kind)["posts"]}
+    taken = {p["slot"] for k in ("2d", "3d") for p in load_state(k)["posts"]}   # one video per slot
     h = now.replace(minute=0, second=0, microsecond=0)
     n = 0
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
-        if (kind == "2d") != (cand.hour % 2 == 0) or not any(platforms_for(cand.hour)):
+        if not is_kind_hour(kind, cand.hour) or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if now + dt.timedelta(hours=lo) <= when <= now + dt.timedelta(hours=hi) and cand.isoformat() not in taken:
@@ -82,12 +87,11 @@ def find_slot(kind, now=None):
     tz = ZoneInfo(CFG["timezone"])
     now = now or dt.datetime.now(tz)
     lo, hi = CFG["lookahead_hours"][kind]
-    taken = {p["slot"] for p in load_state(kind)["posts"]}
+    taken = {p["slot"] for k in ("2d", "3d") for p in load_state(k)["posts"]}   # one video per slot
     h = now.replace(minute=0, second=0, microsecond=0)
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
-        even = cand.hour % 2 == 0
-        if (kind == "2d") != even or not any(platforms_for(cand.hour)):
+        if not is_kind_hour(kind, cand.hour) or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if when < now + dt.timedelta(hours=lo) or when > now + dt.timedelta(hours=hi):
