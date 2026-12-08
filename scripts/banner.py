@@ -37,7 +37,10 @@ try:
     t.data.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 except Exception:
     pass
-bl.assign(t, bl.textured("title", "chrome"))
+tm = bl.material("title", "#ffffff", "glossy", rough=0.15)
+bl._inp(tm.node_tree.nodes.get("Principled BSDF"), "Emission Color", (1, 1, 1, 1))
+bl._inp(tm.node_tree.nodes.get("Principled BSDF"), "Emission Strength", 0.8)
+bl.assign(t, tm)
 bpy.ops.object.text_add(location=(0, -0.05, 0.16))
 s = bpy.context.active_object
 s.data.body = "PHYSICS  SIMULATIONS  EVERY  HOUR"
@@ -52,7 +55,7 @@ bl.assign(s, m)
 import random
 r = random.Random(7)
 for i in range(70):
-    x = -2.9 + r.uniform(-0.9, 0.9)
+    x = -2.6 + r.uniform(-0.75, 0.75)
     y = r.uniform(-0.3, 1.2)
     rad = r.uniform(0.06, 0.16)
     o = bl.box if False else None
