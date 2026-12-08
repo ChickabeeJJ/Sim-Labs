@@ -224,6 +224,21 @@
    "post_id": "6b1767e59f92830d29ae74a9",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T03:00:00+08:00",
+   "when": "2026-12-09T03:02:39+08:00",
+   "template": "drop_height",
+   "seed": 1908987042,
+   "sig": "43a440247ce43e92",
+   "title": "1 m drop vs 50 m drop",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 13.33,
+   "created": "2026-12-08T02:35:56Z",
+   "post_id": "6b176d0fe781971eb1d3c631",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
