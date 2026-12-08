@@ -299,6 +299,21 @@
    "post_id": "6b178ecc5b52196b8613f153",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T13:00:00+08:00",
+   "when": "2026-12-09T12:59:48+08:00",
+   "template": "gravity_planets",
+   "seed": 444347272,
+   "sig": "02d1d64f7ce3398b",
+   "title": "Pluto vs Sun... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 16.0,
+   "created": "2026-12-08T05:17:34Z",
+   "post_id": "6b1792f1f570112e58e71a61",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
