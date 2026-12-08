@@ -10,7 +10,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash scripts/setup_blender.sh
       - run: ~/blender/blender -b -P scripts/banner.py -- /tmp/banner.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: banner
-          path: /tmp/banner.png
+      - run: |
+          cd /tmp && rm -rf o && mkdir o && cd o && git init -q && cp /tmp/banner.png .
+          git config user.name sim-labs-bot && git config user.email bot@users.noreply.github.com
+          git add banner.png && git commit -qm banner
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:banner-out
