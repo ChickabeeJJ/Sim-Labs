@@ -1,0 +1,16 @@
+name: banner
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/setup_blender.sh
+      - run: ~/blender/blender -b -P scripts/banner.py -- /tmp/banner.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: banner
+          path: /tmp/banner.png
