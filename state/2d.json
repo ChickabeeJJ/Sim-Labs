@@ -344,6 +344,22 @@
    "post_id": "6b17a0d7afabf549a13e6102",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T20:00:00+08:00",
+   "when": "2026-12-09T19:59:39+08:00",
+   "template": "ellipse_foci",
+   "seed": 583561375,
+   "sig": "157cfbf4da1d8721",
+   "title": "Why ellipses are magic",
+   "title_source": "offline",
+   "tiktok": false,
+   "youtube": true,
+   "duration": 44.02,
+   "created": "2026-12-08T10:03:16Z",
+   "post_id": "6b17d5e7ce248568c77fd149",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
