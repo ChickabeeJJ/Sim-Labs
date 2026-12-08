@@ -1,0 +1,49 @@
+name: heartbeat
+# GitHub's own cron is unreliable here (hourly schedules sometimes don't fire for 10-20 h),
+# so this keeps the robot awake: about every 25 minutes it starts produce-2d / produce-3d
+# when they have empty slots ahead and aren't already running, then re-arms itself.
+# The cron below is only a backup to restart the loop if it ever stops.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: heartbeat
+  cancel-in-progress: false
+
+env:
+  PYTHONPATH: ${{ github.workspace }}
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - name: Wake producers with open slots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for k in 2d 3d; do
+            n=$(python -m simlab.pipeline.produce open --kind $k | tail -1)
+            busy=$(gh run list -w produce-$k.yml -L 10 --json status -q '[.[]|select(.status!="completed")]|length')
+            echo "$k: open=$n busy=$busy"
+            if [ "${n:-0}" -gt 0 ] && [ "${busy:-0}" -eq 0 ]; then gh workflow run produce-$k.yml --ref main; fi
+          done
+      - name: Re-arm
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sleep 1500
+          busy=$(gh run list -w heartbeat.yml -L 5 --json status -q '[.[]|select(.status=="queued")]|length')
+          if [ "${busy:-0}" -eq 0 ]; then gh workflow run heartbeat.yml --ref main; fi
