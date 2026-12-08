@@ -299,6 +299,21 @@
    "post_id": "6b1765668fcfd375f3501145",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T12:00:00+08:00",
+   "when": "2026-12-09T12:01:35+08:00",
+   "template": "grow_ball",
+   "seed": 663250118,
+   "sig": "0c11ccec85803753",
+   "title": "Watch it grow until it fills the circle",
+   "title_source": "offline",
+   "tiktok": true,
+   "duration": 33.27,
+   "created": "2026-12-08T02:05:29Z",
+   "post_id": "6b1765ec3c6235bb3f2e33df",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
