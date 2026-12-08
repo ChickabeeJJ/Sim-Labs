@@ -314,6 +314,21 @@
    "post_id": "6b1792f1f570112e58e71a61",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T15:00:00+08:00",
+   "when": "2026-12-09T14:57:29+08:00",
+   "template": "pendulum_wave3d",
+   "seed": 1399975108,
+   "sig": "170f00de8faed645",
+   "title": "Chrome pendulums falling in and out of sync",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 19.0,
+   "created": "2026-12-08T05:40:54Z",
+   "post_id": "6b1798680d16c037972dca65",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
