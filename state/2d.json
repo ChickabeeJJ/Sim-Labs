@@ -360,6 +360,22 @@
    "post_id": "6b17d5e7ce248568c77fd149",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T21:00:00+08:00",
+   "when": "2026-12-09T20:58:48+08:00",
+   "template": "paint_ball",
+   "seed": 10115546,
+   "sig": "09b6c0cf8787a0db",
+   "title": "It grows every hit until the circle is painted",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 32.48,
+   "created": "2026-12-08T11:22:23Z",
+   "post_id": "6b17e87181c3edb8e23ddf88",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
