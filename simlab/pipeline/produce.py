@@ -54,6 +54,12 @@ def slot_time(slot_hour_local: dt.datetime, kind):
     return slot_hour_local + dt.timedelta(minutes=off)
 
 
+def platforms_for(hour):
+    yt = hour in CFG.get("youtube_local_hours", range(24))
+    tt = hour in CFG["tiktok_local_hours"]
+    return yt, tt
+
+
 def open_slots(kind, now=None):
     """How many slots in the lookahead window still have no scheduled video."""
     tz = ZoneInfo(CFG["timezone"])
@@ -64,7 +70,7 @@ def open_slots(kind, now=None):
     n = 0
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
-        if (kind == "2d") != (cand.hour % 2 == 0):
+        if (kind == "2d") != (cand.hour % 2 == 0) or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if now + dt.timedelta(hours=lo) <= when <= now + dt.timedelta(hours=hi) and cand.isoformat() not in taken:
@@ -81,7 +87,7 @@ def find_slot(kind, now=None):
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
         even = cand.hour % 2 == 0
-        if (kind == "2d") != even:
+        if (kind == "2d") != even or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if when < now + dt.timedelta(hours=lo) or when > now + dt.timedelta(hours=hi):
@@ -171,9 +177,9 @@ def cmd_next(a):
             f = mod.facts(cand)
         params, seed2, facts = cand, s_k, f
         break
-    tiktok = slot.hour in CFG["tiktok_local_hours"]
+    youtube, tiktok = platforms_for(slot.hour)
     job = {"kind": kind, "slot": slot.isoformat(), "when": when.isoformat(timespec="seconds"),
-           "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok,
+           "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok, "youtube": youtube,
            "sig": signature(template, params)}
     Path(a.job).write_text(json.dumps(job, indent=1, default=str))
     print(json.dumps({k: job[k] for k in ("kind", "slot", "when", "template", "tiktok")}))
@@ -242,7 +248,7 @@ def cmd_publish(a):
     print("title:", t["title"], f"({t['source']})")
     record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
               "sig": job.get("sig"),
-              "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"],
+              "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
               "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
     if not CFG.get("posting_enabled") and not a.force:
         print("posting disabled: not scheduling")
@@ -253,7 +259,7 @@ def cmd_publish(a):
     when_local = job["when"][:19]  # naive local time + timezone field
     res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
                                video_url=v_url, thumb_url=th_url,
-                               youtube={"title": t["title"], "description": t["youtube_description"]},
+                               youtube={"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None,
                                tiktok={"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None,
                                cfg=CFG)
     record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"])

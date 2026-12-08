@@ -71,9 +71,11 @@ def schedule_post(*, slot_key, when_local_iso, timezone, video_url, thumb_url, y
                                  "madeForKids": False, "containsSyntheticMedia": False,
                                  "categoryId": cfg["youtube"]["categoryId"]},
         "customContent": youtube["description"],
-    }]
+    }] if youtube else []
+    if not youtube and not tiktok:
+        raise ZernioError("slot has no platform")
     body = {
-        "content": youtube["description"],
+        "content": youtube["description"] if youtube else tiktok["caption"],
         "mediaItems": [{"type": "video", "url": video_url, **({"thumbnail": thumb_url} if thumb_url else {})}],
         "platforms": platforms,
         "scheduledFor": when_local_iso,

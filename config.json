@@ -89,5 +89,18 @@
     "visibility": "public"
   },
   "title_model": "openai/gpt-4.1-mini",
-  "render_3d_quality": "final"
+  "render_3d_quality": "final",
+  "youtube_local_hours": [
+    6,
+    7,
+    10,
+    11,
+    14,
+    15,
+    18,
+    19,
+    22,
+    23
+  ],
+  "_note_platform_hours": "YouTube capped the channel at ~10 API uploads/day (uploadLimitExceeded), TikTok ~15/day. Each slot posts to the platform(s) whose hour list contains it; hours in neither list are skipped."
 }

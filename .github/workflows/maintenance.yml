@@ -3,6 +3,9 @@ name: maintenance
 on:
   workflow_dispatch:
     inputs:
+      script:
+        description: "Script in scripts/ to run"
+        default: "fix_queue.py"
       apply:
         description: "Apply changes (otherwise dry run)"
         default: "false"
@@ -20,4 +23,4 @@ jobs:
           python-version: "3.12"
       - env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY }}
-        run: python scripts/retag_scheduled.py ${{ github.event.inputs.apply == 'true' && '--apply' || '' }}
+        run: python scripts/${{ github.event.inputs.script }} ${{ github.event.inputs.apply == 'true' && '--apply' || '' }}
