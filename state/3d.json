@@ -360,6 +360,22 @@
    "post_id": "6b17c252f81115efeee5b003",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T19:00:00+08:00",
+   "when": "2026-12-09T19:03:47+08:00",
+   "template": "gravity_planets",
+   "seed": 1889089056,
+   "sig": "c8f7e5d45489b038",
+   "title": "Pluto vs Sun",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 16.0,
+   "created": "2026-12-08T09:27:36Z",
+   "post_id": "6b17cd8b02a015ae12736eff",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
