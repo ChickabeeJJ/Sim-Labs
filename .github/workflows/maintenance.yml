@@ -1,0 +1,23 @@
+name: maintenance
+# Manual one-off jobs against Zernio (e.g. retagging already-scheduled posts).
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply changes (otherwise dry run)"
+        default: "false"
+permissions:
+  contents: read
+env:
+  PYTHONPATH: ${{ github.workspace }}
+jobs:
+  retag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY }}
+        run: python scripts/retag_scheduled.py ${{ github.event.inputs.apply == 'true' && '--apply' || '' }}
