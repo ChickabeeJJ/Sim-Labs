@@ -284,6 +284,21 @@
    "post_id": "6b1764ba68b2b6c54cbb483b",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T10:00:00+08:00",
+   "when": "2026-12-09T10:00:54+08:00",
+   "template": "pendulum_wave",
+   "seed": 378108647,
+   "sig": "4d9f32cde62de83a",
+   "title": "Perfectly tuned pendulums",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 36.43,
+   "created": "2026-12-08T02:03:16Z",
+   "post_id": "6b1765668fcfd375f3501145",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
