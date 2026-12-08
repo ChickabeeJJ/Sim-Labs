@@ -314,6 +314,21 @@
    "post_id": "6b1765ec3c6235bb3f2e33df",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T14:00:00+08:00",
+   "when": "2026-12-09T14:02:06+08:00",
+   "template": "multiply_race",
+   "seed": 832407371,
+   "sig": "7b5f11f21d1ffca1",
+   "title": "1 ball x2 vs 100 balls +10: who breaks out first?",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 38.68,
+   "created": "2026-12-08T04:09:55Z",
+   "post_id": "6b178315a848be15de3e2790",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
