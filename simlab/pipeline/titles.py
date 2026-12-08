@@ -15,11 +15,11 @@ TAGS = {
     "grow_ball": ["#bouncingball", "#asmr"], "ellipse_foci": ["#math", "#geometry", "#optics"],
     "chaos_balls": ["#chaostheory", "#butterflyeffect"], "pendulum_wave": ["#pendulum", "#science"],
     "galton_board": ["#probability", "#math", "#statistics"], "double_pendulum": ["#chaostheory", "#doublependulum"],
-    "cuts": ["#blender", "#3d", "#rigidbody"], "orbit_string": ["#math", "#cardioid"],
-    "paint_ball": ["#bouncingball", "#asmr"], "harmonograph": ["#pendulum", "#art", "#math"], "softness": ["#blender", "#3d", "#softbody"],
-    "dragon": ["#fractal", "#math", "#blender"], "domino": ["#domino", "#blender", "#3d"],
-    "marbles": ["#marbles", "#blender", "#3d"], "cloth_res": ["#clothsim", "#blender", "#3d"],
-    "squeeze": ["#softbody", "#blender", "#3d"], "press": ["#hydraulicpress", "#softbody", "#blender"],
+    "cuts": ["#3danimation", "#3d", "#rigidbody"], "orbit_string": ["#math", "#cardioid"],
+    "paint_ball": ["#bouncingball", "#asmr"], "harmonograph": ["#pendulum", "#art", "#math"], "softness": ["#3danimation", "#3d", "#softbody"],
+    "dragon": ["#fractal", "#math", "#3danimation"], "domino": ["#domino", "#3danimation", "#3d"],
+    "marbles": ["#marbles", "#3danimation", "#3d"], "cloth_res": ["#clothsim", "#3danimation", "#3d"],
+    "squeeze": ["#softbody", "#3danimation", "#3d"], "press": ["#hydraulicpress", "#softbody", "#3danimation"],
 }
 
 
@@ -41,9 +41,10 @@ def offline(template, f, rng):
     elif template == "multiply_race":
         a = f"{f['left_start']} ball{'s' if f['left_start'] != 1 else ''} {f['left_rule']}"
         b = f"{f['right_start']} ball{'s' if f['right_start'] != 1 else ''} {f['right_rule']}"
-        T += [f"{a} vs {b} every layer", f"{a.capitalize()} vs {b}: who ends up with more?",
-              f"Which grows faster: {f['left_rule']} or {f['right_rule']}?", f"{f['left_rule'].capitalize()} vs {f['right_rule']} after {f['layers']} layers",
-              f"The answer gets ridiculous: {f['left_rule']} vs {f['right_rule']}"]
+        T += [f"{a} vs {b} every layer", f"{a.capitalize()} vs {b}: who breaks out first?",
+              f"Which grows faster: {f['left_rule']} or {f['right_rule']}?",
+              f"{f['layers']} walls, same strength: {f['left_rule']} vs {f['right_rule']}",
+              f"Every hit counts: {a} vs {b}"]
     elif template == "grow_ball":
         if f.get("mode") == "shrink":
             T += ["Every bounce, the circle gets smaller", "The circle shrinks every time it's hit",
@@ -135,7 +136,7 @@ def _caption(template, title, rng):
     lines = {
         "2d": ["Every bounce is real physics.", "Simulated frame by frame.", "Sound on.", "Watch till the end.",
                "Which part was most satisfying?", "Rendered with real physics."],
-        "3d": ["Real rigid-body physics, rendered in Blender.", "Sound on for the impacts.", "Which one is the most satisfying?",
+        "3d": ["Real rigid-body physics, simulated frame by frame.", "Sound on for the impacts.", "Which one is the most satisfying?",
                "Simulated and rendered frame by frame.", "Comment what we should cut next."],
     }
     from simlab.three_d.assemble import TEMPLATES_3D
