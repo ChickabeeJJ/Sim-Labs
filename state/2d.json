@@ -376,6 +376,22 @@
    "post_id": "6b17e87181c3edb8e23ddf88",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T00:00:00+08:00",
+   "when": "2026-12-10T00:00:00+08:00",
+   "template": "orbit_string",
+   "seed": 968563228,
+   "sig": "11da810f83f1e0bc",
+   "title": "From x3 to x9: hidden shapes in multiplication",
+   "title_source": "offline",
+   "tiktok": false,
+   "youtube": true,
+   "duration": 46.02,
+   "created": "2026-12-08T14:20:37Z",
+   "post_id": "6b181241aa64a9336c7e7bf3",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
