@@ -392,6 +392,22 @@
    "post_id": "6b181241aa64a9336c7e7bf3",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T01:00:00+08:00",
+   "when": "2026-12-10T00:59:56+08:00",
+   "template": "multiply_race",
+   "seed": 1592058559,
+   "sig": "c2629567f1a79b16",
+   "title": "Which grows faster: x2 or +10?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 41.38,
+   "created": "2026-12-08T15:08:18Z",
+   "post_id": "6b181d661ed1444da0639698",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
