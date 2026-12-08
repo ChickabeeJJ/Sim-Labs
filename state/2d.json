@@ -224,6 +224,21 @@
    "post_id": "6b17604edc5ed409c8322174",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-09T02:00:00+08:00",
+   "when": "2026-12-09T02:01:38+08:00",
+   "template": "double_pendulum",
+   "seed": 1099367682,
+   "sig": "93996b0b55958973",
+   "title": "Double pendulums: order to chaos",
+   "title_source": "offline",
+   "tiktok": false,
+   "duration": 40.02,
+   "created": "2026-12-08T01:45:04Z",
+   "post_id": "6b1761271fceda86dfd2443d",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
