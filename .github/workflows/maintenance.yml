@@ -10,7 +10,7 @@ on:
         description: "Apply changes (otherwise dry run)"
         default: "false"
 permissions:
-  contents: read
+  contents: write
 env:
   PYTHONPATH: ${{ github.workspace }}
 jobs:
@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install -q -r requirements.txt
       - env:
           ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY }}
         run: python scripts/${{ github.event.inputs.script }} ${{ github.event.inputs.apply == 'true' && '--apply' || '' }}
+      - if: github.event.inputs.apply == 'true'
+        run: ./scripts/commit_state.sh "maintenance ${{ github.event.inputs.script }}"

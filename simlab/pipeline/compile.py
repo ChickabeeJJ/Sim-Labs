@@ -1,0 +1,228 @@
+"""Weekly long-form compilation: every video posted in the last 7 days, back to back, as one
+16:9 YouTube video numbered "Compilation #N", with chapters, a title card and a thumbnail.
+
+    python -m simlab.pipeline.compile due            # prints 1 if this week's compilation is due
+    python -m simlab.pipeline.compile build --out comp
+    python -m simlab.pipeline.compile publish --out comp
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import urllib.request
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from simlab.pipeline import produce, zernio
+
+CFG = produce.CFG
+STATE = produce.STATE / "compilations.json"
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+W, H, FPS = 1920, 1080, 30
+
+
+def _state():
+    return json.loads(STATE.read_text()) if STATE.exists() else {"count": 0, "done": []}
+
+
+def _week_key(now):
+    """The ISO week a compilation belongs to (the week that ends on publish day)."""
+    y, w, _ = now.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def _publish_time(now):
+    """Next publish moment: config compilation.weekday/hour (local), default Sunday 22:00 SGT
+    (= Sunday ~9-10 am US Eastern, the best long-form slot in the 2026 studies)."""
+    c = CFG.get("compilation", {})
+    wd, hr = c.get("weekday", 6), c.get("hour", 22)
+    d = now + dt.timedelta(days=(wd - now.weekday()) % 7)
+    t = d.replace(hour=hr, minute=0, second=0, microsecond=0)
+    return t if t > now + dt.timedelta(minutes=50) else t + dt.timedelta(days=7)
+
+
+def due(now=None):
+    tz = ZoneInfo(CFG["timezone"])
+    now = now or dt.datetime.now(tz)
+    when = _publish_time(now)
+    # build within the 30 hours before publish time, once per week
+    return (when - now) <= dt.timedelta(hours=30) and _week_key(when) not in _state()["done"]
+
+
+def clips_for_week(end):
+    start = end - dt.timedelta(days=7)
+    posts = []
+    for k in ("2d", "3d"):
+        for p in produce.load_state(k)["posts"]:
+            if not p.get("post_id"):
+                continue
+            w = dt.datetime.fromisoformat(p["when"])
+            if start <= w < end:
+                posts.append(dict(p, kind=k))
+    posts.sort(key=lambda p: p["when"])
+    return posts
+
+
+def _fetch(p, dest):
+    """Clip bytes: the GitHub release copy, else the media URL kept by Zernio."""
+    if p.get("asset"):
+        r = subprocess.run(["gh", "release", "download", "clips", "-p", p["asset"], "-O", str(dest), "--clobber"],
+                           capture_output=True)
+        if r.returncode == 0 and dest.exists():
+            return True
+    url = p.get("video_url")
+    if not url and p.get("post_id"):
+        try:
+            _, res = zernio._req("GET", f"/posts/{p['post_id']}")
+            post = res.get("post", res)
+            items = post.get("mediaItems") or []
+            url = items[0].get("url") if items else None
+        except Exception as e:
+            print("zernio lookup failed:", repr(e)[:160])
+    if not url:
+        return False
+    try:
+        with urllib.request.urlopen(url, timeout=120) as r:
+            dest.write_bytes(r.read())
+        return dest.stat().st_size > 10000
+    except Exception as e:
+        print("download failed:", repr(e)[:160])
+        return False
+
+
+def _esc(t):
+    return t.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’").replace("%", "\\%")
+
+
+def _ff(args):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + args, check=True)
+
+
+def _segment(src, dst, label):
+    """Vertical clip -> 16:9: sharp clip centred over a blurred, darkened copy of itself,
+    loudness-normalised, with a small '#n title' tag."""
+    vf = (f"[0:v]split=2[a][b];"
+          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=30:3,eq=brightness=-0.18[bg];"
+          f"[b]scale=-2:{H}[fg];[bg][fg]overlay=(W-w)/2:0,fps={FPS},format=yuv420p,"
+          f"drawtext=fontfile={FONT}:text='{_esc(label)}':x=60:y=60:fontsize=42:fontcolor=white:"
+          f"box=1:boxcolor=black@0.45:boxborderw=18[v]")
+    _ff(["-i", str(src), "-filter_complex", vf, "-map", "[v]", "-map", "0:a?",
+         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-ac", "2",
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", str(dst)])
+
+
+def _card(dst, text, sub, secs=3):
+    vf = (f"color=c=0x14151b:s={W}x{H}:d={secs}:r={FPS},format=yuv420p,"
+          f"drawtext=fontfile={FONT}:text='{_esc(text)}':x=(w-tw)/2:y=h/2-110:fontsize=110:fontcolor=white,"
+          f"drawtext=fontfile={FONT}:text='{_esc(sub)}':x=(w-tw)/2:y=h/2+40:fontsize=48:fontcolor=0x28c2ff")
+    _ff(["-f", "lavfi", "-i", vf, "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={secs}",
+         "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", str(dst)])
+
+
+def _dur(p):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+                         capture_output=True, text=True).stdout.strip()
+    return float(out or 0)
+
+
+def _ts(s):
+    s = int(s)
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60:02d}:{s % 60:02d}"
+
+
+def build(out):
+    tz = ZoneInfo(CFG["timezone"])
+    now = dt.datetime.now(tz)
+    when = _publish_time(now)
+    n = _state()["count"] + 1
+    out = Path(out)
+    (out / "clips").mkdir(parents=True, exist_ok=True)
+    posts = clips_for_week(when)
+    segs, chapters, t, used = [], [], 0.0, []
+    intro = out / "seg_000.mp4"
+    _card(intro, f"SIM LABZ  #{n}", f"{len(posts)} physics simulations from this week", 3)
+    segs.append(intro)
+    t += _dur(intro)          # (YouTube chapters need >= 10 s each, so the intro joins chapter #1)
+    k = 0
+    for p in posts:
+        raw = out / "clips" / f"{k:03d}.mp4"
+        if not _fetch(p, raw):
+            print("skip (no file):", p.get("title"))
+            continue
+        k += 1
+        seg = out / f"seg_{k:03d}.mp4"
+        try:
+            _segment(raw, seg, f"#{k}  {p['title']}")
+        except subprocess.CalledProcessError:
+            print("skip (encode failed):", p.get("title"))
+            continue
+        chapters.append(f"{'00:00' if k == 1 else _ts(t)} #{k} {p['title']}")
+        used.append(p)
+        segs.append(seg)
+        t += _dur(seg)
+    if k < 5:
+        raise SystemExit(f"only {k} clips found: not enough for a compilation")
+    outro = out / "seg_999.mp4"
+    _card(outro, "New simulations every day", "Subscribe to SIM LABZ", 4)
+    chapters.append(f"{_ts(t)} Outro")
+    segs.append(outro)
+    lst = out / "list.txt"
+    lst.write_text("".join(f"file '{s.resolve()}'\n" for s in segs))
+    _ff(["-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(out / "video.mp4")])
+    # thumbnail: 2x2 grid of the week's clips + big number
+    picks = [s for s in segs[1:-1]][:: max(1, (len(segs) - 2) // 4)][:4]
+    for i, s in enumerate(picks):
+        _ff(["-ss", str(min(4.0, _dur(s) / 2)), "-i", str(s), "-frames:v", "1", "-vf", "scale=960:540", str(out / f"th{i}.jpg")])
+    inputs = sum([["-i", str(out / f"th{i}.jpg")] for i in range(len(picks))], [])
+    if len(picks) == 4:
+        grid = "[0][1]hstack[t];[2][3]hstack[b];[t][b]vstack"
+    else:
+        grid = "[0]scale=1920:1080"
+    _ff(inputs + ["-filter_complex", grid + f",drawtext=fontfile={FONT}:text='#{n}':x=(w-tw)/2:y=(h-th)/2:fontsize=340:"
+                  f"fontcolor=white:borderw=14:bordercolor=black", "-frames:v", "1", str(out / "thumb.jpg")])
+    title = f"Satisfying Physics Simulations Compilation #{n} ({k} Simulations)"
+    desc = (f"Compilation #{n}: all {k} physics simulations from this week in one video - rigid bodies, "
+            f"soft bodies, liquids, glass and bouncing-ball experiments.\n\n" + "\n".join(chapters) +
+            "\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying")
+    meta = {"n": n, "week": _week_key(when), "when": when.isoformat(timespec="seconds"), "title": title,
+            "description": desc, "clips": [p.get("post_id") for p in used], "duration": round(t, 1)}
+    (out / "meta.json").write_text(json.dumps(meta, indent=1))
+    print(json.dumps({k2: meta[k2] for k2 in ("n", "week", "when", "title", "duration")}))
+    return meta
+
+
+def publish(out):
+    out = Path(out)
+    meta = json.loads((out / "meta.json").read_text())
+    v = zernio.upload(str(out / "video.mp4"), "video/mp4")
+    th = zernio.upload(str(out / "thumb.jpg"), "image/jpeg")
+    res = zernio.schedule_post(slot_key=f"compilation-{meta['week']}", when_local_iso=meta["when"][:19],
+                               timezone=CFG["timezone"], video_url=v, thumb_url=th,
+                               youtube={"title": meta["title"][:100], "description": meta["description"][:4900]},
+                               tiktok=None, cfg=CFG)
+    st = _state()
+    st["count"] = meta["n"]
+    st["done"].append(meta["week"])
+    st.setdefault("posts", []).append(dict(meta, post_id=res["post_id"], status=res["raw_status"]))
+    STATE.write_text(json.dumps(st, indent=1))
+    print("scheduled compilation:", res)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["due", "build", "publish"])
+    ap.add_argument("--out", default="comp")
+    a = ap.parse_args()
+    if a.cmd == "due":
+        print(1 if due() and CFG.get("posting_enabled") else 0)
+    elif a.cmd == "build":
+        build(a.out)
+    else:
+        publish(a.out)
+
+
+if __name__ == "__main__":
+    main()

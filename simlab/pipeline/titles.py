@@ -135,9 +135,9 @@ def offline(template, f, rng):
 def _caption(template, title, rng):
     lines = {
         "2d": ["Every bounce is real physics.", "Simulated frame by frame.", "Sound on.", "Watch till the end.",
-               "Which part was most satisfying?", "Rendered with real physics."],
-        "3d": ["Real rigid-body physics, simulated frame by frame.", "Sound on for the impacts.", "Which one is the most satisfying?",
-               "Simulated and rendered frame by frame.", "Comment what we should cut next."],
+               "Rendered with real physics."],
+        "3d": ["Real physics, simulated frame by frame.", "Sound on for the impacts.",
+               "Simulated and rendered frame by frame.", "Watch till the end."],
     }
     from simlab.three_d.assemble import TEMPLATES_3D
     k = "3d" if template in TEMPLATES_3D else "2d"
@@ -192,6 +192,76 @@ def _llm(template, facts, recent, model):
     return None
 
 
+# ---- metadata built from the 2026 platform research (see docs/growth_playbook.md) --------
+# Per template: (search keyword phrase, specific hashtags, call-to-action family)
+META = {
+    "escape_rings": ("ball escape simulation", ["#ballescape", "#bouncingball"], "guess"),
+    "multiply_race": ("exponential growth race", ["#math", "#exponential"], "race"),
+    "grow_ball": ("bouncing ball physics", ["#bouncingball", "#asmr"], "guess"),
+    "ellipse_foci": ("ellipse reflection physics", ["#geometry", "#math"], "guess"),
+    "chaos_balls": ("chaos theory simulation", ["#chaostheory", "#butterflyeffect"], "guess"),
+    "pendulum_wave": ("pendulum wave", ["#pendulum", "#science"], "loop"),
+    "galton_board": ("galton board probability", ["#probability", "#statistics"], "guess"),
+    "double_pendulum": ("double pendulum chaos", ["#doublependulum", "#chaostheory"], "guess"),
+    "orbit_string": ("math string art", ["#math", "#stringart"], "loop"),
+    "paint_ball": ("bouncing ball fills the circle", ["#bouncingball", "#asmr"], "guess"),
+    "harmonograph": ("harmonograph math art", ["#math", "#art"], "loop"),
+    "cuts": ("3D cutting simulation", ["#asmr", "#3danimation"], "cut"),
+    "softness": ("soft body simulation", ["#softbody", "#3danimation"], "level"),
+    "dragon": ("dragon curve fractal", ["#fractal", "#math"], "level"),
+    "domino": ("domino chain reaction", ["#domino", "#chainreaction"], "level"),
+    "marbles": ("marble run physics", ["#marbles", "#asmr"], "level"),
+    "cloth_res": ("cloth simulation", ["#clothsim", "#3danimation"], "level"),
+    "squeeze": ("soft body squeeze", ["#softbody", "#asmr"], "guess"),
+    "press": ("hydraulic press simulation", ["#hydraulicpress", "#softbody"], "level"),
+    "gravity_planets": ("gravity on every planet", ["#space", "#gravity"], "level"),
+    "bounce_stairs": ("bouncy ball physics", ["#bouncingball", "#3danimation"], "level"),
+    "friction_ramp": ("friction experiment", ["#friction", "#science"], "level"),
+    "bowling": ("bowling physics", ["#bowling", "#strike"], "level"),
+    "ball_pit": ("ball pit physics", ["#ballpit", "#asmr"], "level"),
+    "wrecking_ball": ("wrecking ball destruction", ["#destruction", "#3danimation"], "level"),
+    "plinko3d": ("plinko probability", ["#plinko", "#probability"], "guess"),
+    "tower_hit": ("tower destruction physics", ["#destruction", "#3danimation"], "level"),
+    "blast": ("explosion physics", ["#destruction", "#3danimation"], "level"),
+    "panels": ("glass breaking simulation", ["#glassbreaking", "#destruction"], "level"),
+    "liquid_types": ("liquid simulation", ["#fluidsimulation", "#liquid"], "level"),
+    "liquid_pour": ("pouring liquids", ["#fluidsimulation", "#asmr"], "level"),
+    "liquid_sieve": ("liquid through a sieve", ["#fluidsimulation", "#liquid"], "level"),
+    "dam_break": ("dam break simulation", ["#fluidsimulation", "#water"], "level"),
+    "hourglass": ("hourglass physics", ["#hourglass", "#asmr"], "level"),
+    "drop_height": ("drop test from every height", ["#droptest", "#3danimation"], "level"),
+    "chain": ("chain physics", ["#chain", "#3danimation"], "level"),
+    "cradle": ("newton's cradle", ["#newtonscradle", "#asmr"], "loop"),
+    "pendulum_wave3d": ("pendulum wave", ["#pendulum", "#asmr"], "loop"),
+    "turntable": ("centripetal force experiment", ["#centrifugalforce", "#science"], "level"),
+    "catapult": ("catapult physics", ["#catapult", "#3danimation"], "level"),
+    "stairs_cascade": ("balls falling down stairs", ["#asmr", "#3danimation"], "level"),
+    "shape_race": ("rolling race physics", ["#race", "#science"], "race"),
+    "ski_jump": ("ski jump physics", ["#skijump", "#3danimation"], "level"),
+}
+CTA = {
+    "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
+    "guess": ["Did you guess the ending?", "Guess the ending before it happens.", "Did it end how you expected?"],
+    "level": ["Which level was the most satisfying?", "Which one would you watch again?", "Which stage got you?"],
+    "cut": ["What should we cut next?", "Which cut was the most satisfying?"],
+    "loop": ["How many times did you watch it?", "Which moment was the most satisfying?"],
+}
+CORE_TAGS = ["#physics", "#simulation", "#satisfying"]
+
+
+def _meta(template):
+    return META.get(template, ("physics simulation", ["#oddlysatisfying", "#science"], "guess"))
+
+
+def _short_title(t, limit=60):
+    """Front-loaded titles: keep under ~60 chars so nothing important is truncated."""
+    t = re.sub(r"\s+", " ", t).strip()
+    if len(t) <= limit:
+        return t
+    cut = t[:limit].rsplit(" ", 1)[0].rstrip(",:;-")
+    return cut + ("?" if t.endswith("?") else "")
+
+
 def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     rng = random.Random(seed)
     res = _llm(template, facts, recent, model)
@@ -203,10 +273,16 @@ def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
             if t.lower() not in {x.lower() for x in recent[-40:]}:
                 break
         res = {"title": t, "caption": _caption(template, t.rstrip("?.!"), rng)}
-    tags = BASE_TAGS + TAGS.get(template, [])
-    rng.shuffle(tags)
-    tags = tags[:5]
-    yt_desc = f"{res['caption']}\n\n{' '.join(tags + ['#shorts'])}"
-    tt_caption = f"{res['title']} {' '.join(tags)}"
-    return {"title": res["title"], "caption": res["caption"], "youtube_description": yt_desc,
+    kw, spec, fam = _meta(template)
+    title = _short_title(res["title"])
+    cta = rng.choice(CTA[fam])
+    # YouTube shows up to three description hashtags above the title: specific ones first,
+    # 5 in total (more adds nothing and long lists read as spam).
+    tags = spec[:2] + CORE_TAGS[:2] + ["#shorts"]
+    sentence = res["caption"] if source == "llm" else _caption(template, title.rstrip("?.!"), rng)
+    yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(tags)}"
+    # TikTok search reads the caption: hook + keyword + question + 4 tags
+    tt_tags = spec[:2] + CORE_TAGS[:2]
+    tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} #{kw.replace(' ', '').replace(chr(39), '')} {' '.join(tt_tags)}"
+    return {"title": title, "caption": sentence, "youtube_description": yt_desc,
             "tiktok_caption": tt_caption[:2200], "source": source}

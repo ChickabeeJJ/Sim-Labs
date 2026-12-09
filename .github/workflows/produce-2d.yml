@@ -42,6 +42,8 @@ jobs:
       - name: Schedule in Zernio
         if: steps.next.outputs.has_job == 'true'
         run: python -m simlab.pipeline.produce publish --out out
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Save state
         if: steps.next.outputs.has_job == 'true'
         run: ./scripts/commit_state.sh "2d scheduled post"

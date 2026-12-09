@@ -134,6 +134,8 @@ jobs:
           pip install -q -r requirements.txt
       - run: python -m simlab.pipeline.produce assemble3d --job job.json --work work --out out
       - run: python -m simlab.pipeline.produce publish --job job.json --out out
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: ./scripts/commit_state.sh "3d scheduled post"
       - name: Chain (GitHub drops many hourly cron runs, so keep filling the queue)
         if: success()

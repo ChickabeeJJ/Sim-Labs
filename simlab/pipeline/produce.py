@@ -54,9 +54,19 @@ def slot_time(slot_hour_local: dt.datetime, kind):
     return slot_hour_local + dt.timedelta(minutes=off)
 
 
-def is_kind_hour(kind, hour):
-    hours = CFG.get("kind_local_hours")
-    return hour in hours[kind] if hours else (kind == "2d") == (hour % 2 == 0)
+def slot_kind(cand):
+    """Which kind ('2d'/'3d') a local slot hour gets, or None if no video is posted then.
+    With post_slots_local the daily slots alternate 2D, 3D, 2D, ... continuing across days."""
+    hours = CFG.get("post_slots_local")
+    if hours:
+        if cand.hour not in hours:
+            return None
+        idx = cand.date().toordinal() * len(hours) + sorted(hours).index(cand.hour)
+        return "2d" if idx % 2 == 0 else "3d"
+    kh = CFG.get("kind_local_hours")
+    if kh:
+        return "2d" if cand.hour in kh["2d"] else "3d"
+    return "2d" if cand.hour % 2 == 0 else "3d"
 
 
 def platforms_for(hour):
@@ -75,7 +85,7 @@ def open_slots(kind, now=None):
     n = 0
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
-        if not is_kind_hour(kind, cand.hour) or not any(platforms_for(cand.hour)):
+        if slot_kind(cand) != kind or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if now + dt.timedelta(hours=lo) <= when <= now + dt.timedelta(hours=hi) and cand.isoformat() not in taken:
@@ -91,7 +101,7 @@ def find_slot(kind, now=None):
     h = now.replace(minute=0, second=0, microsecond=0)
     for k in range(0, int(hi) + 2):
         cand = h + dt.timedelta(hours=k)
-        if not is_kind_hour(kind, cand.hour) or not any(platforms_for(cand.hour)):
+        if slot_kind(cand) != kind or not any(platforms_for(cand.hour)):
             continue
         when = slot_time(cand, kind)
         if when < now + dt.timedelta(hours=lo) or when > now + dt.timedelta(hours=hi):
@@ -243,6 +253,29 @@ def cmd_assemble3d(a):
     print(json.dumps(meta["facts"]))
 
 
+def archive_clip(path, kind, slot):
+    """Keep a copy of every posted video as a GitHub release asset (release 'clips') so the
+    weekly compilation can be built later. Best effort: never blocks a post."""
+    import subprocess
+    name = f"{kind}-{slot[:13].replace(':', '').replace('-', '')}.mp4"
+    try:
+        subprocess.run(["gh", "release", "view", "clips"], check=True, capture_output=True)
+    except Exception:
+        subprocess.run(["gh", "release", "create", "clips", "--title", "Posted clips",
+                        "--notes", "Every posted video, kept for the weekly compilations."], capture_output=True)
+    try:
+        tmp = Path(path).with_name(name)
+        tmp.write_bytes(Path(path).read_bytes())
+        r = subprocess.run(["gh", "release", "upload", "clips", str(tmp), "--clobber"], capture_output=True, text=True)
+        if r.returncode != 0:
+            print("archive failed:", r.stderr[:200])
+            return None
+        return name
+    except Exception as e:
+        print("archive failed:", repr(e)[:200])
+        return None
+
+
 def cmd_publish(a):
     from simlab.pipeline import titles, zernio
     job = json.loads(Path(a.job).read_text())
@@ -266,7 +299,8 @@ def cmd_publish(a):
                                youtube={"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None,
                                tiktok={"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None,
                                cfg=CFG)
-    record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"])
+    record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"], video_url=v_url)
+    record["asset"] = archive_clip(out / "video.mp4", job["kind"], job["slot"])
     st = load_state(job["kind"])
     st["posts"].append(record)
     save_state(job["kind"], st)

@@ -39,6 +39,10 @@ jobs:
             echo "$k: open=$n busy=$busy"
             if [ "${n:-0}" -gt 0 ] && [ "${busy:-0}" -eq 0 ]; then gh workflow run produce-$k.yml --ref main; fi
           done
+          c=$(python -m simlab.pipeline.compile due | tail -1)
+          cbusy=$(gh run list -w compile.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
+          echo "compilation due=$c busy=$cbusy"
+          if [ "${c:-0}" = "1" ] && [ "${cbusy:-0}" -eq 0 ]; then gh workflow run compile.yml --ref main; fi
       - name: Re-arm
         if: always()
         env:

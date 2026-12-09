@@ -1,0 +1,52 @@
+name: weekly-compilation
+# Builds "Compilation #N" (every video posted that week, 16:9, chapters + thumbnail) and
+# schedules it as a long-form YouTube video. Started by the heartbeat when due; the cron is
+# a backup.
+on:
+  schedule:
+    - cron: "23 4 * * 6"
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "Build now without scheduling; push meta, thumbnail and a 30 s excerpt to branch compile-preview"
+        default: "false"
+permissions:
+  contents: write
+concurrency:
+  group: compile
+  cancel-in-progress: false
+env:
+  PYTHONPATH: ${{ github.workspace }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q -r requirements.txt
+      - id: due
+        run: |
+          if [ "${{ github.event.inputs.preview }}" = "true" ]; then echo "due=preview" >> "$GITHUB_OUTPUT"
+          else echo "due=$(python -m simlab.pipeline.compile due | tail -1)" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.due.outputs.due == 'preview'
+        run: |
+          python -m simlab.pipeline.compile build --out comp
+          ffmpeg -loglevel error -y -ss 0 -t 30 -i comp/video.mp4 -c copy comp/excerpt.mp4
+          cd comp && mkdir p && cp meta.json thumb.jpg excerpt.mp4 p/ && cd p && git init -q
+          git config user.name sim-labs-bot && git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm preview
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:compile-preview
+      - if: steps.due.outputs.due == '1'
+        run: python -m simlab.pipeline.compile build --out comp
+      - if: steps.due.outputs.due == '1'
+        run: python -m simlab.pipeline.compile publish --out comp
+      - if: steps.due.outputs.due == '1'
+        run: ./scripts/commit_state.sh "weekly compilation scheduled"
