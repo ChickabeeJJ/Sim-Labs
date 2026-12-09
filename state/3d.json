@@ -472,6 +472,22 @@
    "post_id": "6b187eb5e78d0ebf5b9b4d1c",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T10:00:00+08:00",
+   "when": "2026-12-10T09:58:32+08:00",
+   "template": "softness",
+   "seed": 672247038,
+   "sig": "4dd6fd62887fafa1",
+   "title": "How soft is too soft?",
+   "title_source": "offline",
+   "tiktok": false,
+   "youtube": true,
+   "duration": 14.0,
+   "created": "2026-12-09T00:46:36Z",
+   "post_id": "6b18a4ee48689dcdfe0e10c4",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
