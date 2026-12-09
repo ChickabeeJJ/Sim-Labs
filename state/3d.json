@@ -346,6 +346,24 @@
    "post_id": "6b187eb5e78d0ebf5b9b4d1c",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-11T01:00:00+08:00",
+   "when": "2026-12-11T01:00:50+08:00",
+   "template": "domino",
+   "seed": 959487454,
+   "sig": "1356c19daf5faa02",
+   "title": "The most satisfying domino spiral",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 32.03,
+   "created": "2026-12-09T15:44:43Z",
+   "post_id": "6b197776c519bae7c2278606",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796831083480_b287f1466aa5d45a_video.mp4",
+   "asset": "3d-20261211T01.mp4"
   }
  ]
 }
