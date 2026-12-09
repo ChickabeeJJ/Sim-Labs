@@ -504,6 +504,22 @@
    "post_id": "6b18afb166d4a239d4ce194f",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T14:00:00+08:00",
+   "when": "2026-12-10T13:57:27+08:00",
+   "template": "cloth_res",
+   "seed": 661885166,
+   "sig": "b7999dd5daf0f0cc",
+   "title": "Why cloth needs more faces",
+   "title_source": "offline",
+   "tiktok": false,
+   "youtube": true,
+   "duration": 15.0,
+   "created": "2026-12-09T04:36:23Z",
+   "post_id": "6b18daca867146acab704eeb",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
