@@ -114,6 +114,13 @@ def _segment(src, dst, label):
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", str(dst)])
 
 
+def _still(src, at, dst):
+    """One clean 960x540 frame (no label) composed like the segments, for the thumbnail."""
+    vf = (f"[0:v]split=2[a][b];[a]scale=960:540:force_original_aspect_ratio=increase,crop=960:540,"
+          f"boxblur=20:2,eq=brightness=-0.12[bg];[b]scale=-2:540[fg];[bg][fg]overlay=(W-w)/2:0")
+    _ff(["-ss", str(at), "-i", str(src), "-filter_complex", vf, "-frames:v", "1", str(dst)])
+
+
 def _card(dst, text, sub, secs=3):
     vf = (f"color=c=0x14151b:s={W}x{H}:d={secs}:r={FPS},format=yuv420p,"
           f"drawtext=fontfile={FONT}:text='{_esc(text)}':x=(w-tw)/2:y=h/2-110:fontsize=110:fontcolor=white,"
@@ -160,7 +167,7 @@ def build(out):
             print("skip (encode failed):", p.get("title"))
             continue
         chapters.append(f"{'00:00' if k == 1 else _ts(t)} #{k} {p['title']}")
-        used.append(p)
+        used.append(dict(p, raw=str(raw)))
         segs.append(seg)
         t += _dur(seg)
     if k < 5:
@@ -173,9 +180,10 @@ def build(out):
     lst.write_text("".join(f"file '{s.resolve()}'\n" for s in segs))
     _ff(["-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", "-movflags", "+faststart", str(out / "video.mp4")])
     # thumbnail: 2x2 grid of the week's clips + big number
-    picks = [s for s in segs[1:-1]][:: max(1, (len(segs) - 2) // 4)][:4]
-    for i, s in enumerate(picks):
-        _ff(["-ss", str(min(4.0, _dur(s) / 2)), "-i", str(s), "-frames:v", "1", "-vf", "scale=960:540", str(out / f"th{i}.jpg")])
+    pool = [p for p in used if p.get("kind") == "3d"] or used          # 3D renders make the best thumbnail
+    picks = pool[:: max(1, len(pool) // 4)][:4]
+    for i, p in enumerate(picks):
+        _still(p["raw"], max(1.0, _dur(p["raw"]) * 0.6), out / f"th{i}.jpg")
     inputs = sum([["-i", str(out / f"th{i}.jpg")] for i in range(len(picks))], [])
     if len(picks) == 4:
         grid = "[0][1]hstack[t];[2][3]hstack[b];[t][b]vstack"
