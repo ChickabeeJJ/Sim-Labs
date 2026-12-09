@@ -520,6 +520,22 @@
    "post_id": "6b18daca867146acab704eeb",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T15:00:00+08:00",
+   "when": "2026-12-10T14:59:13+08:00",
+   "template": "squeeze",
+   "seed": 1767510185,
+   "sig": "1fd21528815906e1",
+   "title": "Can a glass capsule squeeze through the hole?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 16.0,
+   "created": "2026-12-09T05:19:18Z",
+   "post_id": "6b18e4d89ca74252ca77a41d",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
