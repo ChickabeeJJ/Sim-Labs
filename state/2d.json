@@ -488,6 +488,22 @@
    "post_id": "6b18b7d4cb7142d1ad36bf94",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T13:00:00+08:00",
+   "when": "2026-12-10T13:02:48+08:00",
+   "template": "multiply_race",
+   "seed": 346014550,
+   "sig": "00858a22c9f06075",
+   "title": "3 balls x10 vs 4 balls squared: who breaks out first?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 35.23,
+   "created": "2026-12-09T03:22:16Z",
+   "post_id": "6b18c96e1a2eca7aef3398b9",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
