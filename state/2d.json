@@ -363,6 +363,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1796807775119_f55dccf56d6f17f4_video.mp4",
    "asset": "2d-20261210T19.mp4"
+  },
+  {
+   "slot": "2026-12-11T07:00:00+08:00",
+   "when": "2026-12-11T06:57:11+08:00",
+   "template": "paint_ball",
+   "seed": 1830888716,
+   "sig": "66f19b7115b97a6c",
+   "title": "One ball duplicates every hit... watch",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 26.77,
+   "created": "2026-12-09T21:07:51Z",
+   "post_id": "6b19c32bb7d784af49540221",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796850471509_93bf8102ce14f742_video.mp4",
+   "asset": "2d-20261211T07.mp4"
   }
  ]
 }
