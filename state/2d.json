@@ -345,6 +345,24 @@
    "post_id": "6b181d661ed1444da0639698",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T19:00:00+08:00",
+   "when": "2026-12-10T19:02:14+08:00",
+   "template": "ellipse_foci",
+   "seed": 367524190,
+   "sig": "9cef1365390a463c",
+   "title": "6,000 particles bouncing inside an ellipse",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 44.02,
+   "created": "2026-12-09T09:16:14Z",
+   "post_id": "6b191c621f454972c6b0ae55",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796807775119_f55dccf56d6f17f4_video.mp4",
+   "asset": "2d-20261210T19.mp4"
   }
  ]
 }
