@@ -488,6 +488,22 @@
    "post_id": "6b18a4ee48689dcdfe0e10c4",
    "status": "scheduled",
    "http": 201
+  },
+  {
+   "slot": "2026-12-10T11:00:00+08:00",
+   "when": "2026-12-10T10:57:04+08:00",
+   "template": "bounce_stairs",
+   "seed": 838742969,
+   "sig": "98fb8b85c2c49500",
+   "title": "0% bounce vs 100% bounce... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": false,
+   "duration": 17.5,
+   "created": "2026-12-09T01:32:30Z",
+   "post_id": "6b18afb166d4a239d4ce194f",
+   "status": "scheduled",
+   "http": 201
   }
  ]
 }
