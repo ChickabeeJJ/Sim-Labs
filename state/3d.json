@@ -366,6 +366,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1796831083480_b287f1466aa5d45a_video.mp4",
    "asset": "3d-20261211T01.mp4"
+  },
+  {
+   "slot": "2026-12-11T19:00:00+08:00",
+   "when": "2026-12-11T18:59:39+08:00",
+   "template": "cloth_res",
+   "seed": 1534016563,
+   "sig": "b7b23ab6e45a1475",
+   "title": "How many faces does cloth need?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 15.0,
+   "created": "2026-12-10T09:42:01Z",
+   "post_id": "6b1a73ec3039449764e2c3d1",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796895721384_41850beb491c687b_video.mp4",
+   "asset": "3d-20261211T19.mp4"
   }
  ]
 }
