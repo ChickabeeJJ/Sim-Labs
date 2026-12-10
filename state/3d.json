@@ -384,6 +384,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1796895721384_41850beb491c687b_video.mp4",
    "asset": "3d-20261211T19.mp4"
+  },
+  {
+   "slot": "2026-12-12T07:00:00+08:00",
+   "when": "2026-12-12T06:59:51+08:00",
+   "template": "gravity_planets",
+   "seed": 2002267233,
+   "sig": "674acf52f450e7e1",
+   "title": "5 levels of gravity",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.0,
+   "created": "2026-12-10T21:22:58Z",
+   "post_id": "6b1b18348c598a6b2ad17964",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796937778390_3b8b2938b944ecaf_video.mp4",
+   "asset": "3d-20261212T07.mp4"
   }
  ]
 }
