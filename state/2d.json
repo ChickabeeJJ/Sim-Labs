@@ -382,6 +382,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1796850471509_93bf8102ce14f742_video.mp4",
    "asset": "2d-20261211T07.mp4"
+  },
+  {
+   "slot": "2026-12-12T01:00:00+08:00",
+   "when": "2026-12-12T01:01:23+08:00",
+   "template": "chaos_balls",
+   "seed": 708283577,
+   "sig": "d60d3e337f8a1375",
+   "title": "The butterfly effect, visualised",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 45.02,
+   "created": "2026-12-10T15:15:10Z",
+   "post_id": "6b1ac2024ac26f2919d47f66",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796915711138_bc923b87ad545283_video.mp4",
+   "asset": "2d-20261212T01.mp4"
   }
  ]
 }
