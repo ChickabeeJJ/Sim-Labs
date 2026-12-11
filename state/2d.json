@@ -400,6 +400,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1796915711138_bc923b87ad545283_video.mp4",
    "asset": "2d-20261212T01.mp4"
+  },
+  {
+   "slot": "2026-12-12T19:00:00+08:00",
+   "when": "2026-12-12T19:01:39+08:00",
+   "template": "multiply_race",
+   "seed": 812845115,
+   "sig": "97f48f600d7ffa73",
+   "title": "Which grows faster: x3 or x2?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 41.17,
+   "created": "2026-12-11T09:21:11Z",
+   "post_id": "6b1bc089cc81463ca22a57e4",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1796980871253_c7d361c1fa827411_video.mp4",
+   "asset": "2d-20261212T19.mp4"
   }
  ]
 }
