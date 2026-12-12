@@ -438,6 +438,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797068461619_9270e1e607198e9c_video.mp4",
    "asset": "3d-20261213T19.mp4"
+  },
+  {
+   "slot": "2026-12-14T07:00:00+08:00",
+   "when": "2026-12-14T07:01:01+08:00",
+   "template": "panels",
+   "seed": 1159998592,
+   "sig": "46c20f6a0d824e55",
+   "title": "6 levels of materials",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 20.0,
+   "created": "2026-12-12T21:35:06Z",
+   "post_id": "6b1dbe0d43ed1e593b600ee6",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797111306587_307d4552ece9779c_video.mp4",
+   "asset": "3d-20261214T07.mp4"
   }
  ]
 }
