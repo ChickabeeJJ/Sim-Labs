@@ -420,6 +420,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797003329341_a6259e6d64785e36_video.mp4",
    "asset": "3d-20261213T01.mp4"
+  },
+  {
+   "slot": "2026-12-13T19:00:00+08:00",
+   "when": "2026-12-13T18:59:20+08:00",
+   "template": "bounce_stairs",
+   "seed": 1567298431,
+   "sig": "750ac1c2323be53d",
+   "title": "0% bounce vs 100% bounce... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 17.5,
+   "created": "2026-12-12T09:41:01Z",
+   "post_id": "6b1d16afd412265d5af61da7",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797068461619_9270e1e607198e9c_video.mp4",
+   "asset": "3d-20261213T19.mp4"
   }
  ]
 }
