@@ -436,6 +436,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797023637062_3786f52cb749a567_video.mp4",
    "asset": "2d-20261213T07.mp4"
+  },
+  {
+   "slot": "2026-12-14T01:00:00+08:00",
+   "when": "2026-12-14T01:01:06+08:00",
+   "template": "double_pendulum",
+   "seed": 1646574589,
+   "sig": "f99b521577201bcf",
+   "title": "Chaos theory in one video",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 40.02,
+   "created": "2026-12-12T15:17:42Z",
+   "post_id": "6b1d659bf23f2b09d64776ea",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797088662551_945b3571542e668b_video.mp4",
+   "asset": "2d-20261214T01.mp4"
   }
  ]
 }
