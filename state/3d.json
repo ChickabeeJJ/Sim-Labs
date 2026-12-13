@@ -456,6 +456,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797111306587_307d4552ece9779c_video.mp4",
    "asset": "3d-20261214T07.mp4"
+  },
+  {
+   "slot": "2026-12-15T01:00:00+08:00",
+   "when": "2026-12-15T01:01:59+08:00",
+   "template": "chain",
+   "seed": 1874716253,
+   "sig": "3147a6ac17738fc9",
+   "title": "4 links vs 80 links... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.67,
+   "created": "2026-12-13T15:38:05Z",
+   "post_id": "6b1ebbe1dec7fbd1e9135e8a",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797176286123_02f872721204d087_video.mp4",
+   "asset": "3d-20261215T01.mp4"
   }
  ]
 }
