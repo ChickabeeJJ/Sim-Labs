@@ -267,7 +267,7 @@ META = {
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
-    "guess": ["Did you guess the ending?", "Guess the ending before it happens.", "Did it end how you expected?"],
+    "guess": ["Did it end how you expected?", "Which moment was the most satisfying?", "Would you watch it again?"],
     "level": ["Which level was the most satisfying?", "Which one would you watch again?", "Which stage got you?"],
     "cut": ["What should we cut next?", "Which cut was the most satisfying?"],
     "loop": ["How many times did you watch it?", "Which moment was the most satisfying?"],

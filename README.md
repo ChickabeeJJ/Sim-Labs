@@ -21,12 +21,13 @@ Why these times and counts: `docs/growth_playbook.md`.
 - Titles: GitHub Models (free, via the workflow token) with an offline phrase bank
   fallback. Titles never give away the ending.
 - Every short is built for retention (`simlab/common/hooks.py`):
-  - **Hook**: motion and sound from frame 1 plus a kicker line ("Pick a side now",
-    "Guess the ending now"); multi-level 3D videos open with a 1 s flash-forward of the final
-    level's most intense moment ("Wait for this one").
-  - **Payoff**: the moment the story resolves gets a pop-in banner ("ESCAPED!", "RED WINS!",
-    "100% PAINTED!"), a flash and a resolving chord; 3D levels show progress dots and the
-    final level in gold. Dead air after the payoff is kept under ~2 s.
+  - **Hook**: motion and sound from frame 1, with the premise as the title line; multi-level
+    3D videos open with a 1 s flash-forward of the final level's most intense moment (small
+    "Coming up" label).
+  - **Payoff**: the moment the story resolves gets a clean caption ("RED WINS", "100 BALLS",
+    "100% PAINTED") that fades in with a thin rule, plus a resolving chord; 3D levels show
+    small progress dots. No stickers, prompts, confetti or flashes: the look stays polished.
+    Dead air after the payoff is kept under ~2 s.
   - **Loop**: the last 0.45 s cross-fades into the first frame, so replays are seamless.
 - `compile.yml` builds the weekly compilation: the week's most-viewed videos as a countdown
   to #1 (views from Zernio analytics; varied selection if analytics are missing), a cold-open

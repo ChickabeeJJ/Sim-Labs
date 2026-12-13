@@ -63,38 +63,40 @@ def _draw_text(img, text, y, size, dark_bg, fill=None):
     d.text((x, y - (b - t) / 2), text, font=f, fill=fill)
 
 
-GOLD = {True: (255, 206, 72), False: (196, 112, 0)}      # final-level label colour (dark / light bg)
-
-
-def _pill(img, text, y, size, scale=1.0):
-    """White rounded kicker label with dark text, pop-in scaled, centred at y."""
-    sz = int(round(size * scale))
-    if sz < 6:
-        return
-    d = ImageDraw.Draw(img)
-    f = ImageFont.truetype(str(FONT), sz)
-    l, t, r, b = d.textbbox((0, 0), text, font=f)
-    w, h = r - l, b - t
-    pw, ph = w / 2 + sz * 0.62, h / 2 + sz * 0.42
-    d.rounded_rectangle((540 - pw, y - ph, 540 + pw, y + ph), radius=int(ph), fill=(250, 250, 252))
-    d.text((540 - w / 2 - l, y - h / 2 - t), text, font=f, fill=(14, 14, 18))
+def _draw_tracked(img, text, y, size, dark_bg, tracking=0.22, alpha=1.0):
+    """Small letter-spaced caps (broadcast-style lower label), centred at y, no box."""
+    text = text.upper()
+    f = ImageFont.truetype(str(FONT), size)
+    widths = [f.getlength(ch) for ch in text]
+    sp = size * tracking
+    total = sum(widths) + sp * (len(text) - 1)
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    col = (245, 245, 248) if dark_bg else (24, 24, 28)
+    sh = (0, 0, 0) if dark_bg else (255, 255, 255)
+    x = 540 - total / 2
+    for ch, w in zip(text, widths):
+        d.text((x + 2, y + 2), ch, font=f, fill=sh + (int(110 * alpha),), anchor="lm")
+        d.text((x, y), ch, font=f, fill=col + (int(235 * alpha),), anchor="lm")
+        x += w + sp
+    img.paste(layer, (0, 0), layer)
 
 
 def _dots(img, n, cur, y, dark_bg):
-    """Level progress: one dot per level, done/current filled, the final level in gold."""
+    """Level progress: one small dot per level, done/current filled, the rest outlined."""
     d = ImageDraw.Draw(img)
-    gap, r = 34, 8
+    gap, r = 28, 6
     x0 = 540 - (n - 1) * gap / 2
     on = (245, 245, 248) if dark_bg else (24, 24, 28)
     off = (110, 110, 118) if dark_bg else (150, 150, 158)
     for k in range(n):
         x = x0 + k * gap
-        col = GOLD[dark_bg] if (k == n - 1 and k <= cur) else (on if k <= cur else off)
-        rr = r + (2 if k == cur else 0)
+        col = on if k <= cur else off
+        rr = r + (1 if k == cur else 0)
         if k <= cur:
             d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=col)
         else:
-            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=col, width=3)
+            d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=col, width=2)
 
 
 def _shot_events(work_dir, i, s):
@@ -187,9 +189,8 @@ def assemble(name, P, work_dir, out_dir, seed=0):
 
     Retention structure (see simlab/common/hooks.py):
     * multi-level videos open with a 1 s flash-forward of the final level's most intense moment
-      ("Wait for this one"), then play every level in order with progress dots; the final
-      level's label is gold;
-    * single-shot videos open with a kicker line instead;
+      (with a small "Coming up" label), then play every level in order with progress dots;
+    * single-shot videos open straight into the action with sound on frame 1;
     * the last LOOP_S seconds cross-fade into the first frame so the replay is seamless."""
     work_dir, out_dir = Path(work_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -212,9 +213,8 @@ def assemble(name, P, work_dir, out_dir, seed=0):
 
     def overlays(img, s, i, t_in):
         dk = dark_of(s)
-        final = multi and i == n_shots - 1
         for text, y, size in hud_for(name, P, s, t_in):
-            _draw_text(img, text, y, size, dk, fill=GOLD[dk] if final and y < 300 else None)
+            _draw_text(img, text, y, size, dk)
         if multi and not hasattr(mod, "hud"):
             _dots(img, n_shots, i, 410 if s.get("sub") else 345, dk)
 
@@ -232,7 +232,8 @@ def assemble(name, P, work_dir, out_dir, seed=0):
                 continue
             img = Image.fromarray(np.array(arr))
             overlays(img, s, li, fi / FPS)
-            _pill(img, "Wait for this one", 500 if s.get("sub") else 440, 52, hooks.pop_scale((fi - f0) / FPS))
+            a = min(1.0, (fi - f0) / (0.25 * FPS))
+            _draw_tracked(img, "Coming up", 470 if s.get("sub") else 410, 34, dark_of(s), alpha=a)
             frame = np.asarray(img)
             if first is None:
                 first = frame.copy()
@@ -245,7 +246,6 @@ def assemble(name, P, work_dir, out_dir, seed=0):
         cover_s = min(t_shot * 0.6, 0.6)
     else:
         events.extend(hooks.hook_events(0.0))
-    kick = None if teaser else hooks.kicker(name, P, seed)
     for i, s in enumerate(shots):
         n_vis = s["frames"] - s.get("skip", 0)
         last = i == n_shots - 1
@@ -254,9 +254,6 @@ def assemble(name, P, work_dir, out_dir, seed=0):
                 break
             img = Image.fromarray(np.array(arr))
             overlays(img, s, i, fi / FPS)
-            t_all = t_shot + fi / FPS
-            if kick and t_all < hooks.HOOK_S and not hasattr(mod, "hud"):
-                _pill(img, kick, 440 if not s.get("sub") else 500, 52, hooks.pop_scale(t_all - 0.06))
             frame = np.asarray(img)
             if first is None:
                 first = frame.copy()

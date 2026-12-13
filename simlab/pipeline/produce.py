@@ -282,7 +282,7 @@ def archive_clip(path, kind, slot):
 
 def cover_ms(facts):
     """TikTok cover frame: the 3D flash-forward (the most intense moment) when there is one,
-    else ~3 s in (after the kicker line has gone, the scene is in full swing)."""
+    else ~3 s in (the scene is in full swing by then)."""
     if facts.get("cover_s") is not None:
         return int(float(facts["cover_s"]) * 1000)
     return int(min(3000, facts.get("duration", 3) * 500))

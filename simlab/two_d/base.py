@@ -22,8 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from simlab.common import audio, hooks, video
-from simlab.two_d.arena import Fragments
-from simlab.two_d.canvas import Canvas, _text_mask, hsv
+from simlab.two_d.canvas import Canvas, _text_mask
 
 TEMPLATES_2D = [
     "escape_rings", "multiply_race", "grow_ball", "ellipse_foci",
@@ -63,30 +62,36 @@ def pick(name, seed, attempts=8):
     return params, s, facts
 
 
-def _pill(c, text, y, size, scale, fg, bg, alpha=1.0):
-    """Rounded label (pop-in scaled) centred at (540, y)."""
+def _ease_out(x):
+    x = min(1.0, max(0.0, x))
+    return 1 - (1 - x) ** 3
+
+
+def _caption(c, text, y, size, alpha=1.0, rise=0.0):
+    """Clean centred caption: white bold type with a soft drop shadow, no box."""
     fit = _text_mask(text, size, True).shape[1]
-    if fit > 880:                                   # long text: shrink so the pill fits the frame
-        size = size * 880 / fit
-    s = int(round(size * scale))
-    if s < 6 or alpha <= 0.01:
+    if fit > 900:                                   # long text: shrink so it fits the frame
+        size = size * 900 / fit
+    if alpha <= 0.01:
         return
-    m = _text_mask(text, s, True)
-    hh = m.shape[0] / 2 + s * 0.34
-    hw = min(530.0, m.shape[1] / 2 + s * 0.62)
-    c.rect(540, y, hw, hh, bg, alpha=0.92 * alpha, radius=hh)
-    c.text(text, 540, y, s, color=fg, alpha=alpha)
+    yy = y + rise
+    c.text(text, 543, yy + 4, size, color=(0, 0, 0), alpha=0.55 * alpha)
+    c.text(text, 540, yy, size, color=(1, 1, 1), alpha=alpha)
+    return _text_mask(text, int(size), True).shape[1]
+
+
+def payoff_text(text):
+    """Calm, editorial wording: upper case, no exclamation marks."""
+    words = str(text).replace("!", "").split()
+    return " ".join(w if any(ch.isdigit() for ch in w) and not w.isdigit() else w.upper() for w in words)
 
 
 class Retention:
-    """Hook (kicker line + instant sound), payoff (banner, flash, confetti, chord) and loop."""
+    """Hook (instant sound), payoff (clean caption + resolving chord) and the seamless loop."""
 
     def __init__(self, name, params, sim, seed):
         self.sim = sim
-        self.kick = hooks.kicker(name, params, seed)
         self.y = getattr(sim, "hook_y", 440)
-        self.rng = np.random.default_rng(seed + 99)      # never touch the simulation's own RNG
-        self.frags = Fragments()
         self.pay = None
         root = (getattr(sim, "bed", None) or {}).get("root", 110.0) * 2
         self.root = float(np.clip(root, 160, 330))
@@ -95,28 +100,23 @@ class Retention:
     def update(self, t, dt):
         po = self.sim.payoff() if hasattr(self.sim, "payoff") else None
         if po and self.pay is None:
-            self.pay = (str(po[0]), float(po[1]))
+            self.pay = (payoff_text(po[0]), float(po[1]))
             self.sim.events.extend(hooks.payoff_events(self.pay[1], self.root))
-            for k in range(7):
-                self.frags.burst_point(540 + self.rng.uniform(-260, 260), self.y, hsv(k / 7 + self.rng.random() * .1, .75),
-                                       self.rng, n=34, speed=900)
-        self.frags.step(dt, g=1400)
 
     def draw(self, c, t):
-        self.frags.draw(c, size=3.0)
-        if self.pay is not None:
-            d = t - self.pay[1]
-            hold = getattr(self.sim, "payoff_hold", None)        # None: banner stays to the end
-            if d >= 0 and (hold is None or d < hold + 0.3):
-                if d < 0.18:
-                    c.img += np.float32(0.14 * (1 - d / 0.18))            # short impact flash
-                fade = 1.0 if hold is None else float(np.clip((hold + 0.3 - d) / 0.3, 0, 1))
-                _pill(c, self.pay[0], self.y, 80, hooks.pop_scale(d, 0.28), (.05, .05, .07), (1.0, .82, .26), fade)
-                return
-        if t < hooks.HOOK_S:
-            d = t - 0.06
-            fade = float(np.clip((hooks.HOOK_S - t) / 0.3, 0, 1))
-            _pill(c, self.kick, self.y, 50, hooks.pop_scale(d), (.05, .05, .07), (1, 1, 1), fade)
+        if self.pay is None:
+            return
+        d = t - self.pay[1]
+        hold = getattr(self.sim, "payoff_hold", None)        # None: caption stays to the end
+        if d < 0 or (hold is not None and d >= hold + 0.3):
+            return
+        e = _ease_out(d / 0.45)
+        fade = e if hold is None else e * float(np.clip((hold + 0.3 - d) / 0.3, 0, 1))
+        w = _caption(c, self.pay[0], self.y, 68, fade, rise=18 * (1 - e))
+        if w:                                        # thin rule that draws out from the centre
+            hw = 0.5 * w * _ease_out((d - 0.1) / 0.5)
+            if hw > 1:
+                c.rect(540, self.y + 52, hw, 1.6, (1, 1, 1), alpha=0.7 * fade)
 
 
 def render(name, params, out_dir, seed, preview_seconds=None):
