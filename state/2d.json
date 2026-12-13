@@ -472,6 +472,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797153882949_fa63d6f67970b469_video.mp4",
    "asset": "2d-20261214T19.mp4"
+  },
+  {
+   "slot": "2026-12-15T07:00:00+08:00",
+   "when": "2026-12-15T07:02:48+08:00",
+   "template": "paint_ball",
+   "seed": 905831256,
+   "sig": "8f5f97908afacf20",
+   "title": "Can it paint the whole circle?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 26.03,
+   "created": "2026-12-13T21:16:05Z",
+   "post_id": "6b1f0b1738138f036823f786",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797196565405_b559b768a6633cd1_video.mp4",
+   "asset": "2d-20261215T07.mp4"
   }
  ]
 }
