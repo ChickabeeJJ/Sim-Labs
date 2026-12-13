@@ -1035,3 +1035,55 @@ def swap_on_break(intact, shards, records, f0, step=0.0015):
     intact.hide_render = True
     intact.keyframe_insert("hide_render", frame=brk)
     return f"break@{brk}"
+
+
+def wood_material(name, light="#d9b48a", dark="#9c6b43", scale=3.0, rough=0.42, rot=0.0):
+    """Procedural wood grain (stretched noise rings) with a light clear-coat."""
+    m = material(name, light, "plastic", rough=rough)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale * 0.35, scale * 6.0, scale * 0.35)
+    mp.inputs["Rotation"].default_value = (0, 0, rot)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type = "RINGS"
+    wv.inputs["Scale"].default_value = 2.2
+    wv.inputs["Distortion"].default_value = 6.0
+    wv.inputs["Detail"].default_value = 4.0
+    nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    rp.color_ramp.elements[0].color = hex_rgba(dark)
+    rp.color_ramp.elements[1].color = hex_rgba(light)
+    rp.color_ramp.elements[0].position = 0.25
+    nt.links.new(wv.outputs["Fac"], rp.inputs["Fac"])
+    nt.links.new(rp.outputs["Color"], b.inputs["Base Color"])
+    _inp(b, ["Coat Weight", "Clearcoat"], 0.25)
+    return m
+
+
+def prism(name, outline, z0, height, bevel=0.006, loc=(0, 0, 0)):
+    """Extrude a 2D outline polygon [(x, y), ...] (CCW) from z0 to z0+height, bevelled edges."""
+    n = len(outline)
+    verts = [(x, y, z0) for x, y in outline] + [(x, y, z0 + height) for x, y in outline]
+    faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    o.location = loc
+    bpy.context.scene.collection.objects.link(o)
+    if bevel:
+        bv = o.modifiers.new("bev", "BEVEL")
+        bv.width = bevel
+        bv.segments = 3
+        bv.limit_method = "ANGLE"
+        wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
+        wn.keep_sharp = True
+    return o

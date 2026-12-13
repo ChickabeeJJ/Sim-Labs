@@ -117,6 +117,20 @@ def offline(template, f, rng):
               {"grow": "It grows every hit until the circle is painted", "split": "One ball duplicates every hit... watch",
                "speed": "Every hit makes it faster: can it paint it all?"}[m],
               {"grow": "Ball grows every bounce", "split": "1 ball becomes 64", "speed": "Faster every bounce"}[m]]
+    elif template == "shape_fill":
+        e, lab = f.get("emoji", ""), f.get("label", "shape")
+        T += [f"1 bounce = 2 balls: can they fill the {e}?", f"Multiplying balls inside a {e} (wait for the wave)",
+              f"Can bouncing balls fill every corner of the {e}?", f"Filling a {lab} {e} with multiplying balls",
+              f"Every bounce makes a new ball. Fill the {e}!"]
+    elif template == "perfect_fit":
+        n, look = f.get("pieces", 6), f.get("look", "wooden")
+        T += [f"{n} {look} pieces drop until the hole is gone", f"Can all {n} pieces fit perfectly?",
+              f"{n} {look} pieces, one perfect fit", f"Every piece clicks in until the slot vanishes",
+              f"The most satisfying perfect fit ({n} pieces)"]
+    elif template == "glass_drop":
+        n, fin = f.get("balls", 5), f.get("finale", "gold")
+        T += [f"{n} glass balls shatter, then a giant {fin} ball drops", f"Glass balls burst one by one... wait for the {fin} one",
+              f"{n} glass balls vs a honeycomb floor", f"Shattering {n} glass balls (wait for the end)"]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
@@ -206,6 +220,7 @@ META = {
     "orbit_string": ("math string art", ["#math", "#stringart"], "loop"),
     "paint_ball": ("bouncing ball fills the circle", ["#bouncingball", "#asmr"], "guess"),
     "harmonograph": ("harmonograph math art", ["#math", "#art"], "loop"),
+    "shape_fill": ("multiplying balls simulation", ["#bouncingball", "#oddlysatisfying"], "guess"),
     "cuts": ("3D cutting simulation", ["#asmr", "#3danimation"], "cut"),
     "softness": ("soft body simulation", ["#softbody", "#3danimation"], "level"),
     "dragon": ("dragon curve fractal", ["#fractal", "#math"], "level"),
@@ -238,6 +253,8 @@ META = {
     "stairs_cascade": ("balls falling down stairs", ["#asmr", "#3danimation"], "level"),
     "shape_race": ("rolling race physics", ["#race", "#science"], "race"),
     "ski_jump": ("ski jump physics", ["#skijump", "#3danimation"], "level"),
+    "perfect_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
+    "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],

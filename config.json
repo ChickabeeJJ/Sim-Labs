@@ -35,7 +35,8 @@
     "double_pendulum": 1,
     "orbit_string": 2,
     "paint_ball": 2,
-    "harmonograph": 0
+    "harmonograph": 0,
+    "shape_fill": 0
   },
   "templates_3d": {
     "cuts": 3,
@@ -73,7 +74,9 @@
     "catapult": 2,
     "stairs_cascade": 2,
     "shape_race": 0,
-    "ski_jump": 2
+    "ski_jump": 2,
+    "perfect_fit": 0,
+    "glass_drop": 0
   },
   "youtube": {
     "categoryId": "28",
