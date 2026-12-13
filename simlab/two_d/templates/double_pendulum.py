@@ -14,7 +14,7 @@ G = 9.81
 
 
 def sample_params(rng):
-    return {"n": int(rng.choice([100, 200, 300])), "eps": float(10 ** rng.uniform(-10, -8)),
+    return {"n": int(rng.choice([100, 200, 300])), "eps": float(10 ** rng.uniform(-9, -7)),
             "th1": float(rng.uniform(2.2, 3.0)), "th2": float(rng.uniform(2.0, 3.1)),
             "hue0": float(rng.random()), "trail": bool(rng.random() < .7),
             "scale": str(rng.choice(["minor_pent", "pentatonic", "lydian"])), "root": float(rng.choice([110.0, 130.8, 146.8])),
@@ -34,7 +34,7 @@ def deriv(s, L1=1.0, L2=1.0, m1=1.0, m2=1.0):
 
 class Sim:
     fps = 60
-    max_seconds = 40
+    max_seconds = 28
     hold_seconds = 0
     trail_keep = .9
     voices = 3

@@ -22,7 +22,7 @@ def sample_params(rng):
 
 class Sim:
     fps = 60
-    max_seconds = 45
+    max_seconds = 30
     hold_seconds = 0
     voices = 5
     trail_keep = .82

@@ -25,7 +25,7 @@ def sample_params(rng):
 
 class Sim:
     fps = 60
-    max_seconds = 44
+    max_seconds = 30
     hold_seconds = 0.0
     use_trails = True
     glow_gain = 1.1
