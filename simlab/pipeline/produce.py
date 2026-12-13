@@ -56,12 +56,16 @@ def slot_time(slot_hour_local: dt.datetime, kind):
 
 def slot_kind(cand):
     """Which kind ('2d'/'3d') a local slot hour gets, or None if no video is posted then.
-    With post_slots_local the daily slots alternate 2D, 3D, 2D, ... continuing across days."""
+    With post_slots_local the daily slots alternate 2D, 3D, 2D, ... continuing across days
+    (with an even number of slots the pattern flips every day)."""
     hours = CFG.get("post_slots_local")
     if hours:
         if cand.hour not in hours:
             return None
-        idx = cand.date().toordinal() * len(hours) + sorted(hours).index(cand.hour)
+        day = cand.date().toordinal()
+        idx = day * len(hours) + sorted(hours).index(cand.hour)
+        if len(hours) % 2 == 0:
+            idx += day          # even slot count: flip the pattern daily so every hour gets both kinds
         return "2d" if idx % 2 == 0 else "3d"
     kh = CFG.get("kind_local_hours")
     if kh:
@@ -276,6 +280,14 @@ def archive_clip(path, kind, slot):
         return None
 
 
+def cover_ms(facts):
+    """TikTok cover frame: the 3D flash-forward (the most intense moment) when there is one,
+    else ~3 s in (after the kicker line has gone, the scene is in full swing)."""
+    if facts.get("cover_s") is not None:
+        return int(float(facts["cover_s"]) * 1000)
+    return int(min(3000, facts.get("duration", 3) * 500))
+
+
 def cmd_publish(a):
     from simlab.pipeline import titles, zernio
     job = json.loads(Path(a.job).read_text())
@@ -286,7 +298,8 @@ def cmd_publish(a):
     record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
               "sig": job.get("sig"),
               "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
-              "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
+              "duration": meta["facts"].get("duration"), "teaser": bool(meta["facts"].get("teaser")),
+              "payoff": meta["facts"].get("payoff"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
     if not CFG.get("posting_enabled") and not a.force:
         print("posting disabled: not scheduling")
         (out / "title.json").write_text(json.dumps(t, indent=1))
@@ -297,7 +310,7 @@ def cmd_publish(a):
     res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
                                video_url=v_url, thumb_url=th_url,
                                youtube={"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None,
-                               tiktok={"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None,
+                               tiktok={"caption": t["tiktok_caption"], "cover_ms": cover_ms(meta["facts"])} if job["tiktok"] else None,
                                cfg=CFG)
     record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"], video_url=v_url)
     record["asset"] = archive_clip(out / "video.mp4", job["kind"], job["slot"])

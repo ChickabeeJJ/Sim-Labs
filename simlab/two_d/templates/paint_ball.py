@@ -27,7 +27,7 @@ def sample_params(rng):
 class Sim:
     fps = 60
     max_seconds = 90
-    hold_seconds = 2.2
+    hold_seconds = 1.5
 
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
@@ -127,11 +127,17 @@ class Sim:
                 new = m & ~sub & self.target[y0:y1, x0:x1]
                 self.n_left -= int(new.sum())
                 sub |= m
-        if self.n_left <= 0:
+        if self.n_left <= 0 and self.end_t is None:
             self.end_t = self.t + 0.4
+            self.payoff_at = self.t
             self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1,
                                 "pitch": scale_freq(12, self.P["root"], self.P["scale"])})
             self.events.append({"t": self.t + .05, "kind": "shatter", "intensity": .5})
+
+    def payoff(self):
+        if getattr(self, "payoff_at", None) is None:
+            return None
+        return "100% PAINTED!", self.payoff_at
 
     def quality(self):
         return self.end_t is not None and 12 < self.t < 75

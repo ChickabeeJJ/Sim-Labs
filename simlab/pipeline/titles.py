@@ -120,6 +120,21 @@ def offline(template, f, rng):
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
+    elif template == "escape_spawn":
+        g = _n(f.get("target", 500))
+        T += ["Every escape = 2 new balls", f"1 ball to {g} balls: every escape makes two",
+              f"How long until there are {g} balls?", "Each ball that escapes becomes two",
+              f"Escape the ring, double the balls: race to {g}"]
+    elif template == "colour_war":
+        cs = f.get("colours", ["Red", "Blue"])
+        T += ["Which colour wins?", f"{' vs '.join(cs)}: who paints the most?",
+              f"{len(cs)} colours, {f.get('seconds', 25)} seconds, one winner", "Colour war: pick your colour",
+              f"{cs[0]} vs {cs[-1]}: who takes the circle?" if len(cs) == 2 else f"{len(cs)}-colour paint war"]
+    elif template == "polygon_sides":
+        T += ["Every bounce adds a side", f"Triangle to {f.get('target', 30)} sides, one bounce at a time"
+              if f.get("start", 3) == 3 else f"Square to {f.get('target', 30)} sides, one bounce at a time",
+              f"How many bounces to make a circle?", "This shape gains a side every hit",
+              f"From {f.get('start', 3)} sides to {f.get('target', 30)}"]
     if template == "pendulum_wave3d":
         T += [f"{f['stages'][0]}, one hypnotic pattern", "The 3D pendulum wave", "Chrome pendulums falling in and out of sync"]
     if not T and f.get("stages"):
@@ -144,15 +159,23 @@ def _caption(template, title, rng):
     return f"{title}. {rng.choice(lines[k])}"
 
 
+# outcome facts are withheld from the title writer: a title that gives away the ending kills retention
+SPOILERS = {"payoff", "winner", "winner_side", "left_final", "right_final", "escaped_layers", "escaped", "covered",
+            "filled", "final_spread", "peak_bin", "cover_s", "teaser", "render_seconds", "per_frame_s", "events",
+            "sim_seconds", "finished", "winner_share"}
+
+
 def _llm(template, facts, recent, model):
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_MODELS_TOKEN")
     if not tok:
         return None
     sys_p = ("You write titles for short, minimalist physics-simulation videos (YouTube Shorts / TikTok). "
              "Rules: max 70 characters; curiosity hook; no clickbait lies: only use the facts given; "
-             "at most one emoji, usually none; no hashtags in the title; avoid repeating any recent title. "
+             "at most one emoji, usually none; no hashtags in the title; avoid repeating any recent title; "
+             "never reveal the ending (who wins, whether it makes it): tease it so people watch to the end. "
              "Return JSON: {\"title\": str, \"caption\": str (one short sentence)}.")
-    user = json.dumps({"format": template, "facts": facts, "recent_titles": recent[-25:]})
+    user = json.dumps({"format": template, "facts": {k: v for k, v in facts.items() if k not in SPOILERS},
+                       "recent_titles": recent[-25:]})
     body = json.dumps({"model": model, "temperature": 0.95, "max_tokens": 120,
                        "response_format": {"type": "json_object"},
                        "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": user}]}).encode()
@@ -206,6 +229,9 @@ META = {
     "orbit_string": ("math string art", ["#math", "#stringart"], "loop"),
     "paint_ball": ("bouncing ball fills the circle", ["#bouncingball", "#asmr"], "guess"),
     "harmonograph": ("harmonograph math art", ["#math", "#art"], "loop"),
+    "escape_spawn": ("multiplying balls simulation", ["#ballescape", "#bouncingball"], "guess"),
+    "colour_war": ("colour war simulation", ["#colorwar", "#bouncingball"], "race"),
+    "polygon_sides": ("bouncing ball shape simulation", ["#bouncingball", "#geometry"], "guess"),
     "cuts": ("3D cutting simulation", ["#asmr", "#3danimation"], "cut"),
     "softness": ("soft body simulation", ["#softbody", "#3danimation"], "level"),
     "dragon": ("dragon curve fractal", ["#fractal", "#math"], "level"),

@@ -5,7 +5,7 @@ import numpy as np
 
 from simlab.common.audio import scale_freq
 from simlab.two_d.arena import Arena, Fragments, rainbow_rings
-from simlab.two_d.canvas import hsv
+from simlab.two_d.canvas import colour_name, hsv
 
 NAME = "escape_rings"
 CX, CY = 540, 1000
@@ -33,8 +33,8 @@ def sample_params(rng):
 
 class Sim:
     fps = 60
-    max_seconds = 58
-    hold_seconds = 1.8
+    max_seconds = 46
+    hold_seconds = 1.2
 
     def __init__(self, P, rng):
         self.P, self.rng = P, rng
@@ -47,7 +47,7 @@ class Sim:
             a = rng.uniform(0, 2 * math.pi)
             v = np.array([math.cos(a), math.sin(a)]) * P["speed"] * (0.4 if P["gravity"] else 1)
             self.arena.add_balls([CX + rng.uniform(-20, 20), CY + rng.uniform(-20, 20)], v, P["ball_r"], cols[k])
-        self.ball_names = ["White", "Blue", "Gold"]
+        self.ball_names = [colour_name(c) for c in cols[:P["n_balls"]]]
         self.frags = Fragments()
         self.events = []
         self.note_i = 0
@@ -56,6 +56,7 @@ class Sim:
         self.escapes = 0
         self.escape_by = [0] * P["n_balls"]
         self.end_t = None
+        self.payoff_at = None
         self.bed = {"root": P["root"] / 2, "scale": P["scale"], "level": 0.05}
 
     @property
@@ -84,14 +85,15 @@ class Sim:
                 self.events.append({"t": self.t, "kind": "note", "timbre": "bell",
                                     "pitch": scale_freq(10 + self.escapes % 5, P["root"], P["scale"]), "intensity": .7})
                 if all(not r.alive for r in A.rings) and self.end_t is None:
-                    self.end_t = self.t + 1.2
+                    self.end_t = self.t + 0.7
+                    self.payoff_at = self.t
                     self.events.append({"t": self.t + .05, "kind": "whoosh", "intensity": .8})
-        # pacing: if the escape rate is too slow to finish by ~46 s, the inner
+        # pacing: if the escape rate is too slow to finish by ~34 s, the inner
         # gap slowly widens (keeps every video a complete story)
         _, inner = A.inner()
         if inner is not None and self.t > 4:
             left = sum(r.alive for r in A.rings)
-            need = left / max(1.0, 46 - self.t)
+            need = left / max(1.0, 34 - self.t)
             have = self.escapes / self.t
             if have < need:
                 inner.gap_half = min(1.7, inner.gap_half + 0.3 * dt)
@@ -104,8 +106,29 @@ class Sim:
         A = self.arena
         return {"layers": self.P["n_rings"], "escaped_layers": self.escapes,
                 "escaped": all(not r.alive for r in A.rings), "balls": self.P["n_balls"],
-                "winner": self.ball_names[int(np.argmax(self.escape_by))] if self.P["n_balls"] > 1 else None,
+                "winner": self.winner(),
                 "gravity": bool(self.P["gravity"])}
+
+    def quality(self):
+        # every published video has its payoff: all rings broken before the time limit
+        return self.payoff_at is not None
+
+    def winner(self):
+        """Name of the ball that broke the most rings (None for a single ball or a tie)."""
+        if self.P["n_balls"] < 2:
+            return None
+        best = max(self.escape_by)
+        if self.escape_by.count(best) > 1:
+            return None
+        return self.ball_names[self.escape_by.index(best)]
+
+    def payoff(self):
+        if self.payoff_at is None:
+            return None
+        if self.P["n_balls"] == 1:
+            return "ESCAPED!", self.payoff_at
+        w = self.winner()
+        return (f"{w.upper()} WINS!" if w else "IT'S A TIE!"), self.payoff_at
 
     def draw(self, c, t):
         A, P = self.arena, self.P

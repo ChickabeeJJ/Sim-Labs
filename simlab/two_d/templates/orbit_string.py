@@ -24,7 +24,7 @@ def sample_params(rng):
 class Sim:
     fps = 60
     hold_seconds = 1.0
-    max_seconds = 46
+    max_seconds = 36
     glow_gain = 1.2
 
     def __init__(self, P, rng):

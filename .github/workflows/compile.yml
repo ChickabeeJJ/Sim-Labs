@@ -1,10 +1,12 @@
 name: weekly-compilation
-# Builds "Compilation #N" (every video posted that week, 16:9, chapters + thumbnail) and
-# schedules it as a long-form YouTube video. Started by the heartbeat when due; the cron is
-# a backup.
+# Builds "Compilation #N" (the week's best videos, 16:9, under 15 min, chapters + thumbnail)
+# and schedules it as a long-form YouTube video; rebuilds it if YouTube/Zernio reports the
+# scheduled one as failed. Started by the heartbeat when due; the crons are a backup and fall
+# inside the 30 h build window before Sunday 22:00 SGT (= 14:00 UTC).
 on:
   schedule:
-    - cron: "23 4 * * 6"
+    - cron: "23 2 * * 0"
+    - cron: "53 8 * * 0"
   workflow_dispatch:
     inputs:
       preview:

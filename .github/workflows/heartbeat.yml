@@ -32,6 +32,7 @@ jobs:
       - name: Wake producers with open slots
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY }}
         run: |
           for k in 2d 3d; do
             n=$(python -m simlab.pipeline.produce open --kind $k | tail -1)

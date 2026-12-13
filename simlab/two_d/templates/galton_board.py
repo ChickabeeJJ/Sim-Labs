@@ -23,7 +23,7 @@ def sample_params(rng):
 class Sim:
     fps = 60
     max_seconds = 58
-    hold_seconds = 2.5
+    hold_seconds = 1.4
     voices = 3
 
     def __init__(self, P, rng):
@@ -125,7 +125,15 @@ class Sim:
         self.balls = alive
         if self.end_t is None and self.spawned >= self.max_balls and not self.balls:
             self.end_t = self.t + 1.0
+            self.payoff_at = self.t
             self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1, "pitch": scale_freq(12, P["root"], P["scale"])})
+
+    def payoff(self):
+        if getattr(self, "payoff_at", None) is None:
+            return None
+        if self.P["bias"] == .5:
+            return "PERFECT BELL CURVE!", self.payoff_at
+        return ("IT LEANS RIGHT!" if self.P["bias"] > .5 else "IT LEANS LEFT!"), self.payoff_at
 
     def facts(self):
         return {"balls": int(self.counts.sum()), "rows": self.rows, "peak_bin": int(np.argmax(self.counts)),

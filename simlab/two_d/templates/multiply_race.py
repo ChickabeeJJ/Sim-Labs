@@ -57,7 +57,7 @@ def sample_params(rng):
     else:
         a, b, n_rings, g = (2, "sq"), (1, "x10"), 10, 1.6
     return {"left": list(a), "right": list(b), "n_rings": n_rings,
-            "target_s": float(rng.uniform(20, 27)), "hp_growth": g,
+            "target_s": float(rng.uniform(16, 22)), "hp_growth": g,
             "gap_half": float(rng.uniform(.30, .42)), "omega": float(rng.uniform(.8, 1.4)),
             "speed": float(rng.uniform(520, 680)), "layer_time": float(rng.uniform(2.4, 3.2)), "hue0": float(rng.random()),
             "scale": str(rng.choice(["pentatonic", "lydian", "major"])), "root": float(rng.choice([220.0, 246.9, 261.6])),
@@ -104,7 +104,7 @@ class Side:
 class Sim:
     fps = 60
     max_seconds = 60
-    hold_seconds = 2.5
+    hold_seconds = 1.0
     voices = 3
 
     def __init__(self, P, rng):
@@ -165,13 +165,21 @@ class Sim:
                     self.events.append({"t": self.t, "kind": "whoosh", "intensity": .7, "pan": S.pan})
                     if self.win is None:            # first to break every wall wins...
                         self.win = si
-                        self.end_t = self.t + 8.0       # ...but let the other side finish its run
+                        self.end_t = self.t + 4.0       # ...but let the other side finish its run
+                        self.payoff_at = self.t
                     else:
                         self.end_t = min(self.end_t, self.t + 2.0)
             S.frags.step(dt)
         if self.end_t is None and self.t >= self.max_seconds - self.hold_seconds - 0.5:
             self.win = self.winner()                     # time limit: furthest progress wins
             self.end_t = self.t
+
+    def payoff(self):
+        if getattr(self, "payoff_at", None) is None or self.win is None:
+            return None
+        S = self.sides[self.win]
+        rule = RULES[S.rule][1]
+        return f"{rule if rule[0] in 'x+' else rule.upper()} WINS!", self.payoff_at
 
     def quality(self):
         return self.win is not None and any(S.finish_t is not None for S in self.sides)

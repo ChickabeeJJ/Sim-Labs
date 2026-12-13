@@ -22,7 +22,7 @@ def sample_params(rng):
 
 class Sim:
     fps = 60
-    max_seconds = 45
+    max_seconds = 36
     hold_seconds = 0
     voices = 5
     trail_keep = .82
@@ -116,9 +116,14 @@ class Sim:
         if self.t_div is None and self.spread > 30:
             self.t_div = self.t
 
+    payoff_hold = 2.4          # mid-video payoff: the banner leaves again
+
+    def payoff(self):
+        return None if self.t_div is None else ("CHAOS!", self.t_div)
+
     def quality(self):
         # the payoff is the split: it must happen, but not instantly
-        return self.t_div is not None and 4 <= self.t_div <= 24
+        return self.t_div is not None and 3 <= self.t_div <= 17
 
     def facts(self):
         return {"split_at_s": None if self.t_div is None else round(self.t_div, 1), "balls": self.P["n"], "eps": self.P["eps"], "shape": self.P["shape"], "final_spread": round(self.spread, 1)}

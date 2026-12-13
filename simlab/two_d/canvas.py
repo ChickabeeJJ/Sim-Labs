@@ -33,6 +33,19 @@ def hsv(h, s=0.85, v=1.0):
     return np.array(colorsys.hsv_to_rgb(h % 1.0, s, v), dtype=np.float32)
 
 
+def colour_name(rgb):
+    """Plain-English name of a colour as people see it (used in winner text and titles)."""
+    r, g, b = (float(x) for x in np.asarray(rgb, np.float32)[:3])
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    if s < 0.25:
+        return "White" if v > 0.6 else "Grey"
+    for upper, name in ((0.04, "Red"), (0.11, "Orange"), (0.19, "Yellow"), (0.45, "Green"), (0.53, "Cyan"),
+                        (0.72, "Blue"), (0.83, "Purple"), (0.95, "Pink"), (1.01, "Red")):
+        if h < upper:
+            return name
+    return "Red"
+
+
 PALETTES = {
     # background, foreground/ring, accent list (cycled)
     "midnight": ("#07080c", "#e8ecf4", None),

@@ -34,7 +34,7 @@ def deriv(s, L1=1.0, L2=1.0, m1=1.0, m2=1.0):
 
 class Sim:
     fps = 60
-    max_seconds = 40
+    max_seconds = 34
     hold_seconds = 0
     trail_keep = .9
     voices = 3

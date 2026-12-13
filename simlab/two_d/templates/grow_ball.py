@@ -24,8 +24,8 @@ def sample_params(rng):
 
 class Sim:
     fps = 60
-    max_seconds = 56
-    hold_seconds = 2.0
+    max_seconds = 44
+    hold_seconds = 0.9
 
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
@@ -58,8 +58,8 @@ class Sim:
         if self.end_t is not None:
             self.frags.step(dt)
             return
-        # adaptive pacing: steer the growth per bounce so the fill lands at ~38 s
-        target = np.clip((self.t - 1.5) / 36.5, 0, 1)
+        # adaptive pacing: steer the growth per bounce so the fill lands at ~29 s
+        target = np.clip((self.t - 1.5) / 27.0, 0, 1)
         for kind, *info in A.step(dt, self.t):
             if kind != "bounce":
                 continue
@@ -82,6 +82,7 @@ class Sim:
                                 "pan": math.cos(ang) * .6})
             if f > 0.985:
                 self.end_t = self.t + 1.2
+                self.payoff_at = self.t
                 self.frags.burst_point(CX, CY, A.col[0], self.rng, n=900, speed=1100)
                 self.events.append({"t": self.t, "kind": "shatter", "intensity": 1})
                 self.events.append({"t": self.t, "kind": "note", "timbre": "bell", "intensity": 1,
@@ -89,6 +90,14 @@ class Sim:
                 break
         self.hist.append((A.p[0].copy(), A.r[0], A.col[0].copy()))
         del self.hist[:-8]
+
+    def quality(self):
+        return getattr(self, "payoff_at", None) is not None
+
+    def payoff(self):
+        if getattr(self, "payoff_at", None) is None:
+            return None
+        return ("FILLED!" if self.P["mode"] == "grow" else "NO ROOM LEFT!"), self.payoff_at
 
     def facts(self):
         return {"mode": self.P["mode"], "bounces": self.bounces, "filled": round(self.ratio() * 100, 1),
