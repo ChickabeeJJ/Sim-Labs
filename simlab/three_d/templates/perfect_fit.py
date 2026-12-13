@@ -62,7 +62,8 @@ def build(P, shot, quality):
     # board: base plate + four rails around the slot
     stone = P["look"] in ("marble", "pastel")
     board_m = (bl.textured("board", "concrete") if stone else
-               bl.wood_material("board", "#efe6d8", "#cdbb9f", scale=1.6, rough=.5))
+               (bl.wood_material("board", "#6e4a33", "#4a2f1f", scale=1.6, rough=.5) if P["look"] == "ash"
+                else bl.wood_material("board", "#efe6d8", "#cdbb9f", scale=1.6, rough=.5)))
     base = bl.prism("base", [(-W / 2 - rim, -D / 2 - rim), (W / 2 + rim, -D / 2 - rim),
                              (W / 2 + rim, D / 2 + rim), (-W / 2 - rim, D / 2 + rim)], 0.0, top - th, bevel=0.01)
     bl.assign(base, board_m)
@@ -73,8 +74,8 @@ def build(P, shot, quality):
     pcs = _pieces(P)
     n = len(pcs)
     rng = random.Random(P["seed"] + 7)
-    woods = {"rosewood": [("#b5654a", "#7a3a2a")], "ash": [("#e2cfa9", "#b89c70")],
-             "walnut": [("#8a5a3b", "#4e3020")],
+    woods = {"rosewood": [("#b5654a", "#7a3a2a"), ("#c97a5a", "#8c4a33")], "ash": [("#e2cfa9", "#b89c70"), ("#cfb084", "#a3804f")],
+             "walnut": [("#8a5a3b", "#4e3020"), ("#a06c47", "#63402a")],
              "mixed_wood": [("#e2cfa9", "#b89c70"), ("#b5654a", "#7a3a2a"), ("#8a5a3b", "#4e3020"), ("#d39b62", "#9c6634")]}
     cols = pal["cols"]
     events = []
