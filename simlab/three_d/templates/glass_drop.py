@@ -8,7 +8,7 @@ PATTERNS = ["line", "ring", "spiral", "pairs"]
 def sample_params(rng):
     from simlab.three_d import kit
     return {"n": int(rng.integers(4, 8)), "pattern": str(rng.choice(PATTERNS)), "pal": kit.pal_param(rng),
-            "floor": str(rng.choice(["honeycomb", "honeycomb", "checker"])), "r": float(rng.uniform(0.12, 0.16)),
+            "floor": str(rng.choice(["honeycomb", "honeycomb", "checker"])), "r": float(rng.uniform(0.2, 0.26)),
             "finale": str(rng.choice(["gold", "chrome"])), "seed": int(rng.integers(1 << 30)),
             "tile_pal": int(rng.integers(0, 6))}
 
@@ -34,7 +34,7 @@ def _spots(P):
     import math
     n, pat = P["n"], P["pattern"]
     if pat == "line":
-        return [((i - (n - 1) / 2) * 0.42, 0.25) for i in range(n)]
+        return [((i - (n - 1) / 2) * 0.5, 0.25) for i in range(n)]
     if pat == "ring":
         return [(0.85 * math.cos(2 * math.pi * i / n + .3), 0.85 * math.sin(2 * math.pi * i / n + .3)) for i in range(n)]
     if pat == "spiral":
@@ -94,7 +94,7 @@ def build(P, shot, quality):
     for i, (sx, sy) in enumerate(spots):
         f = i / max(1, P["n"] - 1) * (len(cols) - 1)
         col = cols[min(int(round(f)), len(cols) - 1)]
-        gm = bl.glass_material(f"g{i}", tint=col, edge=col, density=6.0)
+        gm = bl.glass_material(f"g{i}", tint=col, edge=col, density=2.5)
         ball = kit.sphere(R, (sx, sy, 3.0), f"ball{i}", seg=48)
         bl.assign(ball, gm)
         tl = lands[i]
@@ -110,8 +110,8 @@ def build(P, shot, quality):
             z = 0.06 + R + h - min(h, 9.81 * tt * tt / 2)
             ball.location = (sx, sy, z)
             ball.keyframe_insert("location", frame=fl - nf + k)
-        bl.burst(ball, fl + 1, (sx, sy, 0.06 + R * 0.9), R * 0.85, gm, count=int(380 + 60 * R * 10),
-                 speed=2.4, drop_r=0.02, shard=True)
+        bl.burst(ball, fl + 1, (sx, sy, 0.06 + R * 0.9), R * 0.85, gm, count=int(110 + 200 * R),
+                 speed=1.5, drop_r=0.05, shard=True)
         events += bl.burst_events(tl + 1 / 30, n=10, kind="shatter")
     # finale: a giant metal ball lands in the middle, tiles under it dip
     GR = 0.42
@@ -143,5 +143,5 @@ def build(P, shot, quality):
     events += [{"t": finale_t, "kind": "thud", "intensity": 1.0, "gain": 1.4},
                {"t": finale_t, "kind": "metal", "intensity": 0.7, "pitch": 140.0},
                {"t": finale_t + 0.06, "kind": "glass", "intensity": 0.4, "gain": 0.5}]
-    kit.cam((0.0, -3.9, 3.3), (0, 0.15, 0.25), lens=36)
+    kit.cam((0.0, -3.2, 2.7), (0, 0.1, 0.35), lens=38)
     return {"track": [], "events": events}

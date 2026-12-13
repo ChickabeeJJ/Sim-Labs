@@ -117,8 +117,8 @@ def shape_mask(name):
 
 
 def sample_params(rng):
-    return {"shape": str(rng.choice(sorted(SHAPES))), "r": float(rng.uniform(7, 9)), "speed": float(rng.uniform(380, 450)),
-            "cap": int(rng.choice([80, 96, 128])), "hue0": float(rng.random()), "hue_spread": float(rng.uniform(.25, .6)),
+    return {"shape": str(rng.choice(sorted(SHAPES))), "r": float(rng.uniform(7, 9)), "speed": float(rng.uniform(300, 350)),
+            "cap": int(rng.choice([56, 64, 80])), "hue0": float(rng.random()), "hue_spread": float(rng.uniform(.25, .6)),
             "scale": str(rng.choice(["pentatonic", "lydian", "major"])), "root": float(rng.choice([220.0, 246.9, 261.6])),
             "bg": str(rng.choice(["#06070b", "#0a0a12", "#04081a"])), "neon": bool(rng.random() < 0.5)}
 
@@ -158,6 +158,11 @@ class Sim:
         paintable = cv2.dilate(reach, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) > 0
         self.target_q = cv2.resize((paintable & self.mask).astype(np.uint8), (W // Q, H // Q),
                                    interpolation=cv2.INTER_AREA) > 0
+        # judge only cells that are mostly paintable (edge slivers are covered by the stroke
+        # antialiasing anyway and would otherwise leave a needle-hunt at 99.9%)
+        full = cv2.resize(((paintable & self.mask) * 255).astype(np.uint8), (W // Q, H // Q),
+                          interpolation=cv2.INTER_AREA) >= 128
+        self.target_q = full if full.sum() > 0.9 * self.target_q.sum() else self.target_q
         self.n_target = int(self.target_q.sum())
         self.cov_q = np.zeros((H // Q, W // Q), np.uint8)
         self.paint = np.zeros((H, W, 3), np.uint8)
@@ -187,7 +192,7 @@ class Sim:
     def _aim(self, bi, ang, prob=1.0):
         """Late in the fill, send balls toward a still-empty spot they can see (straight line
         inside the shape), so the last percent doesn't drag on."""
-        if self.coverage() < 0.985:
+        if self.coverage() < 0.97:
             return ang
         if self.t - getattr(self, "_holes_t", -9) > 0.2:
             self._holes_t = self.t
@@ -245,9 +250,9 @@ class Sim:
             vx, vy = self.v[bi, 0].copy(), self.v[bi, 1].copy()
             self.v[bi, 0], self.v[bi, 1] = c * vx - s * vy, s * vx + c * vy
             self.bounces += len(bi)
-            if self.coverage() > 0.985:
+            if self.coverage() > 0.97:
                 sp = np.hypot(self.v[bi, 0], self.v[bi, 1])
-                aim = self._aim(bi, np.arctan2(self.v[bi, 1], self.v[bi, 0]), prob=0.5)
+                aim = self._aim(bi, np.arctan2(self.v[bi, 1], self.v[bi, 0]), prob=1.0)
                 self.v[bi, 0], self.v[bi, 1] = np.cos(aim) * sp, np.sin(aim) * sp
             room = P["cap"] - len(self.p)
             if room > 0:                                   # 1 bounce = 2 balls
@@ -273,7 +278,7 @@ class Sim:
             a = (int(self.prev[i, 0]), int(self.prev[i, 1]))
             b = (int(self.p[i, 0]), int(self.p[i, 1]))
             cv2.line(self.paint, a, b, col, int(2 * r), cv2.LINE_AA)
-            cv2.line(self.cov_q, (a[0] // Q, a[1] // Q), (b[0] // Q, b[1] // Q), 1, max(1, int(2 * r / Q)))
+            cv2.line(self.cov_q, (a[0] // Q, a[1] // Q), (b[0] // Q, b[1] // Q), 1, max(1, int(round((2 * r + Q) / Q))))
         if self.coverage() >= 0.9999 and self.done_t is None:
             self.done_t = self.t
             self.end_t = self.t + 0.1
@@ -285,7 +290,7 @@ class Sim:
                                     "pitch": scale_freq(7 + k * 2, P["root"], P["scale"])})
 
     def quality(self):
-        return self.done_t is not None and 8 < self.done_t < 32
+        return self.done_t is not None and 6 < self.done_t < 32
 
     def facts(self):
         return {"shape": self.P["shape"], "emoji": SHAPES[self.P["shape"]][0], "label": SHAPES[self.P["shape"]][1],

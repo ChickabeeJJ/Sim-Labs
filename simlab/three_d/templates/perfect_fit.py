@@ -5,7 +5,7 @@ NAME = "perfect_fit"
 DIRECT = True
 
 GRIDS = [(4, 4), (5, 4), (6, 4), (5, 5), (6, 5)]
-LOOKS = ["rosewood", "ash", "walnut", "mixed_wood", "pastel", "marble"]
+LOOKS = ["rosewood", "ash", "walnut", "mixed_wood", "mixed_wood", "pastel"]
 MOVES = ["drop", "spin", "slide"]
 
 

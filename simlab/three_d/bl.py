@@ -1044,14 +1044,15 @@ def wood_material(name, light="#d9b48a", dark="#9c6b43", scale=3.0, rough=0.42, 
     b = nt.nodes.get("Principled BSDF")
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (scale * 0.35, scale * 6.0, scale * 0.35)
+    mp.inputs["Scale"].default_value = (scale * 0.5, scale * 1.6, scale * 0.5)
     mp.inputs["Rotation"].default_value = (0, 0, rot)
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     wv = nt.nodes.new("ShaderNodeTexWave")
     wv.wave_type = "RINGS"
     wv.inputs["Scale"].default_value = 2.2
-    wv.inputs["Distortion"].default_value = 6.0
-    wv.inputs["Detail"].default_value = 4.0
+    wv.inputs["Distortion"].default_value = 2.5
+    wv.inputs["Detail"].default_value = 1.5
+    wv.inputs["Detail Roughness"].default_value = 0.4
     nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
     rp = nt.nodes.new("ShaderNodeValToRGB")
     rp.color_ramp.elements[0].color = hex_rgba(dark)
