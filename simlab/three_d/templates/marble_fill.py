@@ -100,7 +100,7 @@ def _sim(key):
     A = np.zeros((len(track), n), bool)
     for f, p in enumerate(track):
         T[f, : len(p)] = p
-        A[f, : len(p)] = True
+        A[f, : len(p)] = p[:, 1] > 30            # anything that bounced out and fell is gone
     for (t0, n_, wv) in waves:
         events.append({"t": t0, "kind": "whoosh", "intensity": .2 + .1 * wv})
     return {"track": T, "alive": A, "wave": wave, "pts": pts, "top": top, "full_t": full_t, "events": events,
