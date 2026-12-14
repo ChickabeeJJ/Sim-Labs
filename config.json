@@ -8,6 +8,7 @@
   "tiktok_local_hours": [
     1,
     7,
+    13,
     19
   ],
   "jitter_minutes": {
@@ -87,12 +88,14 @@
   "youtube_local_hours": [
     1,
     7,
+    13,
     19
   ],
   "_note_platform_hours": "3 videos/day, each posted to BOTH YouTube Shorts and TikTok (see docs/growth_playbook.md): 01:00 SGT = US lunch / Europe evening, 07:00 SGT = US evening (just before the 7-9 pm peak), 19:00 SGT = Asia/Australia evening. Slots alternate 2D/3D across days.",
   "post_slots_local": [
     1,
     7,
+    13,
     19
   ],
   "compilation": {
