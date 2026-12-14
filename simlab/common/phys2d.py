@@ -58,6 +58,7 @@ class World:
         self._alloc(cap)
         self.set_walls(np.zeros((0, 5)))
         self.ev_min = 60.0
+        self.bounds = (-400, -2000, 1480, 2400)       # world box (px); None = unlimited
 
     def _alloc(self, cap):
         old = getattr(self, "x", None)
@@ -119,6 +120,12 @@ class World:
                      float(self.g[0]), float(self.g[1]), float(dt), int(substeps), int(iters),
                      float(self.e_ball), float(self.mu_ball), float(self.damping), float(self.ev_min),
                      _p(ev, ctypes.c_int), _p(evs), evmax)
+        if self.bounds is not None:          # drop balls that left the world (escaped / fell off)
+            x0, y0, x1, y1 = self.bounds
+            a = self.active[: self.n] > 0
+            out = a & ((self.x[: self.n] < x0) | (self.x[: self.n] > x1) | (self.y[: self.n] < y0) | (self.y[: self.n] > y1)
+                       | ~np.isfinite(self.x[: self.n]) | ~np.isfinite(self.y[: self.n]))
+            self.active[: self.n][out] = 0
         ev = ev[: 3 * k].reshape(-1, 3)
         return [(int(a), int(b), int(c), float(s)) for (a, b, c), s in zip(ev, evs[:k])]
 

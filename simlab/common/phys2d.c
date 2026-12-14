@@ -86,7 +86,7 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
         /* ---- ball grid */
         xmin = 1e30; ymin = 1e30; xmax = -1e30; ymax = -1e30;
         int na = 0;
-        for (int i = 0; i < n; i++) if (active[i]) {
+        for (int i = 0; i < n; i++) if (active[i] && fabs(x[i]) < 20000 && fabs(y[i]) < 20000) {
             na++; if (x[i] < xmin) xmin = x[i]; if (x[i] > xmax) xmax = x[i]; if (y[i] < ymin) ymin = y[i]; if (y[i] > ymax) ymax = y[i];
         }
         int gw = 1, gh = 1;
@@ -100,7 +100,7 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
             grid_need(&gb, gw * gh, n);
             memset(gb.start, 0, sizeof(int) * (gw * gh + 1));
             for (int i = 0; i < n; i++) {
-                if (!active[i]) { gb.cell[i] = -1; continue; }
+                if (!active[i] || !(fabs(x[i]) < 20000 && fabs(y[i]) < 20000)) { gb.cell[i] = -1; continue; }
                 int c = (int)((y[i] - ymin) / bcs) * gw + (int)((x[i] - xmin) / bcs);
                 gb.cell[i] = c; gb.start[c + 1]++;
             }
@@ -120,7 +120,7 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
                 if (s1 > s0) { vx[i] *= s0 / s1; vy[i] *= s0 / s1; }
             }
             if (use_grid) for (int i = 0; i < n; i++) {
-                if (!active[i]) continue;
+                if (!active[i] || gb.cell[i] < 0) continue;
                 int ci = gb.cell[i] % gw, ri = gb.cell[i] / gw;
                 for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {
                     int cc = ci + dc, rr = ri + dr;
