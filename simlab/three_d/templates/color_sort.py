@@ -14,14 +14,14 @@ G = 9810.0                      # mm/s^2
 R = 11.0                        # marble radius (mm)
 PIV = (0.0, 1010.0)             # chute pivot (x, z) mm
 LEN = 330.0                     # chute length
-TUBE_TOP, TUBE_BOT = 640.0, 60.0
+TUBE_TOP, TUBE_BOT = 640.0, 360.0     # short tubes: marbles stack in a neat single column
 COLS = ["#ff4d5e", "#ff9f1c", "#ffd23f", "#2ecf72", "#3d7bff", "#a35cff"]
 
 
 def sample_params(rng):
     k = int(rng.choice([4, 5]))
     return {"k": k, "per": 9 if k == 4 else 7, "seed": int(rng.integers(1 << 30)), "glass": False,
-            "bg": str(rng.choice(["#d9d9de", "#1b1c22", "#efe7dc"])), "side": float(rng.uniform(-0.3, 0.3))}
+            "bg": str(rng.choice(["#1b1c22", "#14161d", "#efe7dc"])), "side": float(rng.uniform(-0.3, 0.3))}
 
 
 def tubes_x(P):
@@ -59,7 +59,7 @@ def _sim(key):
     st.append(polyline_caps([(40, Y(1420)), (40, Y(1130)), (60, Y(1110))], 4))     # backstop over the funnel
     tx = tubes_x(P)
     for x in tx:
-        hw = R + 9
+        hw = R + 5.5     # wall capsules are 4 mm thick: 1.5 mm play, so marbles stack in one column
         st.append(polyline_caps([(x - 44, Y(TUBE_TOP + 60)), (x - hw, Y(TUBE_TOP)), (x - hw, Y(TUBE_BOT))], 4))
         st.append(polyline_caps([(x + 44, Y(TUBE_TOP + 60)), (x + hw, Y(TUBE_TOP)), (x + hw, Y(TUBE_BOT))], 4))
     st.append(polyline_caps([(tx[0] - 80, Y(TUBE_BOT - 5)), (tx[-1] + 80, Y(TUBE_BOT - 5))], 5))
@@ -231,7 +231,7 @@ def build(P, shot, quality):
     s = simulate(P)
     F = shot["frames"]
     bl.reset(frames=F, samples=28, quality=quality)
-    dark = P["bg"] == "#1b1c22"
+    dark = P["bg"] in ("#1b1c22", "#14161d")
     bl.studio(P["bg"], light="dramatic" if dark else "soft")
     mm = 0.001
     zoff = 0.0
@@ -264,7 +264,7 @@ def build(P, shot, quality):
     # (alpha, not refraction: refractive glass blocks direct light in Cycles and the marbles go black)
     tube_m = bl.material("tubeclear", "#ffffff", "glossy", rough=0.03)
     tb = tube_m.node_tree.nodes.get("Principled BSDF")
-    tb.inputs["Alpha"].default_value = 0.13
+    tb.inputs["Alpha"].default_value = 0.07
     dep = (2 * R + 10) * mm
 
     def seg(x0, z0, x1, z1, th, mat, d=dep):
@@ -284,15 +284,15 @@ def build(P, shot, quality):
     seg(-60, 1110, -(R + 6), PIV[1], 6, glass)
     seg(60, 1110, (R + 6), PIV[1], 6, glass)
     for x in tubes_x(P):
-        hw = R + 9
+        hw = R + 5.5     # wall capsules are 4 mm thick: 1.5 mm play, so marbles stack in one column
         seg(x - 44, TUBE_TOP + 60, x - hw, TUBE_TOP, 4, glass)
         seg(x + 44, TUBE_TOP + 60, x + hw, TUBE_TOP, 4, glass)
-        bpy.ops.mesh.primitive_cylinder_add(radius=(hw + 2) * mm, depth=(TUBE_TOP - TUBE_BOT) * mm, end_fill_type="NOTHING",
+        bpy.ops.mesh.primitive_cylinder_add(radius=(hw - 2.5) * mm, depth=(TUBE_TOP - TUBE_BOT) * mm, end_fill_type="NOTHING",
                                             location=(x * mm, 0, (TUBE_TOP + TUBE_BOT) / 2 * mm))
         o = bpy.context.active_object
         bpy.ops.object.shade_smooth()
         sol = o.modifiers.new("wall", "SOLIDIFY")
-        sol.thickness = 0.0016
+        sol.thickness = 0.0012
         bl.assign(o, tube_m)
     tx_ = tubes_x(P)
     full_at = {c_: t_ for (t_, c_) in s["done_tubes"]}
@@ -341,12 +341,12 @@ def build(P, shot, quality):
     anim.drive(objs, track, extra=extra)
     xmin = (tx_[0] - 120) * mm
     xmax = (tx_[-1] + 120) * mm
-    cam = kit.frame(xmin, xmax, 0.0, 1.42, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
+    cam = kit.frame(xmin, xmax, (TUBE_BOT - 60) * mm, 1.47, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
     # slow push-in toward the tubes over the whole video
     try:
         import mathutils
         start = cam.location.copy()
-        tgt = mathutils.Vector((0.0, 0.0, 0.55))
+        tgt = mathutils.Vector((0.0, 0.0, (TUBE_BOT + TUBE_TOP) / 2 * mm))
         end = start + (tgt - start) * 0.22
         cam.keyframe_insert("location", frame=1)
         cam.location = end
