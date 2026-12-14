@@ -20,7 +20,7 @@ COLS = ["#ff4d5e", "#ff9f1c", "#ffd23f", "#2ecf72", "#3d7bff", "#a35cff"]
 
 def sample_params(rng):
     k = int(rng.choice([4, 5]))
-    return {"k": k, "per": 9 if k == 4 else 7, "seed": int(rng.integers(1 << 30)), "glass": bool(rng.random() < 0.5),
+    return {"k": k, "per": 9 if k == 4 else 7, "seed": int(rng.integers(1 << 30)), "glass": False,
             "bg": str(rng.choice(["#d9d9de", "#1b1c22", "#efe7dc"])), "side": float(rng.uniform(-0.3, 0.3))}
 
 
@@ -105,6 +105,8 @@ def _sim(key):
     t = 0.0
     kick_t = None
     fl_t = None
+    landed = [0] * k
+    done_tubes = []
     kz = KZ0
     next_release = 1.0
     in_flight = None
@@ -160,7 +162,14 @@ def _sim(key):
         else:
             fl_t = None
         if in_flight is not None and (-w.y[in_flight] < TUBE_TOP + 30 or t - fl_t > 1.5):
-            events.append({"t": t, "kind": "glass" if P["glass"] else "wood", "intensity": .3, "pitch": 1500.0})
+            c_ = int(colors[in_flight])
+            # clink pitched by colour, stepping up as that tube fills (a little tune per tube)
+            base = [523.25, 587.33, 659.25, 783.99, 880.0][c_ % 5]
+            events.append({"t": t, "kind": "glass", "intensity": .45, "pitch": base * 2 ** (landed[c_] / 12)})
+            landed[c_] += 1
+            if landed[c_] == per:
+                done_tubes.append((t, c_))
+                events.append({"t": t + .05, "kind": "note", "timbre": "bell", "intensity": .7, "pitch": base * 2})
             in_flight = None
             # the machine speeds up as it goes (but never faster than the chute can swing)
             next_release = t + max(0.05, 0.35 - len(released) * 0.008)
@@ -173,7 +182,10 @@ def _sim(key):
             done_t = t
         if done_t is not None and t > done_t + 2.5:
             break
-    return {"track": np.array(track), "angles": angles, "kz": kzs, "rail": rail, "colors": colors.tolist(), "gold": sorted(gold_flags),
+    if done_t is not None:
+        for q in range(6):
+            events.append({"t": done_t + .15 + q * .12, "kind": "note", "timbre": "bell", "intensity": .6, "pitch": 523.25 * 2 ** ([0, 4, 7, 12, 16, 19][q] / 12)})
+    return {"track": np.array(track), "angles": angles, "done_tubes": done_tubes, "kz": kzs, "rail": rail, "colors": colors.tolist(), "gold": sorted(gold_flags),
             "events": events, "done_t": done_t, "frames": len(track), "n": n}
 
 
@@ -277,9 +289,24 @@ def build(P, shot, quality):
         o = bpy.context.active_object
         bpy.ops.object.shade_smooth()
         sol = o.modifiers.new("wall", "SOLIDIFY")
-        sol.thickness = 0.0018
-        bl.assign(o, tube_m)
+        sol.thickness = 0.0016
+        bl.assign(o, glass)
     tx_ = tubes_x(P)
+    full_at = {c_: t_ for (t_, c_) in s["done_tubes"]}
+    for ci, x in enumerate(tx_):
+        cm = bl.material(f"cap{ci}", COLS[ci], "glossy", rough=.25)
+        bsdf = cm.node_tree.nodes.get("Principled BSDF")
+        bsdf.inputs["Emission Color"].default_value = bl.hex_rgba(COLS[ci])
+        em = bsdf.inputs["Emission Strength"]
+        fz = int(full_at.get(ci, 999) * FPS) + 1
+        for (f, v) in ((1, 0.0), (fz, 0.0), (fz + 3, 4.0), (fz + 20, 1.2)):
+            em.default_value = v
+            em.keyframe_insert("default_value", frame=max(1, min(f, F)))
+        bpy.ops.mesh.primitive_cylinder_add(radius=(R + 14) * mm, depth=0.022, location=(x * mm, 0, (TUBE_BOT - 6) * mm))
+        bpy.ops.object.shade_smooth()
+        bl.assign(bpy.context.active_object, cm)
+        bpy.ops.mesh.primitive_torus_add(major_radius=(R + 11) * mm, minor_radius=0.0025, location=(x * mm, 0, TUBE_TOP * mm))
+        bl.assign(bpy.context.active_object, cm)
     base = bl.box("base", ((tx_[-1] - tx_[0]) * mm + 0.16, 0.08, 0.05), (0, 0, (TUBE_BOT - 30) * mm), bevel=0.006)
     bl.assign(base, metal)
     kick = bl.box("kicker", (14 * mm, dep, 6 * mm), (-49.5 * mm, 0, 1290 * mm), bevel=0.001)
@@ -311,6 +338,17 @@ def build(P, shot, quality):
     anim.drive(objs, track, extra=extra)
     xmin = (tx_[0] - 120) * mm
     xmax = (tx_[-1] + 120) * mm
-    kit.frame(xmin, xmax, 0.0, 1.42, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
+    cam = kit.frame(xmin, xmax, 0.0, 1.42, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
+    # slow push-in toward the tubes over the whole video
+    try:
+        import mathutils
+        start = cam.location.copy()
+        tgt = mathutils.Vector((0.0, 0.0, 0.55))
+        end = start + (tgt - start) * 0.22
+        cam.keyframe_insert("location", frame=1)
+        cam.location = end
+        cam.keyframe_insert("location", frame=F)
+    except Exception:
+        pass
     anim.no_motion_blur()
     return {"track": [], "events": s["events"]}
