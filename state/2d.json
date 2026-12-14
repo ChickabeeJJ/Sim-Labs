@@ -526,6 +526,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797217914856_cc7897f81b0d11f7_video.mp4",
    "asset": "2d-20261215T13.mp4"
+  },
+  {
+   "slot": "2026-12-16T01:00:00+08:00",
+   "when": "2026-12-16T00:59:47+08:00",
+   "template": "gate_multiplier",
+   "seed": 1540271871,
+   "sig": "1ce9a6d18ce27c2c",
+   "title": "Wait for the GOLD x10 gate",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 29.92,
+   "created": "2026-12-14T15:27:25Z",
+   "post_id": "6b200ae1bf45fca9675c6021",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797262045706_8284b6ebb9970b20_video.mp4",
+   "asset": "2d-20261216T01.mp4"
   }
  ]
 }
