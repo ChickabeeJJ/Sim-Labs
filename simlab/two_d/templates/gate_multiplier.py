@@ -13,9 +13,9 @@ from simlab.two_d.canvas import hsv
 
 NAME = "gate_multiplier"
 W, H = 1080, 1920
-ROWS = [660, 960, 1260]
-CUP = (60, 1430, 1020, 1840)          # x0, y0, x1, y1
-GATE_W = 250
+ROWS = [600, 860, 1120]
+CUP = (60, 1270, 1020, 1840)          # x0, y0, x1, y1
+GATE_W = 330
 
 GOLD = np.array([1.0, 0.78, 0.28], np.float32)
 
@@ -29,8 +29,8 @@ def sample_params(rng):
     if rng.random() < 0.6:                      # one trap gate somewhere
         rows[int(rng.integers(0, 3))][int(rng.integers(0, 2))] = "/2"
     return {"rows": rows, "speeds": [float(v) for v in rng.uniform(0.35, 0.65, 3)],
-            "phase": [float(v) for v in rng.uniform(0, 6.28, 3)], "r": float(rng.uniform(6.0, 7.0)),
-            "target": int(rng.choice([1400, 1700, 2000])), "gold_row": int(rng.integers(1, 3)),
+            "phase": [float(v) for v in rng.uniform(0, 6.28, 3)], "r": float(rng.uniform(5.0, 5.6)),
+            "target": int(rng.choice([2800, 3200, 3600])), "gold_row": int(rng.integers(1, 3)),
             "hue0": float(rng.random()), "bg": str(rng.choice(["#06070c", "#080611", "#04080f"])),
             "root": float(rng.choice([220.0, 246.9, 261.6])), "scale": str(rng.choice(["major", "pentatonic"]))}
 
@@ -52,7 +52,7 @@ class Sim:
 
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
-        self.w = World(gravity=(0, 1500), e_ball=0.3, mu_ball=0.1, damping=0.05, cap=4096)
+        self.w = World(gravity=(0, 1500), e_ball=0.3, mu_ball=0.1, damping=0.05, cap=6000)
         self.w.ev_min = 140
         x0, y0, x1, y1 = CUP
         side = [(40, 330), (40, 1860), (1040, 1860), (1040, 330)]
@@ -60,10 +60,10 @@ class Sim:
         self.cup = cup
         caps = polyline_caps(side, 20)
         self.w.set_walls(caps, e=0.25, f=0.08)
-        self.gen = np.zeros(4096, np.int32)       # bitmask of rows already crossed
-        self.gold = np.zeros(4096, bool)
-        self.hue = np.zeros(4096)
-        self.py = np.zeros(4096)
+        self.gen = np.zeros(6000, np.int32)       # bitmask of rows already crossed
+        self.gold = np.zeros(6000, bool)
+        self.hue = np.zeros(6000)
+        self.py = np.zeros(6000)
         self.spawned = 0
         self.next_spawn = 0.4
         self.gold_on = None
@@ -74,6 +74,7 @@ class Sim:
         self.events, self.end_t = [], None
         self.bed = {"root": P["root"] / 2, "scale": P["scale"], "level": .035}
         self.trap_n = 0
+        self.last_chime = {}
 
     @property
     def done(self):
@@ -88,7 +89,7 @@ class Sim:
         for r, gy in enumerate(ROWS):
             s = math.sin(t * self.P["speeds"][r] * 2 * math.pi * 0.5 + self.P["phase"][r])
             for g in range(2):
-                cx = 540 + (g * 2 - 1) * 235 + s * 115
+                cx = 540 + (g * 2 - 1) * 238 + s * 75
                 kind = self.P["rows"][r][g]
                 if self.gold_on is not None and r == self.P["gold_row"] and g == 0:
                     kind = "x10"
@@ -123,7 +124,7 @@ class Sim:
         self.sparks.step(dt, t)
         if self.end_t is None and self.stop_t is None and t >= self.next_spawn:
             # escalation: one ball, a pause, then a quickening stream
-            k = 1 if t < 4 else (2 if t < 9 else 3)
+            k = 1 if t < 4 else (2 if t < 8 else (3 if t < 13 else 4))
             for _ in range(k):
                 self._spawn(540 + self.rng.uniform(-60, 60), 380, 1, 0, False, (P["hue0"] + t * 0.02) % 1)
             self.next_spawn = t + (1.6 if t < 4 else max(0.16, 0.7 - t * 0.03))
@@ -165,17 +166,27 @@ class Sim:
                                 vx0=w.vx[i], vy0=w.vy[i])
                 col = GOLD if gold_gate else (hsv(.38, .7) if kind != "/2" else np.array([1, .3, .3]))
                 self.sparks.burst(cx, gy, col, n=min(30, 4 * len(hit)), speed=300, life=.4, t=t, dir_ang=math.pi / 2, spread=2.2)
-                if not self.events or t - self.events[-1]["t"] > 0.045:
-                    pitch_step = {"x2": 4, "x3": 6, "+5": 3, "+10": 5, "/2": 0, "x10": 10}[kind]
-                    self.events.append({"t": t, "kind": "note", "timbre": "bell" if gold_gate else "mallet",
-                                        "intensity": .55, "pitch": scale_freq(pitch_step + r * 2, P["root"], P["scale"]),
-                                        "pan": (cx - 540) / 540 * .6})
+                if t - self.last_chime.get((r, g), -9) > 0.07:
+                    # soft glass chimes, each row a step higher; gold sparkles with a bell + octave
+                    self.last_chime[(r, g)] = t
+                    step = {"x2": 0, "x3": 1, "+5": 0, "+10": 1, "/2": -3, "x10": 4}[kind] + r * 2 + min(6, len(hit) // 6)
+                    pan = (cx - 540) / 540 * .6
+                    if gold_gate:
+                        self.events.append({"t": t, "kind": "note", "timbre": "bell", "intensity": .5,
+                                            "pitch": scale_freq(step + 7, P["root"], P["scale"]), "pan": pan})
+                        self.events.append({"t": t + .03, "kind": "note", "timbre": "glass", "intensity": .3,
+                                            "pitch": scale_freq(step + 14, P["root"], P["scale"]), "pan": pan})
+                    elif kind == "/2":
+                        self.events.append({"t": t, "kind": "pop", "intensity": .3, "pan": pan})
+                    else:
+                        self.events.append({"t": t, "kind": "note", "timbre": "glass", "intensity": .38,
+                                            "pitch": scale_freq(step + 5, P["root"], P["scale"]), "pan": pan})
         nclick = 0
         for (i, kind, j, sp) in ev:
-            if nclick >= 3:
+            if nclick >= 2:
                 break
-            if sp > 300:
-                self.events.append({"t": t, "kind": "tick", "intensity": min(.25, sp / 3000)})
+            if sp > 450:
+                self.events.append({"t": t, "kind": "tick", "intensity": min(.12, sp / 6000)})
                 nclick += 1
         if self.stop_t is not None and self.end_t is None:
             a = w.alive()
@@ -198,8 +209,8 @@ class Sim:
         x0, y0, x1, y1 = CUP
         c.rect((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (.6, .75, 1), alpha=.05, radius=10)
         # spout
-        kit.glass_walls(c, [(470, 330), (520, 380)], width=10, glow=.1)
-        kit.glass_walls(c, [(610, 330), (560, 380)], width=10, glow=.1)
+        kit.glass_walls(c, [(478, 352), (522, 394)], width=10, glow=.1)
+        kit.glass_walls(c, [(602, 352), (558, 394)], width=10, glow=.1)
         # gates
         for (r, g, cx, kind) in self.gates(t):
             gy = ROWS[r]
@@ -208,10 +219,16 @@ class Sim:
                                       (hsv(.36, .65) if kind.startswith("x") else hsv(.58, .6)))
             fl = max(0.0, 1 - (t - self.flash.get((r, g), -9)) / 0.25)
             appear = 1.0 if not gold else min(1, (t - self.gold_on) / 0.5)
-            c.rect(cx, gy, GATE_W / 2, 34, base, alpha=(.16 + .25 * fl) * appear, radius=16)
-            c.rect(cx, gy, GATE_W / 2, 34, base, alpha=.9 * appear, radius=16, outline=4)
-            c.glow_dot(cx, gy, GATE_W * .45, base, (.25 + .6 * fl + (.4 if gold else 0)) * appear)
-            c.text(kind.replace("x", "×").replace("/", "÷"), cx, gy, 56, color=(1, 1, 1), alpha=appear)
+            hw, hh = GATE_W / 2, 30
+            # glass bar: tinted dark body, soft inner light, crisp rim, top sheen, label
+            c.rect(cx, gy + 6, hw + 4, hh, (0, 0, 0), alpha=.35 * appear, radius=hh)                 # drop shadow
+            c.rect(cx, gy, hw, hh, base * 0.22, alpha=.92 * appear, radius=hh)
+            c.rect(cx, gy + 4, hw - 6, hh - 8, base, alpha=(.18 + .45 * fl) * appear, radius=hh - 8)
+            c.rect(cx, gy - hh * .52, hw - hh * .6, 5, (1, 1, 1), alpha=.22 * appear, radius=3)          # sheen
+            c.rect(cx, gy, hw, hh, base, alpha=.95 * appear, radius=hh, outline=3)
+            c.glow_dot(cx, gy, hw * .9, base, (.12 + .5 * fl + (.35 if gold else 0)) * appear)
+            lab = kind.replace("x", "×").replace("/", "÷")
+            c.text(lab, cx, gy + 1, 50, color=tuple(np.clip(base * .35 + .7, 0, 1)), alpha=appear)
         # balls
         a = w.alive()
         if len(a):
