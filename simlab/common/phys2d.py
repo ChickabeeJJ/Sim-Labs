@@ -41,6 +41,7 @@ def _load():
     lib.step.restype = ctypes.c_int
     lib.step.argtypes = [ctypes.c_int, D, D, D, D, D, D, U, ctypes.c_int, D, D,
                          ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int,
+                         ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
                          ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, I, D, ctypes.c_int]
     _lib = lib
     return lib
@@ -58,6 +59,7 @@ class World:
         self._alloc(cap)
         self.set_walls(np.zeros((0, 5)))
         self.ev_min = 60.0
+        self.center = (0.0, 0.0, 0.0, 1.0)            # (cx, cy, GM, softening): central attractor
         self.bounds = (-400, -2000, 1480, 2400)       # world box (px); None = unlimited
 
     def _alloc(self, cap):
@@ -118,6 +120,7 @@ class World:
         k = lib.step(self.n, _p(self.x), _p(self.y), _p(self.vx), _p(self.vy), _p(self.r), _p(self.im),
                      _p(self.active, ctypes.c_ubyte), len(self._seg), _p(self._seg), _p(self._segm),
                      float(self.g[0]), float(self.g[1]), float(dt), int(substeps), int(iters),
+                     float(self.center[0]), float(self.center[1]), float(self.center[2]), float(self.center[3]),
                      float(self.e_ball), float(self.mu_ball), float(self.damping), float(self.ev_min),
                      _p(ev, ctypes.c_int), _p(evs), evmax)
         if self.bounds is not None:          # drop balls that left the world (escaped / fell off)

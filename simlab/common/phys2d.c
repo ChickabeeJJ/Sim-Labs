@@ -30,6 +30,7 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
          const unsigned char *active,
          int ns, const double *seg, const double *segm,   /* seg: ns*7 x0 y0 x1 y1 rad vx vy; segm: ns*2 restitution friction */
          double gx, double gy, double dt, int substeps, int iters,
+         double ccx, double ccy, double cgm, double csoft,   /* optional central attractor (cgm=0 off) */
          double e_ball, double mu_ball, double damping, double ev_min,
          int *ev, double *evs, int evmax)
 {
@@ -80,7 +81,12 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
         for (int i = 0; i < n; i++) {
             px[i] = x[i]; py[i] = y[i];
             if (!active[i] || im[i] == 0) { ux[i] = uy[i] = 0; continue; }
-            ux[i] = (vx[i] + gx * h) * damp; uy[i] = (vy[i] + gy * h) * damp;
+            double ax = gx, ay = gy;
+            if (cgm != 0) {
+                double dx = ccx - x[i], dy = ccy - y[i], d2 = dx * dx + dy * dy + csoft * csoft, d = sqrt(d2);
+                ax += cgm * dx / (d2 * d); ay += cgm * dy / (d2 * d);
+            }
+            ux[i] = (vx[i] + ax * h) * damp; uy[i] = (vy[i] + ay * h) * damp;
             x[i] += ux[i] * h; y[i] += uy[i] * h;
         }
         /* ---- ball grid */
