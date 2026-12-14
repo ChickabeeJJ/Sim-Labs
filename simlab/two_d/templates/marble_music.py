@@ -241,7 +241,8 @@ class Sim:
             c.circle(X(p[0]), Y(p[1]), 12 * s, (1, 1, 1), glow=.9)
         # HUD
         name, comp, bpm, _ = SONGS[P["song"]]
-        c.rect(540, 150, 540, 150, (0.02, 0.02, 0.04), alpha=.55)
+        for q in range(8):     # soft fade behind the title
+            c.rect(540, 0, 540, 330 - q * 30, (0.02, 0.02, 0.04), alpha=.1)
         if t < self.end_t:
             c.text("Every bounce is a note", 540, 150, 64)
             c.text("Guess the song?", 540, 232, 46, color=(.8, .82, .9), bold=False)
