@@ -100,7 +100,7 @@ def _sim(key):
     for k in range(nb):
         if pop_t[k] is None:
             r = k // P["cols"]
-            pop_t[k] = t_roll0 + (ys[r] + D2 + 0.06) / roll_v
+            pop_t[k] = t_roll0 + (ys[r] - 0.028 + D2 + 0.06) / roll_v     # roller's front edge reaches it
     t_end = t_roll0 + (2 * D2 + 0.25) / roll_v + 1.8
     return {"balls": balls, "pop": pop_t, "wave_t": wave_t, "t_roll0": t_roll0, "roll_v": roll_v, "t_end": t_end,
             "D2": D2, "W2": W2}
@@ -139,6 +139,7 @@ def build(P, shot, quality):
     s = simulate(P)
     F = shot["frames"]
     bl.reset(frames=F, samples=28, quality=quality)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "CONSTANT"   # bubble states switch on the frame
     bl.studio(P["surface"], light="soft")
     xs, ys = grid(P)
     W2, D2 = s["W2"], s["D2"]
@@ -147,9 +148,34 @@ def build(P, shot, quality):
     film.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.22
     sheet = bl.box("sheet", (2 * W2 + 0.01, 2 * D2 + 0.01, 0.0008), (0, 0, 0.0004))
     bl.assign(sheet, film)
+    # one material; each bubble's state comes from its object colour (keyframed at the pop):
+    # intact = clear glossy dome (alpha .34), popped = crumpled frosted film (alpha .8, rough)
     bub_m = bl.material("bubble", (0.97, 0.99, 1.0, 1), "glossy", rough=0.05)
-    bsdf = bub_m.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Alpha"].default_value = 0.38                # clear plastic: see-through but catches highlights
+    nt = bub_m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    nt.links.new(oi.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(oi.outputs["Alpha"], bsdf.inputs["Alpha"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 0.34
+    mr.inputs["From Max"].default_value = 0.8
+    mr.inputs["To Min"].default_value = 0.04
+    mr.inputs["To Max"].default_value = 0.55
+    nt.links.new(oi.outputs["Alpha"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 260.0
+    nz.inputs["Detail"].default_value = 6.0
+    nt.links.new(nz.outputs["Fac"], bump.inputs["Height"])
+    mr2 = nt.nodes.new("ShaderNodeMapRange")
+    mr2.inputs["From Min"].default_value = 0.34
+    mr2.inputs["From Max"].default_value = 0.8
+    mr2.inputs["To Min"].default_value = 0.0
+    mr2.inputs["To Max"].default_value = 0.6
+    nt.links.new(oi.outputs["Alpha"], mr2.inputs["Value"])
+    nt.links.new(mr2.outputs["Result"], bump.inputs["Strength"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=24, ring_count=12, location=(0, 0, 0))
     src = bpy.context.active_object
     bl.smooth(src)
@@ -160,11 +186,21 @@ def build(P, shot, quality):
         o.name = f"bub{k}"
         bpy.context.scene.collection.objects.link(o)
         o.location = (xs[c], ys[r], 0.0008)
-        fp = t_pop * FPS + 1
-        for (f, sxy, sz) in ((1, RB, HB), (fp - 1, RB, HB), (fp + 1, RB * 1.06, HB * 0.12), (fp + 4, RB * 1.04, HB * 0.18)):
-            o.scale = (sxy, sxy, sz)
-            o.keyframe_insert("scale", frame=max(1, int(round(f))))
+        fp = int(math.floor(t_pop * FPS)) + 1          # frame showing the instant of the pop
+        rz = (k * 2.3998) % (2 * math.pi)
+        o.color = (0.96, 0.98, 1.0, 0.34)
+        o.keyframe_insert("color", frame=1)
+        o.keyframe_insert("color", frame=max(1, fp))
+        o.color = (0.88, 0.9, 0.93, 0.8)
+        o.keyframe_insert("color", frame=fp + 1)
+        for (f, sxy, sz, rot) in ((1, RB, HB, 0.0), (fp, RB, HB, 0.0), (fp + 1, RB * 1.12, HB * 0.1, rz),
+                                  (fp + 3, RB * 1.08, HB * 0.16, rz)):
+            o.scale = (sxy, sxy * 0.92, sz)
+            o.rotation_euler = (0, 0, rot)
+            o.keyframe_insert("scale", frame=max(1, int(f)))
+            o.keyframe_insert("rotation_euler", frame=max(1, int(f)))
     src.hide_render = True
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
     # balls: driven from their keyframe lists (sampled to frames)
     ball_m = {"chrome": bl.textured("ballc", "chrome"), "glass": bl.glass_material("ballg", tint="#e8f4ff", edge="#7fb0ff", density=8.0),
               "color": bl.material("ballp", "#ffffff", "glossy")}[P["ball"]]
@@ -204,13 +240,15 @@ def build(P, shot, quality):
     bl.assign(roll, bl.textured("roller", "gold"))
     f0 = int(s["t_roll0"] * FPS) + 1
     f1 = int((s["t_roll0"] + (2 * D2 + 0.2) / s["roll_v"]) * FPS)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"     # constant roll speed = pops on time
     for f, y in ((1, -D2 - 0.3), (f0 - 12, -D2 - 0.3), (f0, -D2 - 0.06), (f1, D2 + 0.14)):
         roll.location = (0, y, 0.045)
         roll.keyframe_insert("location", frame=max(1, f))
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
     cam = bl.camera((P["side"], -0.95, 0.95), (0, 0.02, 0), lens=42)
     events = []
     for t in s["pop"]:
-        events.append({"t": t, "kind": "pop", "intensity": .55})
+        events.append({"t": t, "kind": "bubble", "intensity": .5 + .3 * ((hash(round(t, 4)) % 100) / 100)})
     for b in s["balls"]:
         events.append({"t": b["keys"][0][0], "kind": "whoosh", "intensity": .04})
     events.append({"t": s["t_roll0"], "kind": "thud", "intensity": .5})

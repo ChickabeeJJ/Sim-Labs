@@ -178,6 +178,26 @@ def v_pop(rng, pitch=None, intensity=1.0):
     return y * (0.3 + 0.7 * intensity)
 
 
+def v_bubble(rng, pitch=None, intensity=1.0):
+    """Bubble-wrap pop: the film ruptures in a sharp broadband snap (1-9 kHz, ~3 ms), often with a
+    second smaller tear click a millisecond or two later, a short puff of escaping air and a very
+    faint low thump from the sheet. No tonal 'bloop' (that is a different, liquid kind of pop)."""
+    dur = .06
+    n = int(dur * SR)
+    out = np.zeros(n)
+    snap = _bp(_noise(n, rng), 1200, min(9000, SR / 2 - 100)) * _env(n, .00008, rng.uniform(.0018, .0032))
+    out += snap * 1.6
+    if rng.random() < .7:                                  # tear click
+        d = int(rng.uniform(.0008, .0028) * SR)
+        c2 = _bp(_noise(n - d, rng), 2000, min(9000, SR / 2 - 100)) * _env(n - d, .00005, .0012)
+        out[d:] += c2 * rng.uniform(.4, .8)
+    puff = _bp(_noise(n, rng), 300, 1400) * _env(n, .0004, .012)
+    out += puff * .35
+    t = np.arange(n) / SR
+    out += np.sin(2 * np.pi * rng.uniform(170, 260) * t) * _env(n, .0004, .007) * .18
+    return out * (0.35 + 0.65 * intensity)
+
+
 def v_shatter(rng, pitch=None, intensity=1.0):
     dur = .7
     out = np.zeros(int(dur * SR))
@@ -256,12 +276,12 @@ def v_pour(rng, pitch=None, intensity=1.0):
 
 VOICES = {
     "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
-    "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "shatter": v_shatter,
+    "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "bubble": v_bubble, "shatter": v_shatter,
     "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick, "splash": v_splash, "pour": v_pour,
 }
 
 
-LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "shatter": .6, "whoosh": .4, "glass": .45,
+LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "bubble": .75, "shatter": .6, "whoosh": .4, "glass": .45,
         "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6,
         "splash": .8, "pour": .45}
 

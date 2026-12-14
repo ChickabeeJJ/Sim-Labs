@@ -36,7 +36,13 @@ def _sim(key):
     lean = [None] * n
     lead = 1.2
     started[0] = lead
-    omega[0] = 2.2
+
+    def w_tip(i):
+        """Angular speed that carries domino i over its balance point (plus margin)."""
+        hh, tt = h[i], th[i]
+        L = math.sqrt(hh * hh + tt * tt)
+        return 1.25 * math.sqrt(3 * G * (L - hh) / (hh * hh + tt * tt))
+    omega[0] = w_tip(0)                                   # a clean forward flick: it always tips forward
     t = lead
     rec = []
     f_next = 0.0
@@ -61,7 +67,7 @@ def _sim(key):
                     I_i = (h[i] ** 2 + th[i] ** 2) / 3 * h[i] ** 3
                     I_j = (h[i + 1] ** 2 + th[i + 1] ** 2) / 3 * h[i + 1] ** 3
                     w_j = 0.55 * I_i * omega[i] / I_j * (h[i] / h[i + 1]) ** -2
-                    omega[i + 1] = max(w_j, 1.4 * math.sqrt(G / h[i + 1]) * 0.45)
+                    omega[i + 1] = max(w_j, w_tip(i + 1))
             if theta[i] >= math.pi / 2 - 0.02 and i == n - 1:
                 theta[i] = math.pi / 2 - 0.02
                 done_t = done_t or t

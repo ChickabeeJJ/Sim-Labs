@@ -70,65 +70,100 @@ def ball_at(P, t):
 
 
 def build(P, shot, quality):
+    """A tone-bar music machine on a walnut wall: anodised metal bars on chrome pegs, a steel ball,
+    lights that travel with the camera (so the whole descent stays lit) and a follow-cam that
+    tracks the ball in x and z, then pulls back to reveal the full machine."""
     import bpy
     import colorsys
     from simlab.three_d import bl
     hits, pts, vout, bars, _ = _plan(P)
     F = shot["frames"]
-    bl.reset(frames=F, samples=28, quality=quality)
+    bl.reset(frames=F, samples=32, quality=quality)
     bpy.context.scene.render.use_motion_blur = True
-    # dark void: big dim world, no visible floor in frame (the tower floats)
-    bl.studio(P["bg"], light="dramatic", world_strength=0.3, size=200, back_y=60)
+    bl.studio(P["bg"], light="soft", world_strength=0.22, size=200, back_y=60)
     ms = [m for _, m in hits]
     lo, hi = min(ms), max(ms)
     rb = R_BALL / S + BAR_T / S / 2                   # px: ball centre to bar centre
+    xs = [(p[0] - 540) * S for p in pts]
+    zs = [-p[1] * S for p in pts]
+    # walnut wall behind the machine
+    wall = bl.box("wall", (max(xs) - min(xs) + 6, 0.05, max(zs) - min(zs) + 8),
+                  ((max(xs) + min(xs)) / 2, 0.24, (max(zs) + min(zs)) / 2))
+    bl.assign(wall, bl.wood_material("walnut", "#6b4a33", "#3e2a1c", scale=0.35, rough=.45))
+    peg_m = bl.textured("peg", "chrome")
     for i, (bc, ang, m) in enumerate(bars):
         p = pts[i]
         nx, ny = math.sin(ang), -math.cos(ang)
         cx, cy = p[0] - nx * rb, p[1] - ny * rb
+        X, Z = (cx - 540) * S, -cy * S
         h = (P["hue0"] + (m - lo) / max(1, hi - lo) * 0.75) % 1
-        r, g, b = colorsys.hsv_to_rgb(h, .65, .95)
-        mat = bl.material(f"bar{i}", (r, g, b, 1), "glossy", rough=0.2)
+        r, g, b = colorsys.hsv_to_rgb(h, .7, .95)
+        mat = bl.material(f"bar{i}", (r, g, b, 1), "metal", rough=0.18)
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        try:
+            bsdf.inputs["Coat Weight"].default_value = 0.6
+        except Exception:
+            pass
         bsdf.inputs["Emission Color"].default_value = (r, g, b, 1)
         em = bsdf.inputs["Emission Strength"]
         f_hit = hits[i][0] * FPS + 1
-        for (f, v) in ((1, 0.35), (f_hit - 1, 0.35), (f_hit, 9.0), (f_hit + 6, 1.6)):
+        for (f, v) in ((1, 0.0), (f_hit - 1, 0.0), (f_hit, 6.0), (f_hit + 8, 0.4)):
             em.default_value = v
             em.keyframe_insert("default_value", frame=max(1, int(round(f))))
-        o = bl.box(f"bar{i}", (P["bar_len"] * S, 0.07, BAR_T), ((cx - 540) * S, 0, -cy * S), bevel=0.006)
+        L = P["bar_len"] * S
+        o = bl.box(f"bar{i}", (L, 0.075, BAR_T), (X, 0, Z), bevel=0.008)
         o.rotation_euler = (0, ang, 0)
         bl.assign(o, mat)
+        for u in (-0.36, 0.36):                       # two pegs into the wall
+            px, pz = X + math.cos(ang) * L * u, Z - math.sin(ang) * L * u
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.007, depth=0.21, location=(px, 0.135, pz), rotation=(math.pi / 2, 0, 0))
+            bl.assign(bpy.context.active_object, peg_m)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=R_BALL, segments=48, ring_count=24, location=(0, 0, 0))
     ball = bpy.context.active_object
     bl.smooth(ball)
-    bm = bl.material("ballm", "#ffffff", "emission")
-    bm.node_tree.nodes.get("Principled BSDF").inputs["Emission Strength"].default_value = 5.0
-    bl.assign(ball, bm)
+    bl.assign(ball, bl.textured("ballm", "chrome"))
     t_last = hits[-1][0]
-    cam = bl.camera((0, -3.2, 0), (0, 0, 0), lens=50)
+    cam = bl.camera((0, -2.6, 0), (0, 0, 0), lens=40)
+    # lights ride with the camera so the deep end of the machine is as well lit as the top
+    for name, energy, size, loc in (("key", 420.0, 1.6, (-1.1, 0.9, 0.4)), ("fill", 140.0, 2.0, (1.3, -0.2, 0.3))):
+        ld = bpy.data.lights.new(name, "AREA")
+        ld.energy, ld.size = energy, size
+        lo_ = bpy.data.objects.new(name, ld)
+        bpy.context.scene.collection.objects.link(lo_)
+        lo_.parent = cam
+        lo_.location = loc
     sc = bpy.context.scene
 
     def place(scene, *a):
-        t = (scene.frame_current + scene.frame_subframe - 1) / FPS
+        t = max(0.0, (scene.frame_current + scene.frame_subframe - 1) / FPS)
         x, z = ball_at(P, min(t, t_last + 0.5))
         ball.location = (x, 0, z)
     bpy.app.handlers.frame_change_pre.clear()
     bpy.app.handlers.frame_change_pre.append(place)
-    # follow cam (smoothed, keyed every 6 frames), then pull back over the whole tower
-    zc = 0.0
-    zs = [ -p[1] * S for p in pts]
-    xs = [(p[0] - 540) * S for p in pts]
+    # follow cam: critically-damped smoothing of the ball path in x and z, keyed every 3 frames
     f_end = int((t_last + 0.6) * FPS)
-    for f in range(1, f_end, 6):
+    x0, z0 = ball_at(P, 0.0)
+    xc, zc = x0, z0 - 0.2
+    vx = vz = 0.0
+    k = 9.0
+    dt = 1 / FPS
+    for f in range(1, f_end + 1):
         x, z = ball_at(P, (f - 1) / FPS)
-        zc = z if f == 1 else zc + (z - zc) * 0.55
-        bl.key_cam(cam, f, (0.2, -2.3, zc + 0.25), (0.0, 0, zc - 0.1))
+        ax = k * k * (x - xc) - 2 * k * vx
+        az = k * k * (z - 0.15 - zc) - 2 * k * vz
+        vx += ax * dt
+        vz += az * dt
+        xc += vx * dt
+        zc += vz * dt
+        if f == 1 or f % 3 == 0:
+            bl.key_cam(cam, f, (xc + 0.18, -2.6, zc + 0.35), (xc, 0, zc - 0.05))
     zmid = (max(zs) + min(zs)) / 2
-    span = max(max(zs) - min(zs), (max(xs) - min(xs)) * 16 / 9) + 1.0
-    d = span / (2 * math.tan(math.atan(18 / 50))) * 1.05
-    bl.key_cam(cam, f_end + 36, (0.6, -d, zmid + 0.2), (0.0, 0, zmid))
-    bl.key_cam(cam, F, (0.65, -d * 1.03, zmid + 0.2), (0.0, 0, zmid))
+    xmid = (max(xs) + min(xs)) / 2
+    span = max(max(zs) - min(zs) + 1.0, (max(xs) - min(xs) + 1.0) * 16 / 9)
+    d = span / (2 * math.tan(math.atan(18 / 40))) * 1.05
+    bl.key_cam(cam, f_end + 40, (xmid + 0.5, -d, zmid + 0.3), (xmid, 0, zmid))
+    bl.key_cam(cam, F, (xmid + 0.55, -d * 1.03, zmid + 0.3), (xmid, 0, zmid))
+    cam.data.clip_end = max(200.0, d * 3)
     place(sc)
     events = [{"t": float(t), "kind": "note", "timbre": P["timbre"], "intensity": .85, "pitch": bp.midi_hz(m)} for (t, m) in hits]
     events += [{"t": float(t) + .002, "kind": "metal", "intensity": .12, "pitch": bp.midi_hz(m) * 2} for (t, m) in hits]

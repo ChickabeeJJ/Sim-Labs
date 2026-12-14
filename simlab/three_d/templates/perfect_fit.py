@@ -49,7 +49,7 @@ def schedule(P):
         n = len(_pieces(P, gw, gh, sd))
         gap = [0.7, 0.5, 0.38][b]
         out.append((t, gap, n))
-        t += n * gap + 1.3
+        t += n * gap + 1.9
     return out, t + 0.6
 
 
@@ -60,7 +60,7 @@ def plan(P):
 
 def hud(P, shot, t):
     sch, T = schedule(P)
-    b = max([i for i, (t0, g, n) in enumerate(sch) if t0 - 0.6 <= t] or [0])
+    b = max([i for i, (t0, g, n) in enumerate(sch) if t0 - 0.9 <= t] or [0])
     gw, gh, _ = boards(P)[b]
     return [("Until the hole is gone", 200, 70), (f"Board {b + 1} of 3  ({gw}x{gh})", 300, 50)]
 
@@ -184,8 +184,10 @@ def build(P, shot, quality):
         tgt = (OX, 0.02, top - 0.05)
         if cam is None:
             cam = kit.cam(loc, tgt, lens=40)
-        f_in = max(1, int((t0 - 0.45) * 30))
-        f_out = int((t0 + n * gap + 0.9) * 30)
+        # hold on this board from before its first piece starts falling until its last one lands,
+        # then glide (never cut) to the next board; key windows never overlap
+        f_in = 1 if b == 0 else max(1, int((t0 - 0.7) * 30))
+        f_out = int((t0 + (n - 1) * gap + 0.45) * 30)
         bl.key_cam(cam, f_in, loc, tgt)
-        bl.key_cam(cam, f_out, loc, tgt)
+        bl.key_cam(cam, max(f_in + 1, f_out), loc, tgt)
     return {"track": [], "events": events}
