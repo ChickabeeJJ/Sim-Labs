@@ -131,6 +131,63 @@ def offline(template, f, rng):
         n, fin = f.get("balls", 5), f.get("finale", "gold")
         T += [f"{n} glass balls shatter, then a giant {fin} ball drops", f"Glass balls burst one by one... wait for the {fin} one",
               f"{n} glass balls vs a honeycomb floor", f"Shattering {n} glass balls (wait for the end)"]
+    elif template == "merge_drop":
+        T += ["Can they make the SUN? \u2600\ufe0f", "Merging planets until the Sun appears", "Moon + Moon = Mars... can they reach the Sun?",
+              "Planet merge: watch until the SUN \u2600\ufe0f", f"{f.get('merges', 50)} merges to make the Sun"]
+    elif template == "gate_multiplier":
+        n = f.get("balls", 2000)
+        T += [f"1 ball became {_n(n)}", f"Start with 1 ball... end with {_n(n)}", "x2, x3, x10 GOLD: how many reach the cup?",
+              "Multiplier gates turned 1 ball into thousands", "Wait for the GOLD x10 gate"]
+    elif template == "plinko_chain":
+        n = f.get("balls", 600)
+        T += ["Every slot drops MORE balls", f"1 Plinko ball became {_n(n)}", "Plinko chain reaction (wait for the gold)",
+              "What happens when every slot drops more balls?"]
+    elif template == "color_war":
+        e = {"RED": "\U0001F534", "BLUE": "\U0001F535", "GREEN": "\U0001F7E2", "YELLOW": "\U0001F7E1", "PURPLE": "\U0001F7E3",
+             "ORANGE": "\U0001F7E0", "PINK": "\U0001FA77", "CYAN": "\U0001FA75"}
+        em = "".join(e.get(x, "") for x in f.get("teams", []))
+        T += [f"Which color wins? {em}", f"Color war: pick your side {em}", "Biggest territory gets the most balls... who wins?",
+              f"4 colors, 1 winner {em}", "Comment your color before it ends"]
+    elif template == "pixel_reveal":
+        n, e = f.get("balls", 2600), f.get("emoji", "")
+        T += [f"{_n(n)} balls make a picture... wait for it", f"These {_n(n)} balls are hiding a {e}", "Wait for the picture to appear",
+              f"What will {_n(n)} falling balls draw?", "Every ball lands in exactly the right spot"]
+    elif template == "marble_music":
+        T += ["Every bounce is a note... guess the song \U0001F3B5", "Guess the song from the bounces \U0001F3B5",
+              "This ball plays a famous song", "Can you name the song before it ends?"]
+    elif template == "brick_breaker":
+        hp = f.get("total_hp", 300)
+        T += [f"1 ball vs {_n(hp)} HP", "Every block broken = +1 ball", "Can 1 ball clear the whole wall?",
+              "Wait for the GOLD block", f"From 1 ball to {f.get('balls', 30)} balls"]
+    elif template == "coin_vortex":
+        n = f.get("balls", 781)
+        T += ["Every wave is bigger... can the funnel swallow them all?", f"{_n(n)} balls vs one spiral funnel",
+              "Wait for the GOLD wave", "The most satisfying spiral funnel"]
+    elif template == "merge_3d":
+        T += ["Rubber + rubber = wood... can they make the CORE?", "Merging materials until the glowing core",
+              "Rubber to gold to... wait for the end", "Can they reach the final material?"]
+    elif template == "gear_chain":
+        r = f.get("rpm_last", 10000)
+        T += [f"Each gear is faster: the last one hits {_n(r)} RPM", f"From {f.get('rpm_first', 8):g} RPM to {_n(r)} RPM",
+              "How fast does the last gear spin?", "Gear reduction in reverse: watch the last gear"]
+    elif template == "domino_grow":
+        T += [f"From a {f.get('first', '1 cm')} domino to a {f.get('last', '2 m')} giant", "Each domino is bigger than the last",
+              "Domino chain reaction: wait for the GOLD giant", f"{f.get('dominoes', 20)} dominoes, each 1.3x bigger"]
+    elif template == "marble_xylophone":
+        T += ["This marble plays a famous song \U0001F3B5", "Guess the song from the bars \U0001F3B5", "Every bounce is a note",
+              "A marble xylophone tower (guess the song)"]
+    elif template == "helix_run":
+        T += ["1, 5, 25... then 100 GOLD marbles", "Marbles spiral down a helix (wait for the gold)",
+              "The most satisfying marble run", "100 gold marbles down a chrome helix"]
+    elif template == "bubble_wrap":
+        T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
+              "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
+    elif template == "color_sort":
+        T += [f"This machine sorts {f.get('marbles', 36)} marbles by color", "Watch it sort every marble",
+              "The most satisfying sorting machine", "Can it sort them all? (gold ones last)"]
+    elif template == "marble_fill":
+        T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
+              "Wait for the gold marbles", "How many marbles fit in the glass?"]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
@@ -254,6 +311,22 @@ META = {
     "shape_race": ("rolling race physics", ["#race", "#science"], "race"),
     "ski_jump": ("ski jump physics", ["#skijump", "#3danimation"], "level"),
     "perfect_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
+    "merge_drop": ("planet merge game", ["#suikagame", "#planets"], "guess"),
+    "gate_multiplier": ("ball multiplier", ["#multiplier", "#oddlysatisfying"], "guess"),
+    "plinko_chain": ("plinko simulation", ["#plinko", "#chainreaction"], "guess"),
+    "color_war": ("color war simulation", ["#colorwar", "#marblerace"], "race"),
+    "pixel_reveal": ("ball pixel art", ["#pixelart", "#oddlysatisfying"], "guess"),
+    "marble_music": ("bouncing ball music", ["#music", "#guessthesong"], "guess"),
+    "brick_breaker": ("brick breaker simulation", ["#brickbreaker", "#bouncingball"], "guess"),
+    "coin_vortex": ("spiral funnel", ["#vortex", "#oddlysatisfying"], "loop"),
+    "merge_3d": ("material merge", ["#suikagame", "#3danimation"], "guess"),
+    "gear_chain": ("gear ratio", ["#gears", "#engineering"], "guess"),
+    "domino_grow": ("domino chain reaction", ["#domino", "#chainreaction"], "loop"),
+    "marble_xylophone": ("marble music machine", ["#marblemachine", "#guessthesong"], "guess"),
+    "helix_run": ("marble run", ["#marblerun", "#oddlysatisfying"], "loop"),
+    "bubble_wrap": ("bubble wrap asmr", ["#bubblewrap", "#asmr"], "loop"),
+    "color_sort": ("sorting machine", ["#sorting", "#oddlysatisfying"], "loop"),
+    "marble_fill": ("marble fill", ["#marbles", "#oddlysatisfying"], "loop"),
     "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
 }
 CTA = {
