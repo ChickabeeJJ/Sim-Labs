@@ -474,6 +474,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797176286123_02f872721204d087_video.mp4",
    "asset": "3d-20261215T01.mp4"
+  },
+  {
+   "slot": "2026-12-15T19:00:00+08:00",
+   "when": "2026-12-15T18:58:09+08:00",
+   "template": "cuts",
+   "seed": 1881565747,
+   "sig": "c4758195fce0e33c",
+   "title": "Cutting a cube into 10,648 pieces",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 20.07,
+   "created": "2026-12-14T09:35:42Z",
+   "post_id": "6b1fb871cf2bebcd1ed273de",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797240942961_9f7139b9e282456e_video.mp4",
+   "asset": "3d-20261215T19.mp4"
   }
  ]
 }
