@@ -251,6 +251,48 @@ class Canvas:
         for i in range(len(pts) - 1):
             self.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width, color, alpha, layer, additive)
 
+    _disc_cache = {}
+
+    def _disc(self, r):
+        key = round(r * 4) / 4
+        m = Canvas._disc_cache.get(key)
+        if m is None:
+            R = int(math.ceil(key)) + 1
+            yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+            m = (R, np.clip(key - np.sqrt(xx * xx + yy * yy) + 0.5, 0, 1)[..., None])
+            Canvas._disc_cache[key] = m
+        return m
+
+    def discs(self, xs, ys, r, colors, rim=None, rim_w=2.0, layer=None):
+        """Many same-size anti-aliased discs fast (stamped sprite; thousands per frame).
+        colors: (n,3) or (3,); rim: optional outline colour drawn as a slightly larger disc."""
+        tgt = self.img if layer is None else layer
+        colors = np.asarray(colors, np.float32).reshape(-1, 3)
+        if colors.shape[0] == 1:
+            colors = np.repeat(colors, len(xs), axis=0)
+        passes = [(r + rim_w, None)] if rim is not None else []
+        passes.append((r, colors))
+        rimc = None if rim is None else np.asarray(rim, np.float32)
+        Hh, Ww = tgt.shape[:2]
+        xi = np.round(np.asarray(xs)).astype(np.int64)
+        yi = np.round(np.asarray(ys)).astype(np.int64)
+        for rr, cols in passes:
+            R, a = self._disc(rr)
+            for k in range(len(xi)):
+                x, y = xi[k], yi[k]
+                x0, y0, x1, y1 = x - R, y - R, x + R + 1, y + R + 1
+                if x0 < 0 or y0 < 0 or x1 > Ww or y1 > Hh:
+                    if x1 <= 0 or y1 <= 0 or x0 >= Ww or y0 >= Hh:
+                        continue
+                    sx0, sy0 = max(0, -x0), max(0, -y0)
+                    aa = a[sy0:a.shape[0] - max(0, y1 - Hh), sx0:a.shape[1] - max(0, x1 - Ww)]
+                    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(Ww, x1), min(Hh, y1)
+                else:
+                    aa = a
+                reg = tgt[y0:y1, x0:x1]
+                c = rimc if cols is None else cols[k]
+                reg -= aa * (reg - c)
+
     # ------------------------------------------------------------------ glow / particles
     def glow_dot(self, x, y, r, color, strength=1.0):
         gx, gy, gr = x / 2, y / 2, max(r / 2, 1)

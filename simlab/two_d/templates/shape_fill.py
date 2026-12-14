@@ -16,6 +16,7 @@ NAME = "shape_fill"
 W, H = 1080, 1920
 CX, CY, S = 540, 1010, 430         # shape centre and half-size (px)
 Q = 4                              # coverage grid downscale
+HARD_LIMIT = 250000                # memory guard only; fills finish long before this
 
 SHAPES = {   # name: (emoji for titles, label)
     "heart": ("❤️", "heart"), "star": ("⭐", "star"), "moon": ("\U0001F319", "moon"),
@@ -117,15 +118,14 @@ def shape_mask(name):
 
 
 def sample_params(rng):
-    return {"shape": str(rng.choice(sorted(SHAPES))), "r": float(rng.uniform(7, 9)), "speed": float(rng.uniform(300, 350)),
-            "cap": int(rng.choice([56, 64, 80])), "hue0": float(rng.random()), "hue_spread": float(rng.uniform(.25, .6)),
+    return {"shape": str(rng.choice(sorted(SHAPES))), "r": float(rng.uniform(5.5, 6.5)), "speed": float(rng.uniform(165, 195)), "hue0": float(rng.random()), "hue_spread": float(rng.uniform(.25, .6)),
             "scale": str(rng.choice(["pentatonic", "lydian", "major"])), "root": float(rng.choice([220.0, 246.9, 261.6])),
             "bg": str(rng.choice(["#06070b", "#0a0a12", "#04081a"])), "neon": bool(rng.random() < 0.5)}
 
 
 class Sim:
     fps = 60
-    max_seconds = 40
+    max_seconds = 45
     hold_seconds = 3.0          # the mosaic wave plays during the hold
     voices = 4
 
@@ -201,7 +201,7 @@ class Sim:
         if self._holes is None:
             return ang
         out = ang.copy()
-        for k, i in enumerate(bi):
+        for k, i in enumerate(bi[:40]):            # bounded work per substep, however many balls
             if self.rng.random() > prob:
                 continue
             for _ in range(10):
@@ -254,8 +254,8 @@ class Sim:
                 sp = np.hypot(self.v[bi, 0], self.v[bi, 1])
                 aim = self._aim(bi, np.arctan2(self.v[bi, 1], self.v[bi, 0]), prob=1.0)
                 self.v[bi, 0], self.v[bi, 1] = np.cos(aim) * sp, np.sin(aim) * sp
-            room = P["cap"] - len(self.p)
-            if room > 0:                                   # 1 bounce = 2 balls
+            room = HARD_LIMIT - len(self.p)                 # never reached in practice (fill ends first)
+            if room > 0:                                   # 1 bounce = 2 balls, no cap
                 bi2 = bi[:room]
                 ang = np.arctan2(-ny[bi2], -nx[bi2]) + self.rng.uniform(-1.0, 1.0, len(bi2))
                 ang = self._aim(bi2, ang)
@@ -279,6 +279,9 @@ class Sim:
             b = (int(self.p[i, 0]), int(self.p[i, 1]))
             cv2.line(self.paint, a, b, col, int(2 * r), cv2.LINE_AA)
             cv2.line(self.cov_q, (a[0] // Q, a[1] // Q), (b[0] // Q, b[1] // Q), 1, max(1, int(round((2 * r + Q) / Q))))
+        if len(self.p) > 40000 and self.coverage() < 0.97:     # runaway in a thin spot: reject this layout
+            self.end_t, self.aborted = self.t, True
+            return
         if self.coverage() >= 0.9999 and self.done_t is None:
             self.done_t = self.t
             self.end_t = self.t + 0.1
@@ -290,7 +293,7 @@ class Sim:
                                     "pitch": scale_freq(7 + k * 2, P["root"], P["scale"])})
 
     def quality(self):
-        return self.done_t is not None and 6 < self.done_t < 32
+        return self.done_t is not None and 14 < self.done_t < 40 and len(self.p) <= 40000
 
     def facts(self):
         return {"shape": self.P["shape"], "emoji": SHAPES[self.P["shape"]][0], "label": SHAPES[self.P["shape"]][1],
@@ -332,10 +335,22 @@ class Sim:
             cv2.polylines(gl, [(cc // 2).astype(np.int32) for cc in self.contours], True,
                           tuple(float(v) * 0.9 for v in col), 6, cv2.LINE_AA)
         if self.done_t is None:
-            for i in range(len(self.p)):
-                x, y = self.p[i]
-                c.circle(x, y, P["r"] + 2.0, (1, 1, 1))
-                c.circle(x, y, P["r"], hsv(self.h[i] % 1.0, .8))
+            hh = self.h % 1.0
+            cols = np.array([hsv(v, .8) for v in np.round(hh, 3)], np.float32) if len(hh) < 400 else \
+                cv2.cvtColor(np.stack([hh * 179, np.full_like(hh, 204), np.full_like(hh, 255)], -1)
+                             .astype(np.uint8)[None], cv2.COLOR_HSV2RGB)[0].astype(np.float32) / 255
+            if len(self.p) < 1500:
+                c.discs(self.p[:, 0], self.p[:, 1], P["r"], cols, rim=(1, 1, 1), rim_w=2.0)
+            else:                                   # tens of thousands: C-speed drawing on uint8
+                lay = (np.clip(c.img, 0, 1) * 255).astype(np.uint8)
+                ci = (cols * 255).astype(np.int32)
+                xy = np.round(self.p * 4).astype(np.int32)          # 2 fractional bits = sub-pixel AA
+                r4, r4o = int(P["r"] * 4), int((P["r"] + 2) * 4)
+                for k in range(len(xy)):
+                    cv2.circle(lay, (int(xy[k, 0]), int(xy[k, 1])), r4o, (255, 255, 255), -1, cv2.LINE_AA, 2)
+                for k in range(len(xy)):
+                    cv2.circle(lay, (int(xy[k, 0]), int(xy[k, 1])), r4, tuple(int(v) for v in ci[k]), -1, cv2.LINE_AA, 2)
+                c.img[:] = lay.astype(np.float32) / 255
         label = SHAPES[P["shape"]][1]
         hud.title(c, "1 bounce = 2 balls", 250, 62)
         c.text(f"Can they fill the whole {label}?", 540, 350, 40, color=(.78, .78, .84), bold=False)
