@@ -261,10 +261,10 @@ def build(P, shot, quality):
     metal = bl.textured("frame", "brushed")
     glass = bl.glass_material("tube", tint="#f4f8ff", edge="#bcd3ff", density=1.5)
     # tubes: thin clear acrylic - transmissive with a low IOR so they stay see-through, not mirror-dark
-    tube_m = bl.material("tubeclear", "#ffffff", "glossy", rough=0.02)
+    # (alpha, not refraction: refractive glass blocks direct light in Cycles and the marbles go black)
+    tube_m = bl.material("tubeclear", "#ffffff", "glossy", rough=0.03)
     tb = tube_m.node_tree.nodes.get("Principled BSDF")
-    tb.inputs["Transmission Weight"].default_value = 1.0
-    tb.inputs["IOR"].default_value = 1.06
+    tb.inputs["Alpha"].default_value = 0.13
     dep = (2 * R + 10) * mm
 
     def seg(x0, z0, x1, z1, th, mat, d=dep):
