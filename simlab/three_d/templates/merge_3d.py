@@ -37,7 +37,7 @@ def _simulate(P):
     import numpy as np
     from simlab.common.phys2d import World, polyline_caps
     rng = np.random.default_rng(P["seed"])
-    w = World(gravity=(0, 2200), e_ball=0.18, mu_ball=0.25, damping=0.05, cap=256)
+    w = World(gravity=(0, 2200), e_ball=0.22, mu_ball=0.35, damping=0.03, cap=256)
     jar = [(JX0 - WALL, JY0 - 60), (JX0 - WALL, JY1 + WALL), (JX1 + WALL, JY1 + WALL), (JX1 + WALL, JY0 - 60)]
     w.set_walls(polyline_caps(jar, WALL), e=0.15, f=0.12)
     w.ev_min = 90
@@ -118,7 +118,7 @@ def _simulate(P):
         t += dt
         if int(round(t * 60)) % 2 == 0:                    # store at 30 fps
             n = w.n
-            track.append(np.c_[w.x[:n], w.y[:n]].astype(np.float32).copy())
+            track.append(np.c_[w.x[:n], w.y[:n], w.ang[:n]].astype(np.float32).copy())
             alive.append(w.active[:n].astype(bool).copy())
         if sun_t is not None and t > sun_t + 2.4:
             break
@@ -130,7 +130,7 @@ def _simulate(P):
         else:
             done_t = None
     n = w.n
-    T = np.zeros((len(track), n, 2), np.float32)
+    T = np.zeros((len(track), n, 3), np.float32)
     A = np.zeros((len(track), n), bool)
     for f, (p, a) in enumerate(zip(track, alive)):
         T[f, : len(p)] = p
@@ -225,7 +225,9 @@ def build(P, shot, quality):
     track = np.zeros((T.shape[0], n, 3), np.float32)
     track[..., 0] = (T[..., 0] - 540) * S
     track[..., 2] = (JY1 + WALL - T[..., 1]) * S
-    anim.drive(objs, track, alive=s["alive"])
+    rot = np.zeros_like(track)
+    rot[..., 1] = T[..., 2]                       # rolling spin from the engine (about the case normal)
+    anim.drive(objs, track, alive=s["alive"], rot=rot)
     # slim glass case (front + back panes, side walls, floor)
     dep = s["radii"][-1] * S * 2 + 0.02
     zt = (JY1 + WALL - (JY0 - 60)) * S

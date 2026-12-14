@@ -36,34 +36,135 @@ def sample_params(rng):
             "root": float(rng.choice([196.0, 220.0, 246.9])), "stars": int(rng.integers(0, 1 << 30))}
 
 
-def _planet(k, r, rng):
-    name, base, acc = TIERS[k]
-    R = int(math.ceil(r)) + 1
-    n = 2 * R + 1
+ATMO = {"Earth": ((0.45, 0.7, 1.0), .55), "Neptune": ((0.45, 0.6, 1.0), .5), "Venus": ((1.0, 0.85, 0.55), .35),
+        "Mars": ((1.0, 0.55, 0.35), .18), "Jupiter": ((1.0, 0.85, 0.65), .2), "Saturn": ((1.0, 0.9, 0.7), .2)}
+
+
+def _craters(tex, n, rng, count, dark, rim):
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    for _ in range(count):
+        cx, cy = rng.uniform(0.1, 0.9) * n, rng.uniform(0.1, 0.9) * n
+        rr = rng.uniform(0.03, 0.14) * n
+        d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / rr
+        floor = np.clip(1 - d, 0, 1) ** 0.5
+        edge = np.exp(-((d - 1.0) / 0.18) ** 2)
+        tex = tex * (1 - 0.35 * floor[..., None]) + dark * 0.0 + rim * 0.18 * edge[..., None]
+    return tex
+
+
+def _texture(name, base, acc, n, rng):
     b, a = hex2rgb(base), hex2rgb(acc)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    nz = kit.noise(n, n, max(4, n // 5), rng)
+    nz = kit.noise(n, n, max(4, n // 4), rng, 4)
+    fine = kit.noise(n, n, max(2, n // 16), rng, 3)
     if name in ("Venus", "Saturn", "Jupiter", "Neptune"):
-        bands = 0.5 + 0.5 * np.sin((yy * (7 if name != "Neptune" else 4) + 0.25 * nz) * 2 * math.pi)
+        warp = kit.noise(n, n, max(4, n // 5), rng, 3) - 0.5
+        freq = {"Venus": 4, "Saturn": 9, "Jupiter": 11, "Neptune": 5}[name]
+        bands = 0.5 + 0.5 * np.sin((yy + warp * (0.12 if name != "Venus" else 0.3)) * freq * 2 * math.pi)
+        bands = bands * 0.8 + fine * 0.2
         t = bands[..., None]
-        tex = b * (1 - t * 0.55) + a * (t * 0.55)
-        if name == "Jupiter":       # great red spot
-            d = ((xx - 0.62) / 0.13) ** 2 + ((yy - 0.62) / 0.07) ** 2
-            tex = np.where((d < 1)[..., None], hex2rgb("#c4502c"), tex)
+        tex = b * (1 - t * 0.6) + a * (t * 0.6)
+        if name == "Jupiter":
+            d = ((xx - 0.63) / 0.14) ** 2 + ((yy - 0.64) / 0.075) ** 2
+            spot = np.clip(1.4 - d, 0, 1)[..., None]
+            tex = tex * (1 - spot) + hex2rgb("#c9532e") * spot
+        if name == "Neptune":
+            d = ((xx - 0.4) / 0.1) ** 2 + ((yy - 0.42) / 0.06) ** 2
+            spot = np.clip(1.3 - d, 0, 1)[..., None] * 0.7
+            tex = tex * (1 - spot) + hex2rgb("#1a2a8a") * spot
     elif name == "Earth":
-        land = (nz > 0.58)[..., None]
-        cloud = (kit.noise(n, n, max(3, n // 7), rng) > 0.72)[..., None]
-        tex = np.where(land, a, b)
-        tex = np.where(cloud, np.float32(0.95), tex)
+        lat = np.abs(yy - 0.5) * 2
+        ocean = hex2rgb("#1d5fb8") * (0.85 + 0.25 * fine[..., None])
+        land_m = np.clip((nz - 0.52) * 8, 0, 1)[..., None]
+        land = hex2rgb("#3e9a4a") * (1 - fine[..., None] * 0.5) + hex2rgb("#b08a52") * fine[..., None] * 0.5
+        tex = ocean * (1 - land_m) + land * land_m
+        ice = np.clip((lat - 0.8) * 8, 0, 1)[..., None]
+        tex = tex * (1 - ice) + 0.95 * ice
+        cl = np.clip((kit.noise(n, n, max(3, n // 6), rng, 4) - 0.55) * 4, 0, 0.85)[..., None]
+        tex = tex * (1 - cl) + 0.97 * cl
     elif name == "SUN":
-        g = kit.noise(n, n, max(3, n // 14), rng, 2)[..., None]
-        tex = b * (0.62 + 0.38 * g) + a * 0.35 * (1 - g)
-    else:   # rocky: craters as darker blotches
-        cr = kit.noise(n, n, max(3, n // 6), rng, 2)
-        t = (np.clip((cr - 0.55) * 3, 0, 1))[..., None]
-        tex = b * (1 - t) + a * t
-        tex = tex * (0.88 + 0.22 * nz[..., None])
-    return kit.sphere_sprite(r, tex.astype(np.float32), spec=0.3 if name != "SUN" else 0, emissive=(name == "SUN"))
+        g = kit.noise(n, n, max(2, n // 22), rng, 3)[..., None]
+        tex = b * (0.7 + 0.35 * g) + a * 0.4 * (1 - g)
+    else:   # rocky worlds: mottled + craters (+ Mars ice cap)
+        t = np.clip((nz - 0.45) * 2.2, 0, 1)[..., None]
+        tex = b * (1 - t * 0.7) + a * (t * 0.7)
+        tex = tex * (0.85 + 0.3 * fine[..., None])
+        tex = _craters(tex, n, rng, {"Moon": 14, "Mars": 6}.get(name, 8), a, b)
+        if name == "Mars":
+            cap = np.clip((0.12 - yy) * 20, 0, 1)[..., None]
+            tex = tex * (1 - cap) + 0.95 * cap
+    return np.clip(tex, 0, 1.2).astype(np.float32)
+
+
+class Planet:
+    """Lit, rotating planet sprite: the surface texture turns with the ball's spin while the
+    lighting (key light upper-left, soft terminator, rim + atmosphere) stays fixed."""
+
+    def __init__(self, k, r, rng):
+        name, base, acc = TIERS[k]
+        self.name, self.r = name, r
+        R = int(math.ceil(r)) + 1
+        n = 2 * R + 1
+        self.n = n
+        self.alb = _texture(name, base, acc, n, rng)
+        yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+        d = np.sqrt(xx * xx + yy * yy)
+        self.alpha = np.clip(r - d + 0.5, 0, 1)[..., None]
+        nx, ny = xx / r, yy / r
+        nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1))
+        L = np.array([-0.5, -0.6, 0.62])
+        L /= np.linalg.norm(L)
+        lam = nx * L[0] + ny * L[1] + nz * L[2]
+        wrap = np.clip((lam + 0.25) / 1.25, 0, 1) ** 1.3                # soft terminator
+        self.sun = name == "SUN"
+        if self.sun:
+            self.shade = (0.78 + 0.32 * nz ** 0.5)[..., None]          # limb darkening
+            self.add = np.zeros_like(self.shade)
+        else:
+            self.shade = (0.16 + 0.95 * wrap)[..., None]
+            hx, hy = nx + 0.4, ny + 0.48
+            spec = 0.28 * np.exp(-(hx * hx + hy * hy) / 0.025)
+            col, s = ATMO.get(name, ((0.8, 0.85, 1.0), .12))
+            rim = s * np.clip(1 - nz, 0, 1) ** 2.2 * (0.35 + 0.65 * np.clip(lam + 0.3, 0, 1))
+            self.add = (spec[..., None] + rim[..., None] * np.array(col, np.float32)).astype(np.float32)
+        # outer atmosphere halo (additive, drawn under the planet)
+        col, s = ATMO.get(name, ((0.8, 0.85, 1.0), 0.0))
+        Rh = int(r * 1.22) + 2
+        yy, xx = np.mgrid[-Rh:Rh + 1, -Rh:Rh + 1].astype(np.float32)
+        dd = np.sqrt(xx * xx + yy * yy) / r
+        halo = np.clip(1 - (dd - 1) / 0.2, 0, 1) * (dd > 0.98) * s * 0.55
+        self.halo = (np.ones((2 * Rh + 1, 2 * Rh + 1, 3), np.float32) * np.array(col, np.float32), halo[..., None].astype(np.float32))
+        # soft drop shadow
+        Rs = int(r * 1.3) + 2
+        yy, xx = np.mgrid[-Rs:Rs + 1, -Rs:Rs + 1].astype(np.float32)
+        dd = np.sqrt(xx * xx + yy * yy) / r
+        sh = np.clip((1.25 - dd) / 0.35, 0, 1) ** 1.5 * 0.55
+        self.shadow = (np.zeros((2 * Rs + 1, 2 * Rs + 1, 3), np.float32), sh[..., None].astype(np.float32))
+
+    def sprite(self, angle_rad, t=0.0, scale=1.0):
+        n = self.n
+        alb = self.alb
+        if self.sun:
+            angle_rad = angle_rad + t * 0.15
+        M = cv2.getRotationMatrix2D((n / 2 - 0.5, n / 2 - 0.5), -math.degrees(angle_rad), 1.0)
+        alb = cv2.warpAffine(alb, M, (n, n), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        rgb = alb * self.shade + self.add
+        al = self.alpha
+        if scale != 1.0:
+            m = max(3, int(n * scale) | 1)
+            rgb, al = cv2.resize(rgb, (m, m)), cv2.resize(al, (m, m))[..., None]
+        return rgb.astype(np.float32), al
+
+    def draw(self, img, x, y, angle, t=0.0, scale=1.0, shadow=True):
+        if shadow and not self.sun:
+            kit.stamp(img, self.shadow, x + self.r * 0.12, y + self.r * 0.16)
+        if self.halo[1].max() > 0:
+            kit.stamp(img, self.halo, x, y, additive=True)
+        kit.stamp(img, self.sprite(angle, t, scale), x, y)
+
+
+def _planet(k, r, rng):
+    return Planet(k, r, rng)
 
 
 class Sim:
@@ -74,7 +175,7 @@ class Sim:
 
     def __init__(self, P, rng):
         self.P, self.rng, self.t = P, rng, 0.0
-        self.w = World(gravity=(0, 2200), e_ball=0.18, mu_ball=0.25, damping=0.05)
+        self.w = World(gravity=(0, 2200), e_ball=0.22, mu_ball=0.35, damping=0.03)
         jar = [(JX0 - WALL, JY0 - 40), (JX0 - WALL, JY1 + WALL), (JX1 + WALL, JY1 + WALL), (JX1 + WALL, JY0 - 40)]
         self.jar = jar
         self.w.set_walls(polyline_caps(jar, WALL), e=0.15, f=0.12)
@@ -251,24 +352,25 @@ class Sim:
         if self.end_t is None:
             k, _ = self.hold
             c.line(self.dropper_x, 470, self.dropper_x, JY1, 2, (1, 1, 1), alpha=.08)
-            kit.stamp(c.img, self.sprites[k], self.dropper_x, 560)
+            self.sprites[k].draw(c.img, self.dropper_x, 560, 0.0, t)
         # planets (draw small first so big ones sit on top)
         a = w.alive()
         order = a[np.argsort(self.tier[a])]
         for i in order:
             k = int(self.tier[i])
             age = t - self.born[i]
-            s = self.sprites[k]
-            if age < 0.12 and k > 0:            # merge pop-in
-                f = 0.75 + 0.25 * age / 0.12
-                rgb, al = s
-                n = rgb.shape[0]
-                m = max(3, int(n * f) | 1)
-                s = (cv2.resize(rgb, (m, m)), cv2.resize(al, (m, m))[..., None])
-            if TIERS[k][0] == "Saturn":
-                r = self.radii[k]
-                c.ellipse_outline(float(w.x[i] + sx), float(w.y[i] + sy), r * 1.65, r * .42, 7, (.9, .8, .6), alpha=.85)
-            kit.stamp(c.img, s, w.x[i] + sx, w.y[i] + sy)
+            sc = (0.7 + 0.3 * (age / 0.14) + 0.06 * math.sin(age / 0.14 * math.pi)) if (age < 0.14 and k > 0) else 1.0
+            px, py = float(w.x[i] + sx), float(w.y[i] + sy)
+            r = self.radii[k] * sc
+            ring = TIERS[k][0] == "Saturn"
+            if ring:   # far half of the ring behind the planet
+                c.ellipse_outline(px, py, r * 1.75, r * .36, 9, (.86, .76, .56), alpha=.55)
+            self.sprites[k].draw(c.img, px, py, float(w.ang[i]), t, sc)
+            if ring:   # near half in front
+                for q in range(24):
+                    a0, a1 = math.pi * q / 24, math.pi * (q + 1) / 24
+                    c.line(px + math.cos(a0) * r * 1.75, py + math.sin(a0) * r * .36, px + math.cos(a1) * r * 1.75,
+                           py + math.sin(a1) * r * .36, 9, (.92, .82, .6), alpha=.9)
             if k == SUN:
                 c.glow_dot(w.x[i] + sx, w.y[i] + sy, self.radii[k] * 1.6, (1, .7, .25), 0.6 + 0.15 * math.sin(t * 6))
         kit.glass_walls(c, [(p[0] + sx, p[1] + sy) for p in self.jar], width=16)
@@ -280,7 +382,8 @@ class Sim:
         for k in range(n):
             x = x0 + (x1 - x0) * k / (n - 1)
             reached = k <= self.best
-            kit.stamp(c.img, self.icons[k], x, 300, alpha=1.0 if reached else 0.28)
+            spr = self.icons[k].sprite(0.0, t)
+            kit.stamp(c.img, spr, x, 300, alpha=1.0 if reached else 0.28)
             if k == self.best and self.end_t is None:
                 c.ring(x, 300, 34, 3, (1, 1, 1), alpha=.8)
         c.text(TIERS[self.best][0], 540, 380, 40, color=(.8, .82, .9), bold=False)

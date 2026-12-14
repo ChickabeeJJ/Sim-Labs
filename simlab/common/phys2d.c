@@ -26,7 +26,7 @@ static int add_ev(int *ev, double *evs, int *nev, int evmax, int i, int kind, in
     return 1;
 }
 
-int step(int n, double *x, double *y, double *vx, double *vy, const double *r, const double *im,
+int step(int n, double *x, double *y, double *vx, double *vy, double *wv, double *ang, const double *r, const double *im,
          const unsigned char *active,
          int ns, const double *seg, const double *segm,   /* seg: ns*7 x0 y0 x1 y1 rad vx vy; segm: ns*2 restitution friction */
          double gx, double gy, double dt, int substeps, int iters,
@@ -88,6 +88,7 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
             }
             ux[i] = (vx[i] + ax * h) * damp; uy[i] = (vy[i] + ay * h) * damp;
             x[i] += ux[i] * h; y[i] += uy[i] * h;
+            wv[i] *= damp; ang[i] += wv[i] * h;
         }
         /* ---- ball grid */
         xmin = 1e30; ymin = 1e30; xmax = -1e30; ymax = -1e30;
@@ -156,10 +157,15 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
                                 vx[i] -= dv * nx * im[i] / w; vy[i] -= dv * ny * im[i] / w;
                                 vx[j] += dv * nx * im[j] / w; vy[j] += dv * ny * im[j] / w;
                             }
-                            double tx = -ny, ty = nx, vt = (vx[j] - vx[i]) * tx + (vy[j] - vy[i]) * ty;
-                            double k = mu_ball; if (k > 1) k = 1;
-                            vx[i] += vt * k * tx * im[i] / w; vy[i] += vt * k * ty * im[i] / w;
-                            vx[j] -= vt * k * tx * im[j] / w; vy[j] -= vt * k * ty * im[j] / w;
+                            /* friction with spin (solid spheres, I = 0.4 m r^2): kill a share of the
+                               contact-point slip; that both brakes sliding and sets balls rolling */
+                            double tx = -ny, ty = nx;
+                            double slip = (vx[j] - vx[i]) * tx + (vy[j] - vy[i]) * ty - wv[j] * r[j] - wv[i] * r[i];
+                            double kk = 3.5 * w; double fr = mu_ball; if (fr > 1) fr = 1;
+                            double Jt = -slip / kk * fr;
+                            vx[i] -= Jt * im[i] * tx; vy[i] -= Jt * im[i] * ty;
+                            vx[j] += Jt * im[j] * tx; vy[j] += Jt * im[j] * ty;
+                            wv[i] -= Jt * im[i] / (0.4 * r[i]); wv[j] -= Jt * im[j] / (0.4 * r[j]);
                             if (-v0 > ev_min) add_ev(ev, evs, &nev, evmax, i, 1, j, -v0);
                         }
                     }
@@ -189,9 +195,12 @@ int step(int n, double *x, double *y, double *vx, double *vy, const double *r, c
                         double vn = (vx[i] - s[5]) * nx + (vy[i] - s[6]) * ny;
                         if (vn < 0) { vx[i] -= vn * nx; vy[i] -= vn * ny; vn = 0; }
                         if (v0 < -40.0) { double tgt = -segm[2 * k] * v0; if (tgt > vn) { vx[i] += (tgt - vn) * nx; vy[i] += (tgt - vn) * ny; } }
-                        double tx = -ny, ty = nx, vt = (vx[i] - s[5]) * tx + (vy[i] - s[6]) * ty;
-                        double f = segm[2 * k + 1];
-                        vx[i] -= f * vt * tx; vy[i] -= f * vt * ty;
+                        double tx = -ny, ty = nx;
+                        double slip = (vx[i] - s[5]) * tx + (vy[i] - s[6]) * ty - wv[i] * r[i];
+                        double f = segm[2 * k + 1]; if (f > 1) f = 1;
+                        double Jt = -slip / (3.5 * im[i]) * f;
+                        vx[i] += Jt * im[i] * tx; vy[i] += Jt * im[i] * ty;
+                        wv[i] -= Jt * im[i] / (0.4 * r[i]);
                         if (-v0 > ev_min) add_ev(ev, evs, &nev, evmax, i, 0, k, -v0);
                     }
                 }

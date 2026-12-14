@@ -39,7 +39,7 @@ def _load():
     I = ctypes.POINTER(ctypes.c_int)
     U = ctypes.POINTER(ctypes.c_ubyte)
     lib.step.restype = ctypes.c_int
-    lib.step.argtypes = [ctypes.c_int, D, D, D, D, D, D, U, ctypes.c_int, D, D,
+    lib.step.argtypes = [ctypes.c_int, D, D, D, D, D, D, D, D, U, ctypes.c_int, D, D,
                          ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int,
                          ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
                          ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, I, D, ctypes.c_int]
@@ -64,7 +64,7 @@ class World:
 
     def _alloc(self, cap):
         old = getattr(self, "x", None)
-        new = {k: np.zeros(cap) for k in ("x", "y", "vx", "vy", "r", "im")}
+        new = {k: np.zeros(cap) for k in ("x", "y", "vx", "vy", "w", "ang", "r", "im")}
         new["active"] = np.zeros(cap, np.uint8)
         if old is not None:
             for k in new:
@@ -82,6 +82,7 @@ class World:
             self._alloc(max(self.cap * 2, self.n + k + 256))
         s = slice(self.n, self.n + k)
         self.x[s], self.y[s], self.r[s], self.vx[s], self.vy[s] = x, y, r, vx, vy
+        self.w[s], self.ang[s] = 0.0, 0.0
         if mass is None:
             self.im[s] = 1.0 / np.maximum(r * r / 64.0, 1e-6)
         else:
@@ -117,7 +118,7 @@ class World:
         lib = _load()
         ev = np.zeros(evmax * 3, np.int32)
         evs = np.zeros(evmax)
-        k = lib.step(self.n, _p(self.x), _p(self.y), _p(self.vx), _p(self.vy), _p(self.r), _p(self.im),
+        k = lib.step(self.n, _p(self.x), _p(self.y), _p(self.vx), _p(self.vy), _p(self.w), _p(self.ang), _p(self.r), _p(self.im),
                      _p(self.active, ctypes.c_ubyte), len(self._seg), _p(self._seg), _p(self._segm),
                      float(self.g[0]), float(self.g[1]), float(dt), int(substeps), int(iters),
                      float(self.center[0]), float(self.center[1]), float(self.center[2]), float(self.center[3]),
