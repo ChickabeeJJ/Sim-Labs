@@ -492,6 +492,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797240942961_9f7139b9e282456e_video.mp4",
    "asset": "3d-20261215T19.mp4"
+  },
+  {
+   "slot": "2026-12-16T07:00:00+08:00",
+   "when": "2026-12-16T06:58:13+08:00",
+   "template": "softness",
+   "seed": 955186863,
+   "sig": "7245cf08aad2afe7",
+   "title": "Rigid vs jelly vs squishy",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 14.0,
+   "created": "2026-12-14T21:37:33Z",
+   "post_id": "6b20619f20f8b87b69abf6d0",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797284253751_0b7cb43efb084cd1_video.mp4",
+   "asset": "3d-20261216T07.mp4"
   }
  ]
 }
