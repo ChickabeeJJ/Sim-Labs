@@ -1,7 +1,8 @@
 """Color war: four colours split a tiled arena. Each colour's balls fly freely over their own
-tiles and flip any enemy tile they touch (bouncing off it). Every few seconds each colour gets
-new balls in proportion to its territory, so a lead snowballs until one colour owns the board.
-Nothing is scripted: the winner is whoever the physics favours. Hook: "Which color wins?"."""
+tiles and flip any enemy tile they touch (bouncing off it). Territory is power, one rule per
+video: "balls" (+1 tile = +1 ball, -1 tile = -1 ball), "speed" (more tiles = faster balls) or
+"size" (more tiles = bigger balls). A lead snowballs until one colour owns the board. Nothing
+is scripted: the winner is whoever the physics favours. Hook: "Which color wins?"."""
 import math
 
 import cv2
@@ -15,17 +16,28 @@ NAME = "color_war"
 W, H = 1080, 1920
 AX0, AY0, AS = 60, 500, 960          # arena origin + size (px)
 TEAMS = {"RED": "#ff4d5e", "BLUE": "#3d7bff", "GREEN": "#2ecf72", "YELLOW": "#ffc93c",
-         "PURPLE": "#a35cff", "ORANGE": "#ff8a2a", "PINK": "#ff5fc8", "CYAN": "#22d3ee"}
-EMOJI = {"RED": "🔴", "BLUE": "🔵", "GREEN": "🟢", "YELLOW": "🟡", "PURPLE": "🟣", "ORANGE": "🟠", "PINK": "🩷", "CYAN": "🩵"}
+         "PURPLE": "#a35cff", "ORANGE": "#ff8a2a", "PINK": "#ff5fc8", "CYAN": "#22d3ee",
+         "LIME": "#a3e635", "WHITE": "#eef1f6", "TEAL": "#14b8a6", "MAGENTA": "#e11dcc"}
+HUE = {"RED": 0, "ORANGE": 25, "YELLOW": 48, "LIME": 85, "GREEN": 140, "TEAL": 172, "CYAN": 190,
+       "BLUE": 222, "PURPLE": 268, "MAGENTA": 300, "PINK": 325, "WHITE": None}
+MODES = {"balls": "+1 territory = +1 ball", "speed": "+1 territory = +30% speed", "size": "+1 territory = +20% size"}
+EMOJI = {"RED": "🔴", "BLUE": "🔵", "GREEN": "🟢", "YELLOW": "🟡", "PURPLE": "🟣", "ORANGE": "🟠", "PINK": "🩷", "CYAN": "🩵",
+         "LIME": "🟢", "WHITE": "⚪", "TEAL": "🩵", "MAGENTA": "🟣"}
 
 
 def sample_params(rng):
-    sets = [["RED", "BLUE", "GREEN", "YELLOW"], ["ORANGE", "PURPLE", "CYAN", "GREEN"], ["PINK", "BLUE", "YELLOW", "GREEN"],
-            ["RED", "CYAN", "YELLOW", "PURPLE"]]
-    names = list(sets[int(rng.integers(len(sets)))])
-    rng.shuffle(names)
-    return {"teams": [str(n) for n in names], "cell": int(rng.choice([24, 30, 32])), "speed": float(rng.uniform(650, 760)),
-            "r": float(rng.uniform(10, 12)), "wave": float(rng.uniform(2.6, 3.2)), "per_wave": int(rng.choice([6, 7, 8])),
+    # four clearly different colours, drawn fresh each video (hues at least 45 degrees apart)
+    names = []
+    for c in rng.permutation(sorted(TEAMS)):
+        h = HUE[c]
+        if all(h is None and HUE[o] is not None or h is not None and (HUE[o] is None or min(abs(h - HUE[o]), 360 - abs(h - HUE[o])) >= 45)
+               for o in names) and not (h is None and any(HUE[o] is None for o in names)):
+            names.append(str(c))
+        if len(names) == 4:
+            break
+    mode = str(rng.choice(["balls", "balls", "balls", "speed"]))
+    return {"teams": names, "mode": mode, "cell": int(rng.choice([24, 30, 32])), "zones": 10,
+            "speed": float(rng.uniform(820, 920)), "r": float(rng.uniform(10, 12)),
             "layout": str(rng.choice(["quads", "stripes", "rings"])), "bg": str(rng.choice(["#07080c", "#0a0a10"])),
             "root": float(rng.choice([220.0, 246.9])), "scale": str(rng.choice(["pentatonic", "major"]))}
 
@@ -55,10 +67,15 @@ class Sim:
         self.v = np.zeros((0, 2))
         self.team = np.zeros(0, int)
         self.born = np.zeros(0)
+        self.own0 = np.bincount(self.own.ravel(), minlength=4).astype(float)
+        zo = self.zone_owners()
+        self.zones0 = np.bincount(zo[zo >= 0].ravel(), minlength=4)
+        self.zone_prev = zo.copy()
+        self.zone_flash = np.full(zo.shape, -9.0)
+        self.start_balls = 4
         for k in range(4):
-            self._add(k, 1)
-        self.next_wave = P["wave"]
-        self.wave_no = 0
+            self._add(k, self.start_balls)
+        self.gain_spots = [[] for _ in range(4)]
         self.flips = np.zeros(4, int)
         self.alive_teams = [True] * 4
         self.out_t = [None] * 4
@@ -90,6 +107,72 @@ class Sim:
         self.team = np.r_[self.team, np.full(m, k)]
         self.born = np.r_[self.born, np.full(m, self.t)]
 
+    def _add_at(self, k, xy):
+        a = self.rng.uniform(0, 2 * math.pi, len(xy))
+        self.p = np.vstack([self.p, np.asarray(xy, float).reshape(-1, 2)])
+        self.v = np.vstack([self.v, np.c_[np.cos(a), np.sin(a)] * self.P["speed"]])
+        self.team = np.r_[self.team, np.full(len(xy), k)]
+        self.born = np.r_[self.born, np.full(len(xy), self.t)]
+
+    def zone_owners(self):
+        """Territories = zones of the arena; a zone belongs to the colour holding most of its tiles."""
+        Z = self.P["zones"]
+        n = self.n
+        out = np.full((Z, Z), -1, int)
+        for zy in range(Z):
+            for zx in range(Z):
+                blk = self.own[zy * n // Z:(zy + 1) * n // Z, zx * n // Z:(zx + 1) * n // Z]
+                c = np.bincount(blk.ravel(), minlength=4)
+                if c.max() * 2 > blk.size:
+                    out[zy, zx] = int(c.argmax())
+        return out
+
+    def team_scale(self):
+        """Per-team multiplier from territory (speed / size modes)."""
+        zo = self.zone_prev
+        return np.bincount(zo[zo >= 0].ravel(), minlength=4).astype(float) - self.zones0     # territories gained
+
+
+
+    def radii(self):
+        r = np.full(len(self.team), self.P["r"])
+        if self.P["mode"] == "size" and len(self.team):
+            f = np.clip(1.2 ** self.team_scale(), 0.35, 3.6)                  # every territory: +20% size
+            r = r * f[self.team]
+        return r
+
+    def _sync(self):
+        """Apply the territory rule after this step's flips."""
+        P, t = self.P, self.t
+        if P["mode"] == "speed" and len(self.team):
+            f = np.clip(1.3 ** self.team_scale(), 0.25, 5.0)[self.team]       # every territory: +30% speed
+            sp = np.hypot(self.v[:, 0], self.v[:, 1]) + 1e-9
+            self.v *= (P["speed"] * f / sp)[:, None]
+        if P["mode"] != "balls":
+            return
+        zo = self.zone_owners()
+        own = np.bincount(zo[zo >= 0].ravel(), minlength=4)
+        for k in range(4):
+            if not self.alive_teams[k]:
+                continue
+            want = max(1, int(own[k] - self.zones0[k]) + self.start_balls)
+            have = int((self.team == k).sum())
+            if want > have:
+                spots = self.gain_spots[k][-(want - have):]
+                while len(spots) < want - have:
+                    spots.append(spots[-1] if spots else tuple(self.p[np.nonzero(self.team == k)[0][0]]))
+                self._add_at(k, spots)
+                for (x, y) in spots[:6]:
+                    self.sparks.burst(x, y, self.cols[k], n=5, speed=200, life=.3, t=t)
+            elif want < have:
+                idx = self.rng.choice(np.nonzero(self.team == k)[0], have - want, replace=False)
+                for q in idx[:10]:
+                    self.sparks.burst(self.p[q, 0], self.p[q, 1], self.cols[k], n=6, speed=240, life=.35, t=t)
+                keep = np.ones(len(self.team), bool)
+                keep[idx] = False
+                self.p, self.v, self.team, self.born = self.p[keep], self.v[keep], self.team[keep], self.born[keep]
+            self.gain_spots[k] = []
+
     def _cell(self, x, y):
         cx = np.clip(((x - AX0) / self.cs).astype(int), 0, self.n - 1)
         cy = np.clip(((y - AY0) / self.cs).astype(int), 0, self.n - 1)
@@ -101,41 +184,19 @@ class Sim:
         self.sparks.step(dt, t)
         if self.end_t is not None:
             return
-        # reinforcement waves: balls in proportion to territory (the leader snowballs)
-        if t >= self.next_wave:
-            self.wave_no += 1
-            sh = self.share()
-            # armies follow territory: the bigger side gets more, the smaller side loses balls
-            wts = sh ** 3
-            total = P["per_wave"] * 4 * (1 + self.wave_no * 0.6)
-            for k in range(4):
-                if not self.alive_teams[k]:
-                    continue
-                want = max(1, int(round(total * wts[k] / wts.sum())))
-                have = int((self.team == k).sum())
-                if want > have:
-                    self._add(k, want - have)
-                elif want < have:
-                    idx = self.rng.choice(np.nonzero(self.team == k)[0], have - want, replace=False)
-                    for q in idx[:30]:
-                        self.sparks.burst(self.p[q, 0], self.p[q, 1], self.cols[k], n=6, speed=240, life=.35, t=t)
-                    keep = np.ones(len(self.team), bool)
-                    keep[idx] = False
-                    self.p, self.v, self.team, self.born = self.p[keep], self.v[keep], self.team[keep], self.born[keep]
-            self.next_wave = t + P["wave"]
-            self.events.append({"t": t, "kind": "whoosh", "intensity": .3})
-        r = P["r"]
         sub = 4
         h = dt / sub
         for _ in range(sub):
+            r = self.radii()
             self.p += self.v * h
             # arena walls
-            for ax, lo, hi in ((0, AX0 + r, AX0 + AS - r), (1, AY0 + r, AY0 + AS - r)):
+            for ax, o in ((0, AX0), (1, AY0)):          # arena walls (per-ball radius)
+                lo, hi = o + r, o + AS - r
                 m = self.p[:, ax] < lo
-                self.p[m, ax] = 2 * lo - self.p[m, ax]
+                self.p[m, ax] = 2 * lo[m] - self.p[m, ax]
                 self.v[m, ax] = np.abs(self.v[m, ax])
                 m = self.p[:, ax] > hi
-                self.p[m, ax] = 2 * hi - self.p[m, ax]
+                self.p[m, ax] = 2 * hi[m] - self.p[m, ax]
                 self.v[m, ax] = -np.abs(self.v[m, ax])
             # enemy tiles: probe the leading edge in x and in y separately
             for ax in (0, 1):
@@ -154,6 +215,7 @@ class Sim:
                     self.flips[self.team[i]] += 1
                     self.flash[cy[i], cx[i]] = 1.0
                     k = self.team[i]
+                    self.gain_spots[k].append(((cx[i] + 0.5) * self.cs + AX0, (cy[i] + 0.5) * self.cs + AY0))
                     if t - self.last_tick[k] > 0.06:
                         self.last_tick[k] = t
                         self.events.append({"t": t, "kind": "note", "timbre": "soft", "intensity": .32,
@@ -165,17 +227,30 @@ class Sim:
                 vx, vy = self.v[idx, 0].copy(), self.v[idx, 1].copy()
                 self.v[idx, 0], self.v[idx, 1] = c * vx - s * vy, s * vx + c * vy
             # a ball whose own tile was taken from under it is "trapped": it just keeps fighting out
+        zo = self.zone_owners()
+        ch = np.argwhere((zo != self.zone_prev) & (zo >= 0))
+        for (zy, zx) in ch:
+            self.zone_flash[zy, zx] = t
+            self.events.append({"t": t, "kind": "note", "timbre": "bell", "intensity": .45,
+                                "pitch": scale_freq(10 + int(zo[zy, zx]) * 2, P["root"], P["scale"])})
+        self.zone_prev = zo
+        self._sync()
         # elimination
         sh = self.share()
         for k in range(4):
             sh = self.share()
-            if self.alive_teams[k] and (sh[k] == 0 or (t > 8 and sh[k] < 0.03)):
+            if self.alive_teams[k] and (sh[k] == 0 or (t > 8 and sh[k] < 0.04)):
                 # knocked out below 3%: its last tiles go to whoever surrounds them
                 ys, xs = np.nonzero(self.own == k)
                 for (yy, xx) in zip(ys, xs):
                     nb = self.own[max(0, yy - 1):yy + 2, max(0, xx - 1):xx + 2].ravel()
                     nb = nb[nb != k]
-                    self.own[yy, xx] = np.bincount(nb, minlength=4).argmax() if len(nb) else int(np.argmax(sh))
+                    if len(nb):
+                        self.own[yy, xx] = np.bincount(nb, minlength=4).argmax()
+                    else:
+                        alt = sh.copy()
+                        alt[k] = -1
+                        self.own[yy, xx] = int(np.argmax(alt))
                     self.flash[yy, xx] = 1.0
                 self.alive_teams[k] = False
                 self.out_t[k] = t
@@ -220,15 +295,30 @@ class Sim:
             g[:, q - 1:q + 1] *= 0.84
         img *= g[..., None]
         c.img[AY0:AY0 + AS, AX0:AX0 + AS] = img
+        Z = P["zones"]
+        zs = AS / Z
+        for q in range(1, Z):
+            c.line(AX0 + q * zs, AY0, AX0 + q * zs, AY0 + AS, 3, (1, 1, 1), alpha=.22)
+            c.line(AX0, AY0 + q * zs, AX0 + AS, AY0 + q * zs, 3, (1, 1, 1), alpha=.22)
+        zo = self.zone_prev
+        for zy in range(Z):
+            for zx in range(Z):
+                k = t - self.zone_flash[zy, zx]
+                if 0 <= k < 0.5 and zo[zy, zx] >= 0:
+                    c.rect(AX0 + (zx + .5) * zs, AY0 + (zy + .5) * zs, zs / 2 - 3, zs / 2 - 3, (1, 1, 1),
+                           alpha=.5 * (1 - k / .5), radius=8, outline=4)
         c.rect(AX0 + AS / 2, AY0 + AS / 2, AS / 2 + 6, AS / 2 + 6, (.9, .92, 1), radius=10, outline=6, alpha=.8)
         # balls: lighter tint of their colour with a white rim, so they pop off their own tiles
         if len(self.p):
             cols = np.clip(self.cols[self.team] * 0.75 + 0.3, 0, 1)
-            c.discs(self.p[:, 0], self.p[:, 1], P["r"], cols, rim=(1, 1, 1), rim_w=2.5, shaded=True)
+            rr = self.radii()
+            for rv in np.unique(np.round(rr, 1)):
+                m = np.abs(rr - rv) < 0.06
+                c.discs(self.p[m, 0], self.p[m, 1], float(rv), cols[m], rim=(1, 1, 1), rim_w=2.5, shaded=True)
         self.sparks.draw(c, t)
         # HUD: title, stacked share bar, per-colour % and ball counts
         c.text("Which color wins?", 540, 170, 76)
-        c.text("Biggest territory gets the most balls", 540, 255, 40, color=(.76, .78, .86), bold=False)
+        c.text(MODES[P["mode"]], 540, 255, 42, color=(.76, .78, .86), bold=False)
         sh = self.share()
         x = 90.0
         bw = 900.0
