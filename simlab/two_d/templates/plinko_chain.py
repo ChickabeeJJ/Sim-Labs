@@ -25,7 +25,7 @@ LABELS = {  # distance from centre bin -> balls released
 
 
 def sample_params(rng):
-    return {"set": str(rng.choice(sorted(LABELS))), "r": float(rng.uniform(9, 10.5)), "target": int(rng.choice([700, 850, 1000])),
+    return {"set": str(rng.choice(sorted(LABELS))), "r": float(rng.uniform(10.5, 11.5)), "target": int(rng.choice([450, 550, 650])),
             "hue0": float(rng.random()), "bg": str(rng.choice(["#06070c", "#0a0614", "#04090f"])),
             "root": float(rng.choice([220.0, 261.6])), "scale": str(rng.choice(["major", "pentatonic", "lydian"]))}
 
@@ -55,11 +55,12 @@ class Sim:
         gl = [(540 - DX * 0.95, TOP - 135), (540 - DX * 0.95, TOP - 40), (x0 - 2, TOP + ROWS * DY), (x0 - 10, FLOOR + 10)]
         gr = [(540 + DX * 0.95, TOP - 135), (540 + DX * 0.95, TOP - 40), (x1 + 2, TOP + ROWS * DY), (x1 + 10, FLOOR + 10)]
         self.guides = (gl, gr)
-        walls = [polyline_caps(gl, 8), polyline_caps(gr, 8), polyline_caps([(x0 - 10, FLOOR + 10), (x1 + 10, FLOOR + 10)], 10)]
+        walls = [polyline_caps(gl, 14), polyline_caps(gr, 14), polyline_caps([(x0 - 10, FLOOR + 10), (x1 + 10, FLOOR + 10)], 10)]
         divs = [(x0 + k * DX, BIN_TOP, x0 + k * DX, FLOOR, 4.0) for k in range(1, nb)]
         self.divs = np.array(divs)
         self.walls_draw = (x0, x1)
-        self.w.set_walls(np.vstack([self.pegs, np.vstack(walls), self.divs]), e=0.45, f=0.04)
+        allw = np.vstack([self.pegs, np.vstack(walls), self.divs])
+        self.w.set_walls(allw, e=np.r_[np.full(len(self.pegs), .32), np.full(len(allw) - len(self.pegs), .2)], f=0.04)
         self.landed = np.zeros(2048, bool)
         self.gold = np.zeros(2048, bool)
         self.hue = np.zeros(2048)
@@ -90,7 +91,9 @@ class Sim:
         P, w, t = self.P, self.w, self.t
         self.sparks.step(dt, t)
         # release queued balls from the top, faster when the queue is long
-        if self.stop_t is None and self.queue > 0 and t >= self.next_t:
+        a0 = w.alive()
+        crowded = bool(len(a0)) and int((w.y[a0] < TOP - 50).sum()) > 8
+        if self.stop_t is None and self.queue > 0 and t >= self.next_t and not crowded:
             k = min(self.queue, 1 + self.queue // 50, 4)
             for q in range(k):
                 i = w.add(540 + (q - (k - 1) / 2) * 2.2 * P["r"] + self.rng.uniform(-2, 2), TOP - 110, P["r"], vy=40.0)[0]
@@ -130,11 +133,18 @@ class Sim:
                 self.events.append({"t": t, "kind": "tick", "intensity": min(.22, sp / 3000)})
                 nclick += 1
         # chain died out early: drop one more (shown as a retry)
+        # anything that bounced off the board is gone (never counted)
+        half = (w.y[a] - (TOP - 40)) / (ROWS * DY) * (ROWS / 2 * DX) + DX * 0.95
+        off = a[(~self.landed[a]) & (w.y[a] > TOP - 40) & (w.y[a] < TOP + ROWS * DY) & (np.abs(w.x[a] - 540) > half + 4)]
+        off = np.r_[off, a[(np.abs(w.x[a] - 540) > (ROWS / 2 + .5) * DX + 6)]].astype(int)
+        if len(off):
+            w.remove(off)
+            a = w.alive()
         inflight = int((~self.landed[a]).sum())
         if self.stop_t is None and self.queue == 0 and inflight == 0 and t > 1:
             self.queue, self.retries = 1, self.retries + 1
             self.next_t = t + 0.5
-        if (self.stop_t is not None and inflight == 0 and self.end_t is None):
+        if (self.stop_t is not None and (inflight == 0 or t - self.stop_t > 6) and self.end_t is None):
             self.end_t = t + 0.5
             self.events.append({"t": t, "kind": "note", "timbre": "bell", "intensity": 1, "pitch": scale_freq(14, P["root"], P["scale"])})
 
