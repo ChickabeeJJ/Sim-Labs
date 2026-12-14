@@ -263,7 +263,26 @@ class Canvas:
             Canvas._disc_cache[key] = m
         return m
 
-    def discs(self, xs, ys, r, colors, rim=None, rim_w=2.0, layer=None):
+    _shade_cache = {}
+
+    def _shade(self, r):
+        key = round(r * 4) / 4
+        m = Canvas._shade_cache.get(key)
+        if m is None:
+            R = int(math.ceil(key)) + 1
+            yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32) / max(key, 1)
+            z = np.sqrt(np.clip(1 - xx * xx - yy * yy, 0, 1))
+            lx, ly, lz = -0.45, -0.55, 0.70                        # key light from upper left
+            lam = np.clip(xx * lx + yy * ly + z * lz, 0, 1)
+            shade = (0.42 + 0.68 * lam)[..., None]
+            hx, hy = xx + 0.38, yy + 0.42
+            spec = (0.55 * np.exp(-(hx * hx + hy * hy) / 0.035))[..., None]
+            rimlight = (0.18 * np.clip(xx * 0.5 + yy * 0.8, 0, 1) ** 3)[..., None]
+            m = (shade.astype(np.float32), (spec + rimlight).astype(np.float32))
+            Canvas._shade_cache[key] = m
+        return m
+
+    def discs(self, xs, ys, r, colors, rim=None, rim_w=2.0, layer=None, shaded=False):
         """Many same-size anti-aliased discs fast (stamped sprite; thousands per frame).
         colors: (n,3) or (3,); rim: optional outline colour drawn as a slightly larger disc."""
         tgt = self.img if layer is None else layer
@@ -278,6 +297,7 @@ class Canvas:
         yi = np.round(np.asarray(ys)).astype(np.int64)
         for rr, cols in passes:
             R, a = self._disc(rr)
+            sh = self._shade(rr) if (shaded and cols is not None) else None
             for k in range(len(xi)):
                 x, y = xi[k], yi[k]
                 x0, y0, x1, y1 = x - R, y - R, x + R + 1, y + R + 1
@@ -285,12 +305,15 @@ class Canvas:
                     if x1 <= 0 or y1 <= 0 or x0 >= Ww or y0 >= Hh:
                         continue
                     sx0, sy0 = max(0, -x0), max(0, -y0)
-                    aa = a[sy0:a.shape[0] - max(0, y1 - Hh), sx0:a.shape[1] - max(0, x1 - Ww)]
+                    sl = (slice(sy0, a.shape[0] - max(0, y1 - Hh)), slice(sx0, a.shape[1] - max(0, x1 - Ww)))
                     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(Ww, x1), min(Hh, y1)
                 else:
-                    aa = a
+                    sl = (slice(None), slice(None))
+                aa = a[sl]
                 reg = tgt[y0:y1, x0:x1]
                 c = rimc if cols is None else cols[k]
+                if sh is not None:
+                    c = c * sh[0][sl] + sh[1][sl]
                 reg -= aa * (reg - c)
 
     # ------------------------------------------------------------------ glow / particles

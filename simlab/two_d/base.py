@@ -27,6 +27,7 @@ from simlab.two_d.canvas import Canvas
 TEMPLATES_2D = [
     "escape_rings", "multiply_race", "grow_ball", "ellipse_foci",
     "chaos_balls", "pendulum_wave", "galton_board", "double_pendulum", "orbit_string", "paint_ball", "harmonograph", "shape_fill",
+    "merge_drop", "gate_multiplier", "plinko_chain", "color_war", "pixel_reveal", "marble_music", "brick_breaker", "maze_flood",
 ]
 
 
