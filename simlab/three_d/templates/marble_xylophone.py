@@ -89,7 +89,7 @@ def build(P, shot, quality):
     # walnut wall behind the machine
     wall = bl.box("wall", (max(xs) - min(xs) + 6, 0.05, max(zs) - min(zs) + 8),
                   ((max(xs) + min(xs)) / 2, 0.24, (max(zs) + min(zs)) / 2))
-    bl.assign(wall, bl.wood_material("walnut", "#6b4a33", "#3e2a1c", scale=0.35, rough=.45))
+    bl.assign(wall, bl.material("wallm", "#1c1e25", "plastic", rough=.7))
     peg_m = bl.textured("peg", "chrome")
     for i, (bc, ang, m) in enumerate(bars):
         p = pts[i]
@@ -107,7 +107,7 @@ def build(P, shot, quality):
         bsdf.inputs["Emission Color"].default_value = (r, g, b, 1)
         em = bsdf.inputs["Emission Strength"]
         f_hit = hits[i][0] * FPS + 1
-        for (f, v) in ((1, 0.0), (f_hit - 1, 0.0), (f_hit, 6.0), (f_hit + 8, 0.4)):
+        for (f, v) in ((1, 0.0), (f_hit - 1, 0.0), (f_hit, 6.0), (f_hit + 8, 1.3)):     # struck bars stay lit
             em.default_value = v
             em.keyframe_insert("default_value", frame=max(1, int(round(f))))
         L = P["bar_len"] * S
@@ -121,7 +121,7 @@ def build(P, shot, quality):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=R_BALL, segments=48, ring_count=24, location=(0, 0, 0))
     ball = bpy.context.active_object
     bl.smooth(ball)
-    bl.assign(ball, bl.textured("ballm", "chrome"))
+    bl.assign(ball, bl.material("ballm", "#f4f4f6", "glossy", rough=.08))
     t_last = hits[-1][0]
     cam = bl.camera((0, -2.6, 0), (0, 0, 0), lens=40)
     # lights ride with the camera so the deep end of the machine is as well lit as the top
@@ -132,6 +132,10 @@ def build(P, shot, quality):
         bpy.context.scene.collection.objects.link(lo_)
         lo_.parent = cam
         lo_.location = loc
+        try:
+            lo_.visible_camera = False                        # light, not a white card in shot
+        except Exception:
+            pass
     sc = bpy.context.scene
 
     def place(scene, *a):

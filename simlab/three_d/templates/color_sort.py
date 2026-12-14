@@ -221,7 +221,7 @@ def hud(P, shot, t):
     i = min(len(s["track"]) - 1, int(t * FPS))
     last = s["track"][i]
     done = sum(1 for q in range(s["n"]) if -last[q][1] < TUBE_TOP + 5)
-    return [("Watch it sort every marble", 200, 66), (f"{done} / {s['n']} sorted", 1770, 54)]
+    return [("Watch it sort every marble", 200, 66), (f"{done} / {s['n']} sorted", 300, 54)]
 
 
 def build(P, shot, quality):
@@ -260,8 +260,11 @@ def build(P, shot, quality):
     # machine parts, drawn from the same segments the physics uses
     metal = bl.textured("frame", "brushed")
     glass = bl.glass_material("tube", tint="#f4f8ff", edge="#bcd3ff", density=1.5)
-    tube_m = bl.material("tubeclear", "#f4f8ff", "glossy", rough=0.05)
-    tube_m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.25
+    # tubes: thin clear acrylic - transmissive with a low IOR so they stay see-through, not mirror-dark
+    tube_m = bl.material("tubeclear", "#ffffff", "glossy", rough=0.02)
+    tb = tube_m.node_tree.nodes.get("Principled BSDF")
+    tb.inputs["Transmission Weight"].default_value = 1.0
+    tb.inputs["IOR"].default_value = 1.06
     dep = (2 * R + 10) * mm
 
     def seg(x0, z0, x1, z1, th, mat, d=dep):
@@ -290,7 +293,7 @@ def build(P, shot, quality):
         bpy.ops.object.shade_smooth()
         sol = o.modifiers.new("wall", "SOLIDIFY")
         sol.thickness = 0.0016
-        bl.assign(o, glass)
+        bl.assign(o, tube_m)
     tx_ = tubes_x(P)
     full_at = {c_: t_ for (t_, c_) in s["done_tubes"]}
     for ci, x in enumerate(tx_):

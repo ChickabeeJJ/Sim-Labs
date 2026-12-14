@@ -157,10 +157,10 @@ def build(P, shot, quality):
     nt.links.new(oi.outputs["Color"], bsdf.inputs["Base Color"])
     nt.links.new(oi.outputs["Alpha"], bsdf.inputs["Alpha"])
     mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value = 0.34
-    mr.inputs["From Max"].default_value = 0.8
+    mr.inputs["From Min"].default_value = 0.62
+    mr.inputs["From Max"].default_value = 0.14
     mr.inputs["To Min"].default_value = 0.04
-    mr.inputs["To Max"].default_value = 0.55
+    mr.inputs["To Max"].default_value = 0.5
     nt.links.new(oi.outputs["Alpha"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
     bump = nt.nodes.new("ShaderNodeBump")
@@ -169,8 +169,8 @@ def build(P, shot, quality):
     nz.inputs["Detail"].default_value = 6.0
     nt.links.new(nz.outputs["Fac"], bump.inputs["Height"])
     mr2 = nt.nodes.new("ShaderNodeMapRange")
-    mr2.inputs["From Min"].default_value = 0.34
-    mr2.inputs["From Max"].default_value = 0.8
+    mr2.inputs["From Min"].default_value = 0.62
+    mr2.inputs["From Max"].default_value = 0.14
     mr2.inputs["To Min"].default_value = 0.0
     mr2.inputs["To Max"].default_value = 0.6
     nt.links.new(oi.outputs["Alpha"], mr2.inputs["Value"])
@@ -188,10 +188,10 @@ def build(P, shot, quality):
         o.location = (xs[c], ys[r], 0.0008)
         fp = int(math.floor(t_pop * FPS)) + 1          # frame showing the instant of the pop
         rz = (k * 2.3998) % (2 * math.pi)
-        o.color = (0.96, 0.98, 1.0, 0.34)
+        o.color = (0.97, 0.99, 1.0, 0.62)          # intact: bright, shiny dome
         o.keyframe_insert("color", frame=1)
         o.keyframe_insert("color", frame=max(1, fp))
-        o.color = (0.88, 0.9, 0.93, 0.8)
+        o.color = (0.9, 0.92, 0.95, 0.14)          # popped: flat, nearly see-through film
         o.keyframe_insert("color", frame=fp + 1)
         for (f, sxy, sz, rot) in ((1, RB, HB, 0.0), (fp, RB, HB, 0.0), (fp + 1, RB * 1.12, HB * 0.1, rz),
                                   (fp + 3, RB * 1.08, HB * 0.16, rz)):
