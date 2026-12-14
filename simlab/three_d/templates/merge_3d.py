@@ -169,12 +169,30 @@ def hud(P, shot, t):
     return items
 
 
+def _core_material():
+    """A glowing star-like core: bright emissive yellow-orange with darker convection cells."""
+    from simlab.three_d import bl
+    m = bl.material("core", "#ffb84d", "emission")
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 18.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = bl.hex_rgba("#ff6a00")
+    ramp.color_ramp.elements[1].color = bl.hex_rgba("#fff1a8")
+    nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Emission Color"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Emission Strength"].default_value = 6.0
+    return m
+
+
 def _materials(P):
     from simlab.three_d import bl
     ms = [bl.material("rubber", P["rubber"], "rubber"), bl.wood_material("wood", "#d9b48a", "#9c6b43", scale=5.0),
           bl.material("clay", "#d9825b", "ceramic"), bl.textured("marble", "marble", scale=9.0),
           bl.glass_material("glassball", tint="#e8fff6", edge="#5fb894", density=8.0),
-          bl.textured("chrome", "chrome"), bl.textured("gold", "gold"), bl.lava_material("core")]
+          bl.textured("chrome", "chrome"), bl.textured("gold", "gold"), _core_material()]
     return ms
 
 

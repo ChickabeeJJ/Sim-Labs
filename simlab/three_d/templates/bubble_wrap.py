@@ -143,12 +143,13 @@ def build(P, shot, quality):
     xs, ys = grid(P)
     W2, D2 = s["W2"], s["D2"]
     # table top in the surface colour + clear film
-    film = bl.material("film", (0.95, 0.97, 1.0, 1), "glass", rough=0.08)
+    film = bl.material("film", (0.95, 0.97, 1.0, 1), "glossy", rough=0.12)
+    film.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.22
     sheet = bl.box("sheet", (2 * W2 + 0.01, 2 * D2 + 0.01, 0.0008), (0, 0, 0.0004))
     bl.assign(sheet, film)
-    bub_m = bl.material("bubble", (0.96, 0.98, 1.0, 1), "glass", rough=0.06)
+    bub_m = bl.material("bubble", (0.97, 0.99, 1.0, 1), "glossy", rough=0.05)
     bsdf = bub_m.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["IOR"].default_value = 1.2
+    bsdf.inputs["Alpha"].default_value = 0.38                # clear plastic: see-through but catches highlights
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=24, ring_count=12, location=(0, 0, 0))
     src = bpy.context.active_object
     bl.smooth(src)

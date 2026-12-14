@@ -181,7 +181,7 @@ def build(P, shot, quality):
         o = bpy.data.objects.new("rail", cu)
         bpy.context.scene.collection.objects.link(o)
         o.data.materials.append(rail)
-    pole_m = bl.wood_material("pole", "#d9b48a", "#9c6b43", scale=4.0)
+    pole_m = bl.material("pole", "#f2efe9", "ceramic")
     bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=z0 + 0.15, location=(0, 0, (z0 + 0.15) / 2))
     bl.assign(bpy.context.active_object, pole_m)
     for q in range(int(P["turns"] * 4)):            # spokes holding the rails

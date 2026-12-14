@@ -23,6 +23,7 @@ def layout(P):
     d = (Nb + Np) * M / 2
     w0 = P["rpm0"] * 2 * math.pi / 60 * P["dir"]
     st = [{"c": (0.0, 0.0), "y": 0.0, "a": 0.0, "w": w0}]
+    lift = 0.45 + (P["stages"] - 1) * d * abs(math.sin(math.radians(P["ang"])))
     for k in range(1, P["stages"]):
         ang = math.radians(P["ang"]) if not (P["zig"] and k % 2 == 0) else math.radians(P["ang"] - 40)
         prev = st[-1]
@@ -31,6 +32,8 @@ def layout(P):
         # driver = previous big gear (angle a_i, Nb teeth); driven = this stage's pinion (Np teeth)
         a = phi + math.pi + (Nb / Np) * (phi - prev["a"]) - math.pi / Np
         st.append({"c": c, "y": prev["y"] - 0.034, "a": a, "w": -prev["w"] * Nb / Np})
+    for s in st:
+        s["c"] = (s["c"][0], s["c"][1] + lift)
     return st
 
 

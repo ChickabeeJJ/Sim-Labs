@@ -248,6 +248,8 @@ def build(P, shot, quality):
     # machine parts, drawn from the same segments the physics uses
     metal = bl.textured("frame", "brushed")
     glass = bl.glass_material("tube", tint="#f4f8ff", edge="#bcd3ff", density=1.5)
+    tube_m = bl.material("tubeclear", "#f4f8ff", "glossy", rough=0.05)
+    tube_m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.25
     dep = (2 * R + 10) * mm
 
     def seg(x0, z0, x1, z1, th, mat, d=dep):
@@ -270,10 +272,13 @@ def build(P, shot, quality):
         hw = R + 9
         seg(x - 44, TUBE_TOP + 60, x - hw, TUBE_TOP, 4, glass)
         seg(x + 44, TUBE_TOP + 60, x + hw, TUBE_TOP, 4, glass)
-        bpy.ops.mesh.primitive_cylinder_add(radius=(hw + 2) * mm, depth=(TUBE_TOP - TUBE_BOT) * mm, location=(x * mm, 0, (TUBE_TOP + TUBE_BOT) / 2 * mm))
+        bpy.ops.mesh.primitive_cylinder_add(radius=(hw + 2) * mm, depth=(TUBE_TOP - TUBE_BOT) * mm, end_fill_type="NOTHING",
+                                            location=(x * mm, 0, (TUBE_TOP + TUBE_BOT) / 2 * mm))
         o = bpy.context.active_object
         bpy.ops.object.shade_smooth()
-        bl.assign(o, glass)
+        sol = o.modifiers.new("wall", "SOLIDIFY")
+        sol.thickness = 0.0018
+        bl.assign(o, tube_m)
     tx_ = tubes_x(P)
     base = bl.box("base", ((tx_[-1] - tx_[0]) * mm + 0.16, 0.08, 0.05), (0, 0, (TUBE_BOT - 30) * mm), bevel=0.006)
     bl.assign(base, metal)
@@ -304,8 +309,8 @@ def build(P, shot, quality):
         kk = kzs[i0] + (kzs[i1] - kzs[i0]) * u
         kick.location.z = (kk + 1) * mm
     anim.drive(objs, track, extra=extra)
-    xmin = min(rx0, tx_[0] - 60) * mm
-    xmax = max(80, tx_[-1] + 60) * mm
-    kit.frame(xmin - 0.03, xmax + 0.03, 0.0, 1.62, lens=45, side=P["side"] * 0.3, tilt=0.05, text_room=0.16)
+    xmin = (tx_[0] - 120) * mm
+    xmax = (tx_[-1] + 120) * mm
+    kit.frame(xmin, xmax, 0.0, 1.42, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
     anim.no_motion_blur()
     return {"track": [], "events": s["events"]}

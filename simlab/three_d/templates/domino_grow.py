@@ -154,6 +154,8 @@ def build(P, shot, quality):
     anim.drive(objs, track, rot=rot)
     # camera: framed on the domino that is falling now, pulling back as they grow
     cam = bl.camera((0, -1, 0.2), (0, 0, 0), lens=40)
+    cam.data.clip_start = 0.0005
+    cam.data.clip_end = 200
     for i in range(n):
         st = s["started"][i]
         if st is None:

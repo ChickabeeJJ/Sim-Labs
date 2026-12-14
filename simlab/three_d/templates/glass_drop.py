@@ -10,7 +10,7 @@ def sample_params(rng):
     from simlab.three_d import kit
     return {"n": int(rng.integers(4, 8)), "pattern": str(rng.choice(PATTERNS)), "pal": kit.pal_param(rng),
             "floor": str(rng.choice(["honeycomb", "honeycomb", "checker"])), "r": float(rng.uniform(0.2, 0.26)),
-            "finale": str(rng.choice(["gold", "chrome"])), "seed": int(rng.integers(1 << 30)),
+            "finale": "gold", "seed": int(rng.integers(1 << 30)),
             "tile_pal": int(rng.integers(0, 6))}
 
 

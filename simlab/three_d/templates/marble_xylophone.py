@@ -78,7 +78,7 @@ def build(P, shot, quality):
     bl.reset(frames=F, samples=28, quality=quality)
     bpy.context.scene.render.use_motion_blur = True
     # dark void: big dim world, no visible floor in frame (the tower floats)
-    bl.studio(P["bg"], light="dramatic", world_strength=0.15, size=200, back_y=60)
+    bl.studio(P["bg"], light="dramatic", world_strength=0.3, size=200, back_y=60)
     ms = [m for _, m in hits]
     lo, hi = min(ms), max(ms)
     rb = R_BALL / S + BAR_T / S / 2                   # px: ball centre to bar centre
@@ -88,12 +88,12 @@ def build(P, shot, quality):
         cx, cy = p[0] - nx * rb, p[1] - ny * rb
         h = (P["hue0"] + (m - lo) / max(1, hi - lo) * 0.75) % 1
         r, g, b = colorsys.hsv_to_rgb(h, .65, .95)
-        mat = bl.material(f"bar{i}", (r, g, b, 1), "metal", rough=0.25)
+        mat = bl.material(f"bar{i}", (r, g, b, 1), "glossy", rough=0.2)
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Emission Color"].default_value = (r, g, b, 1)
         em = bsdf.inputs["Emission Strength"]
         f_hit = hits[i][0] * FPS + 1
-        for (f, v) in ((1, 0.0), (f_hit - 1, 0.0), (f_hit, 9.0), (f_hit + 6, 1.2)):
+        for (f, v) in ((1, 0.35), (f_hit - 1, 0.35), (f_hit, 9.0), (f_hit + 6, 1.6)):
             em.default_value = v
             em.keyframe_insert("default_value", frame=max(1, int(round(f))))
         o = bl.box(f"bar{i}", (P["bar_len"] * S, 0.07, BAR_T), ((cx - 540) * S, 0, -cy * S), bevel=0.006)
@@ -102,8 +102,9 @@ def build(P, shot, quality):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=R_BALL, segments=48, ring_count=24, location=(0, 0, 0))
     ball = bpy.context.active_object
     bl.smooth(ball)
-    bl.assign(ball, bl.textured("ballm", "gold") if P["ball"] == "gold" else
-              (bl.glass_material("ballg", tint="#eaf6ff", edge="#7fb0ff", density=6.0) if P["ball"] == "glass" else bl.textured("ballm", "chrome")))
+    bm = bl.material("ballm", "#ffffff", "emission")
+    bm.node_tree.nodes.get("Principled BSDF").inputs["Emission Strength"].default_value = 5.0
+    bl.assign(ball, bm)
     t_last = hits[-1][0]
     cam = bl.camera((0, -3.2, 0), (0, 0, 0), lens=50)
     sc = bpy.context.scene
@@ -122,7 +123,7 @@ def build(P, shot, quality):
     for f in range(1, f_end, 6):
         x, z = ball_at(P, (f - 1) / FPS)
         zc = z if f == 1 else zc + (z - zc) * 0.55
-        bl.key_cam(cam, f, (0.25, -3.4, zc + 0.35), (0.0, 0, zc - 0.15))
+        bl.key_cam(cam, f, (0.2, -2.3, zc + 0.25), (0.0, 0, zc - 0.1))
     zmid = (max(zs) + min(zs)) / 2
     span = max(max(zs) - min(zs), (max(xs) - min(xs)) * 16 / 9) + 1.0
     d = span / (2 * math.tan(math.atan(18 / 50))) * 1.05
