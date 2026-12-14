@@ -341,7 +341,7 @@ def build(P, shot, quality):
     anim.drive(objs, track, extra=extra)
     xmin = (tx_[0] - 120) * mm
     xmax = (tx_[-1] + 120) * mm
-    cam = kit.frame(xmin, xmax, (TUBE_BOT - 60) * mm, 1.47, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
+    cam = kit.frame(xmin, xmax, (TUBE_BOT - 60) * mm, 1.58, lens=45, side=P["side"] * 0.25, tilt=0.05, text_room=0.14)
     # slow push-in toward the tubes over the whole video
     try:
         import mathutils
