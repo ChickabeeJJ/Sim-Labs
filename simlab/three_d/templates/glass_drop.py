@@ -1,6 +1,7 @@
-"""Glass balls fall one by one onto a honeycomb floor and shatter (real particle shards that
-bounce and slide), each in a new tint along a colour gradient; the finale is one giant gold
-ball landing in the middle with a heavy thud that dips the tiles. ~13-16 s."""
+"""Glass balls fall in doubling waves (1, 2, 4, 8, 16) onto a honeycomb floor and shatter (real
+particle shards that bounce and slide), each wave in a new tint along a colour gradient; the
+finale is one giant gold/chrome ball landing in the middle with a heavy thud that dips the
+tiles. Hook: "1, 2, 4, 8, 16... then the GIANT"."""
 NAME = "glass_drop"
 PATTERNS = ["line", "ring", "spiral", "pairs"]
 
@@ -13,11 +14,47 @@ def sample_params(rng):
             "tile_pal": int(rng.integers(0, 6))}
 
 
+WAVES = [1, 2, 4, 8, 16]
+
+
+def _waves(P):
+    """[(land time, x, y, radius, wave)] for every ball; balls get smaller as waves grow."""
+    import math
+    import random
+    rng = random.Random(P["seed"] + 3)
+    out = []
+    t = 0.9
+    for w, n in enumerate(WAVES):
+        r = P["r"] * (0.72 ** w) if w else P["r"]
+        spots = []
+        tries = 0
+        while len(spots) < n and tries < 4000:
+            tries += 1
+            a, d = rng.uniform(0, 2 * math.pi), 1.45 * math.sqrt(rng.random()) if n > 1 else 0.0
+            x, y = d * math.cos(a), d * math.sin(a)
+            if all(math.hypot(x - u, y - v) > 2.4 * r for u, v in spots):
+                spots.append((x, y))
+        for k, (x, y) in enumerate(spots):
+            out.append((t + k * (0.9 / max(1, n)), x, y, r, w))
+        t += 2.1
+    return out
+
+
 def _times(P):
-    gap = 1.3 if P["n"] <= 5 else 1.05
-    lands = [0.9 + i * gap for i in range(P["n"])]
-    finale = lands[-1] + 1.5
+    wv = _waves(P)
+    lands = [b[0] for b in wv]
+    finale = max(lands) + 1.6
     return lands, finale
+
+
+def hud(P, shot, t):
+    wv = _waves(P)
+    lands, finale = _times(P)
+    cur = max([b[4] for b in wv if b[0] - 0.6 <= t] or [0])
+    if t >= finale - 0.7:
+        return [("1, 2, 4, 8, 16... then the GIANT", 200, 60), ("", 300, 50)]
+    n = WAVES[cur]
+    return [("1, 2, 4, 8, 16... then the GIANT", 200, 60), (f"Wave {cur + 1}: {n} glass ball{'s' if n > 1 else ''}", 300, 52)]
 
 
 def plan(P):
@@ -26,7 +63,7 @@ def plan(P):
 
 
 def facts(P):
-    return {"balls": P["n"], "finale": P["finale"], "pattern": P["pattern"], "stages": [f"{P['n']} glass balls"],
+    return {"balls": sum(WAVES), "finale": P["finale"], "pattern": "waves", "stages": [f"{n} glass balls" for n in WAVES],
             "topic": "glass balls shatter"}
 
 
@@ -88,16 +125,16 @@ def build(P, shot, quality):
     if hasattr(cf.collision, "friction_factor"):
         cf.collision.friction_factor = 0.6
     events = []
-    spots = _spots(P)
-    R = P["r"]
     cols = pal["cols"]
-    for i, (sx, sy) in enumerate(spots):
-        f = i / max(1, P["n"] - 1) * (len(cols) - 1)
+    gms = {}
+    for i, (tl, sx, sy, R, w) in enumerate(_waves(P)):
+        f = w / (len(WAVES) - 1) * (len(cols) - 1)
         col = cols[min(int(round(f)), len(cols) - 1)]
-        gm = bl.glass_material(f"g{i}", tint=col, edge=col, density=2.5)
-        ball = kit.sphere(R, (sx, sy, 3.0), f"ball{i}", seg=48)
+        if w not in gms:
+            gms[w] = bl.glass_material(f"g{w}", tint=col, edge=col, density=2.5)
+        gm = gms[w]
+        ball = kit.sphere(R, (sx, sy, 3.0), f"ball{i}", seg=40)
         bl.assign(ball, gm)
-        tl = lands[i]
         fl = int(round(tl * 30)) + 1
         h = 2.2
         nf = int(round(math.sqrt(2 * h / 9.81) * 30))
@@ -110,9 +147,9 @@ def build(P, shot, quality):
             z = 0.06 + R + h - min(h, 9.81 * tt * tt / 2)
             ball.location = (sx, sy, z)
             ball.keyframe_insert("location", frame=fl - nf + k)
-        bl.burst(ball, fl + 1, (sx, sy, 0.06 + R * 0.9), R * 0.85, gm, count=int(110 + 200 * R),
-                 speed=1.5, drop_r=0.05, shard=True)
-        events += bl.burst_events(tl + 1 / 30, n=10, kind="shatter")
+        bl.burst(ball, fl + 1, (sx, sy, 0.06 + R * 0.9), R * 0.85, gm, count=int(50 + 300 * R),
+                 speed=1.5, drop_r=max(0.022, 0.2 * R), shard=True)
+        events += bl.burst_events(tl + 1 / 30, n=10 if w < 3 else 3, kind="shatter")
     # finale: a giant metal ball lands in the middle, tiles under it dip
     GR = 0.42
     gold = kit.sphere(GR, (0, 0, 4), "giant", seg=96)
