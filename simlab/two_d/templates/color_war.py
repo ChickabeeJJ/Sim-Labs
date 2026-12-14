@@ -340,5 +340,5 @@ class Sim:
             name = P["teams"][self.winner]
             c.rect(540, AY0 + AS / 2, 400, 110, (0.02, 0.02, 0.03), alpha=.88 * a, radius=36)
             c.rect(540, AY0 + AS / 2, 400, 110, self.cols[self.winner], alpha=a, radius=36, outline=6)
-            c.glow_dot(540, AY0 + AS / 2, 380, self.cols[self.winner], .5 * a)
+            c.glow_dot(540, AY0 + AS / 2, 380, self.cols[self.winner], (.22 if self.cols[self.winner].min() > .8 else .5) * a)
             c.text(f"{name} WINS!", 540, AY0 + AS / 2, 104, color=(1, 1, 1), alpha=a)

@@ -50,6 +50,7 @@ class Sim:
         self.balls = 1
         self.launch_x = 540.0
         self.next_x = None
+        self.rolling = []
         self.p = np.zeros((0, 2))
         self.v = np.zeros((0, 2))
         self.queue = 0
@@ -88,10 +89,22 @@ class Sim:
         if self.end_t is not None:
             return
         # start a volley when every ball is home
-        if len(self.p) == 0 and self.queue == 0 and t >= self.fire_t:
+        # returned balls roll along the floor to the gathering point (no teleporting)
+        if len(self.rolling):
+            tx = self.next_x if self.next_x is not None else self.launch_x
+            self.rolling = [x + max(-2800 * dt, min(2800 * dt, tx - x)) for x in self.rolling]
+            self.rolling = [x for x in self.rolling if abs(x - tx) > 1.0]
+        if len(self.p) == 0 and self.queue == 0 and not self.rolling and self.next_x is not None:
+            self.launch_x = self.next_x
+            self.next_x = None
+            if self._alive().any():
+                self.aim = self._choose_aim()          # aim for the next volley is shown while waiting
+            self.fire_t = t + 0.2
+        if len(self.p) == 0 and self.queue == 0 and not self.rolling and self.next_x is None and t >= self.fire_t:
             self.volley += 1
             self.queue = self.balls
-            self.aim = self._choose_aim()
+            if self.volley == 1:
+                self.aim = self._choose_aim()
             self.next_x = None
             self.fire_t = t
         if self.queue > 0 and t >= self.fire_t:
@@ -160,15 +173,12 @@ class Sim:
                 home |= m
                 self.v[m] = 0
                 self.p[m, 1] = FLOOR - r
+                self.rolling += [float(x) for x in self.p[m, 0]]
         keep = ~home
         self.p, self.v = self.p[keep], self.v[keep]
         # guard against a ball skimming forever along a flat path
         flat = np.abs(self.v[:, 1]) < 60
         self.v[flat, 1] += 120
-        if len(self.p) == 0 and self.queue == 0:
-            if self.next_x is not None:
-                self.launch_x = self.next_x
-            self.fire_t = t + 0.25
         if not self._alive().any() and self.end_t is None:
             self.win_t = t
             self.end_t = t + 0.6
@@ -226,12 +236,25 @@ class Sim:
             col = GOLD if boss else self._col(k)
             fl = max(0.0, 1 - (t - self.flash[k]) / 0.12)
             cx, cy = (b[0] + b[2]) / 2 + sx, (b[1] + b[3]) / 2 + sy
-            hw, hh = (b[2] - b[0]) / 2 * (1 - 0.05 * fl), (b[3] - b[1]) / 2 * (1 - 0.05 * fl)
-            c.rect(cx, cy, hw, hh, col * (0.82 + 0.18 * fl) + 0.15 * fl, radius=12 if not boss else 22)
-            c.rect(cx, cy - hh * 0.55, hw - 6, hh * 0.3, (1, 1, 1), alpha=.12, radius=8)       # top sheen
+            sq = 1 - 0.06 * fl
+            hw, hh = (b[2] - b[0]) / 2 * sq, (b[3] - b[1]) / 2 * sq
+            rad = 16 if not boss else 26
+            c.rect(cx + 3, cy + 6, hw, hh, (0, 0, 0), alpha=.45, radius=rad)                      # soft drop shadow
+            c.rect(cx, cy, hw, hh, col * 0.62, radius=rad)                                         # body (darker base)
+            for q in range(4):                                                                     # vertical gradient
+                f = q / 3
+                c.rect(cx, cy - hh * (0.25 + 0.2 * f), hw - 3, hh * (0.75 - 0.2 * f), col * (0.8 + 0.15 * f), alpha=.5,
+                       radius=max(4, rad - 3))
+            c.rect(cx, cy - hh + 5, hw - rad * .7, 2.5, (1, 1, 1), alpha=.45, radius=2)            # top edge highlight
+            c.rect(cx, cy, hw, hh, col * 1.15 + 0.1, alpha=.55, radius=rad, outline=2)              # crisp rim
+            if fl > 0:
+                c.rect(cx, cy, hw, hh, (1, 1, 1), alpha=.45 * fl, radius=rad)                    # hit flash
             if boss:
                 c.glow_dot(cx, cy, hw, GOLD, .25 + .5 * fl)
-            c.text(str(int(b[4])), cx, cy + 2, 88 if boss else 40, color=(0.06, 0.06, 0.09))
+            hp = str(int(b[4]))
+            fs = 88 if boss else (40 if len(hp) < 3 else 34)
+            c.text(hp, cx + 1.5, cy + 3.5, fs, color=(0, 0, 0), alpha=.35)
+            c.text(hp, cx, cy + 1, fs, color=(1, 1, 1))
         for (pt, x, y) in self.plus:
             k = t - pt
             if 0 <= k < 0.7:
@@ -242,13 +265,19 @@ class Sim:
                 c.glow_dot(self.p[q, 0], self.p[q, 1], 26, (.8, .9, 1), .25)
         self.sparks.draw(c, t)
         # launcher + aim guide
+        if self.rolling:
+            c.discs(np.array(self.rolling) + sx, np.full(len(self.rolling), FLOOR - P["r"]) + sy, P["r"], (1, 1, 1), shaded=True)
+        if self.next_x is not None:     # first ball home marks the next launch spot
+            c.circle(self.next_x, FLOOR - P["r"] - 1, P["r"] + 3, (.9, .95, 1), glow=.4)
         if self.end_t is None:
-            c.circle(self.launch_x, FLOOR - P["r"] - 1, P["r"] + 3, (.9, .95, 1), glow=.4)
+            if self.queue > 0 or self.next_x is None:
+                c.circle(self.launch_x, FLOOR - P["r"] - 1, P["r"] + 3, (.9, .95, 1), glow=.4)
             if not len(self.p) and self.queue == 0:
                 ang = self.aim
                 for q in range(1, 9):
                     c.circle(self.launch_x + math.cos(ang) * q * 38, FLOOR - 12 + math.sin(ang) * q * 38, 4, (1, 1, 1), alpha=.5)
-            c.text(f"x{self.balls}", self.launch_x, FLOOR + 56, 52, color=(.85, .9, 1))
+            lx = self.launch_x if (self.queue > 0 or self.next_x is None) else self.next_x
+            c.text(f"x{self.balls}", lx, FLOOR + 56, 52, color=(.85, .9, 1))
         c.text("Every block broken = +1 ball", 540, 150, 58)
         c.text(f"1 ball vs {hud.big(self.total_hp)} HP", 540, 232, 44, color=(.8, .82, .9), bold=False)
         left = int(self.blocks[:, 4].clip(0).sum())
