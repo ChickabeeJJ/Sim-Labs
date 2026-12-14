@@ -90,7 +90,9 @@
     "gear_chain": 2,
     "domino_grow": 2,
     "helix_run": 2,
-    "marble_fill": 2
+    "marble_fill": 2,
+    "marble_xylophone": 4,
+    "bubble_wrap": 2
   },
   "youtube": {
     "categoryId": "28",
