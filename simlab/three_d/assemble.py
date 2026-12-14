@@ -44,6 +44,8 @@ def _bg_is_dark(P, name):
     if "pal" in P:
         from simlab.three_d import kit
         h = kit.PALS[P["pal"] % len(kit.PALS)]["bg"].lstrip("#")
+    elif isinstance(P.get("bg"), str) and P["bg"].startswith("#"):
+        h = P["bg"].lstrip("#")
     elif hasattr(mod, "BGS"):
         h = mod.BGS[P.get("bg", 0)].lstrip("#")
     else:

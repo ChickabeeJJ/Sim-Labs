@@ -20,8 +20,11 @@ for idx, it in enumerate(items):
         continue
     from simlab.three_d import assemble
     mod = assemble.load(it["template"])
-    params = mod.sample_params(np.random.default_rng(seed))
-    params.update(it.get("params", {}))
+    for k in range(30):                      # same rule as production: skip variations that fail quality
+        params = mod.sample_params(np.random.default_rng(seed + k * 1_000_003))
+        params.update(it.get("params", {}))
+        if not hasattr(mod, "quality") or mod.quality(params):
+            break
     job = {"kind": "3d", "template": it["template"], "seed": seed, "params": params,
            "quality": it.get("quality", "final"), "idx": idx, "chunk": int(it.get("chunk", 45))}
     Path(f"sjobs/{idx}.json").write_text(json.dumps(job))

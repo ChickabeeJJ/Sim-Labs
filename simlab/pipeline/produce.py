@@ -188,6 +188,8 @@ def cmd_next(a):
             if not ok and k < 59:
                 continue
         else:
+            if hasattr(mod, "quality") and not mod.quality(cand) and k < 59:
+                continue
             f = mod.facts(cand)
         params, seed2, facts = cand, s_k, f
         break
