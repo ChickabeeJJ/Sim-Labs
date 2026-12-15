@@ -92,7 +92,10 @@ def build(P, shot, quality):
     if cyc is not None:
         cyc.location.z = min(zs) - 6.0
     # walnut wall behind the machine
-    wall = bl.box("wall", (max(xs) - min(xs) + 6, 0.05, max(zs) - min(zs) + 8),
+    # big enough that no camera framing (start close-up or the final pull-back) ever sees past its edge
+    span_z = max(zs) - min(zs)
+    mx_ = max(30.0, 0.45 * span_z)
+    wall = bl.box("wall", (max(xs) - min(xs) + 2 * mx_, 0.05, span_z + 60),
                   ((max(xs) + min(xs)) / 2, 0.24, (max(zs) + min(zs)) / 2))
     bl.assign(wall, bl.material("wallm", "#1c1e25", "plastic", rough=.7))
     peg_m = bl.textured("peg", "chrome")
