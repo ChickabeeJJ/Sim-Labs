@@ -547,6 +547,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797321778895_68adda465994d714_video.mp4",
    "asset": "3d-20261216T11.mp4"
+  },
+  {
+   "slot": "2026-12-16T22:00:00+08:00",
+   "when": "2026-12-16T21:58:34+08:00",
+   "template": "cloth_res",
+   "seed": 1661031442,
+   "sig": "7976f514547e51db",
+   "title": "1 face vs 10,000 faces",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 15.0,
+   "created": "2026-12-15T12:37:12Z",
+   "post_id": "6b21347cece43df937bee43c",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797338233172_31df73f0bc3887f3_video.mp4",
+   "asset": "3d-20261216T22.mp4"
   }
  ]
 }
