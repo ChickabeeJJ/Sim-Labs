@@ -95,3 +95,27 @@ def schedule_post(*, slot_key, when_local_iso, timezone, video_url, thumb_url, y
 
 def list_accounts():
     return _req("GET", "/accounts")[1]
+
+
+def post_analytics(from_date, platform=None):
+    """{zernio post id: {"views", "likes", "completion", "duration"}} for posts published since from_date
+    (YYYY-MM-DD). Keys are the ids our state files keep (latePostId)."""
+    import urllib.parse
+    out, page = {}, 1
+    while page <= 25:
+        q = {"fromDate": from_date, "limit": 40, "page": page, "source": "all"}
+        if platform:
+            q["platform"] = platform
+        _, res = _req("GET", "/analytics?" + urllib.parse.urlencode(q))
+        posts = res.get("posts", [])
+        for p in posts:
+            a = p.get("analytics", {})
+            key = p.get("latePostId") or p.get("_id")
+            out[key] = {"views": a.get("views", 0) or 0, "likes": a.get("likes", 0) or 0,
+                        "completion": a.get("completionRate", 0) or 0, "duration": a.get("videoDurationSeconds"),
+                        "platform": p.get("platform")}
+        pg = res.get("pagination", {})
+        if not posts or page >= pg.get("pages", 1):
+            break
+        page += 1
+    return out

@@ -10,6 +10,9 @@ on:
       preview:
         description: "Build now without scheduling; push meta, thumbnail and a 30 s excerpt to branch compile-preview"
         default: "false"
+      catchup:
+        description: "Build a catch-up compilation now (everything since the last one) and schedule it ~75 min later"
+        default: "false"
 permissions:
   contents: write
 concurrency:
@@ -34,7 +37,8 @@ jobs:
           pip install -q -r requirements.txt
       - id: due
         run: |
-          if [ "${{ github.event.inputs.preview }}" = "true" ]; then echo "due=preview" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event.inputs.catchup }}" = "true" ]; then echo "due=catchup" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.inputs.preview }}" = "true" ]; then echo "due=preview" >> "$GITHUB_OUTPUT"
           else echo "due=$(python -m simlab.pipeline.compile due | tail -1)" >> "$GITHUB_OUTPUT"; fi
       - if: steps.due.outputs.due == 'preview'
         run: |
@@ -44,9 +48,17 @@ jobs:
           git config user.name sim-labs-bot && git config user.email bot@users.noreply.github.com
           git add . && git commit -qm preview
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:compile-preview
+      - if: steps.due.outputs.due == '1' || steps.due.outputs.due == 'catchup'
+        run: python scripts/perf_boost.py || echo "boost update failed (keeping the old one)"
       - if: steps.due.outputs.due == '1'
         run: python -m simlab.pipeline.compile build --out comp
       - if: steps.due.outputs.due == '1'
         run: python -m simlab.pipeline.compile publish --out comp
       - if: steps.due.outputs.due == '1'
         run: ./scripts/commit_state.sh "weekly compilation scheduled"
+      - if: steps.due.outputs.due == 'catchup'
+        run: |
+          python -m simlab.pipeline.compile build --out comp --now
+          python -m simlab.pipeline.compile publish --out comp
+      - if: steps.due.outputs.due == 'catchup'
+        run: ./scripts/commit_state.sh "catch-up compilation scheduled"

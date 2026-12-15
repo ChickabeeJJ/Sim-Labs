@@ -136,12 +136,49 @@ def used_signatures(template):
     return out
 
 
-def choose_template(kind, seed):
-    weights = dict(CFG[f"templates_{kind}"])
-    recent = [p["template"] for p in load_state(kind)["posts"][-3:]]
-    for t in recent:
-        if t in weights and len(weights) > 3:
-            weights[t] *= 0.15          # avoid back-to-back repeats
+NO_REPEAT_HOURS = CFG.get("no_repeat_hours", 48)
+
+
+def recent_templates(slot, hours=NO_REPEAT_HOURS):
+    """Templates posted (or already scheduled) within +-`hours` of this slot, on either kind."""
+    out = set()
+    for k in ("2d", "3d"):
+        for p in load_state(k)["posts"]:
+            try:
+                d = abs((dt.datetime.fromisoformat(p["slot"]) - slot).total_seconds()) / 3600
+            except Exception:
+                continue
+            if d < hours:
+                out.add(p.get("template"))
+    return out
+
+
+def boosts():
+    """Per-template multipliers learned from analytics (state/boost.json, written by
+    scripts/perf_boost.py every week). Bounded so no template disappears or dominates."""
+    p = STATE / "boost.json"
+    try:
+        b = json.loads(p.read_text()).get("boost", {})
+    except Exception:
+        b = {}
+    return {k: max(0.5, min(2.5, float(v))) for k, v in b.items()}
+
+
+def choose_template(kind, seed, slot=None):
+    weights = {t: w for t, w in CFG[f"templates_{kind}"].items() if w > 0}
+    b = boosts()
+    weights = {t: w * b.get(t, 1.0) for t, w in weights.items()}
+    # never the same template twice within 48 h (falls back to the least-recent ones if all are used)
+    if slot is not None:
+        blocked = recent_templates(slot)
+        free = {t: w for t, w in weights.items() if t not in blocked}
+        if not free:
+            for h in (36, 24, 12):
+                blocked = recent_templates(slot, h)
+                free = {t: w for t, w in weights.items() if t not in blocked}
+                if free:
+                    break
+        weights = free or weights
     r = random.Random(seed)
     names = list(weights)
     return r.choices(names, [weights[n] for n in names])[0]
@@ -167,7 +204,7 @@ def cmd_next(a):
     # retries the same slot with a different template/variation
     run_hour = dt.datetime.utcnow().strftime("%Y%m%d%H")
     seed = (_h(slot.isoformat() + kind + run_hour) + (a.seed_offset or 0)) % (2 ** 31)
-    template = template or choose_template(kind, seed)
+    template = template or choose_template(kind, seed, slot)
     import numpy as np
     used = used_signatures(template)
     if kind == "2d":
@@ -296,11 +333,26 @@ def cmd_publish(a):
     v_url = zernio.upload(str(out / "video.mp4"), "video/mp4")
     th_url = zernio.upload(str(out / "thumb.jpg"), "image/jpeg")
     when_local = job["when"][:19]  # naive local time + timezone field
+    tt = {"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None
+    # TikTok gets its own, tighter cut (see tiktok_cut.py) as a separate post at the same time
+    tt_url = None
+    if tt:
+        from simlab.pipeline import tiktok_cut
+        try:
+            cut = tiktok_cut.make(out / "video.mp4", out / "tiktok.mp4", job["template"])
+            if cut:
+                tt_url = zernio.upload(str(cut), "video/mp4")
+                print("tiktok cut:", round(tiktok_cut._dur(cut), 1), "s")
+        except Exception as e:
+            print("tiktok cut failed, posting the original:", repr(e)[:200])
+    yt = {"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None
     res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
-                               video_url=v_url, thumb_url=th_url,
-                               youtube={"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None,
-                               tiktok={"caption": t["tiktok_caption"], "cover_ms": int(min(3000, meta["facts"].get("duration", 3) * 500))} if job["tiktok"] else None,
-                               cfg=CFG)
+                               video_url=v_url, thumb_url=th_url, youtube=yt,
+                               tiktok=None if (tt_url and yt) else tt, cfg=CFG)
+    if tt_url and yt:
+        r2 = zernio.schedule_post(slot_key=job["slot"] + ":tt", when_local_iso=when_local, timezone=CFG["timezone"],
+                                  video_url=tt_url, thumb_url=None, youtube=None, tiktok=tt, cfg=CFG)
+        record["tt_post_id"] = r2["post_id"]
     record.update(post_id=res["post_id"], status=res["raw_status"], http=res["status"], video_url=v_url)
     record["asset"] = archive_clip(out / "video.mp4", job["kind"], job["slot"])
     st = load_state(job["kind"])

@@ -35,13 +35,16 @@ def _week_key(now):
 
 
 def _publish_time(now):
-    """Next publish moment: config compilation.weekday/hour (local), default Sunday 22:00 SGT
-    (= Sunday ~9-10 am US Eastern, the best long-form slot in the 2026 studies)."""
+    """Next publish moment: config compilation.weekday/hour in compilation.tz (default Sunday
+    00:00 UTC, which is Saturday evening in the Americas and Sunday morning in Asia/Europe)."""
     c = CFG.get("compilation", {})
-    wd, hr = c.get("weekday", 6), c.get("hour", 22)
-    d = now + dt.timedelta(days=(wd - now.weekday()) % 7)
+    wd, hr = c.get("weekday", 6), c.get("hour", 0)
+    tzc = ZoneInfo(c.get("tz", "UTC"))
+    n = now.astimezone(tzc)
+    d = n + dt.timedelta(days=(wd - n.weekday()) % 7)
     t = d.replace(hour=hr, minute=0, second=0, microsecond=0)
-    return t if t > now + dt.timedelta(minutes=50) else t + dt.timedelta(days=7)
+    t = t if t > n + dt.timedelta(minutes=50) else t + dt.timedelta(days=7)
+    return t.astimezone(ZoneInfo(CFG["timezone"]))
 
 
 def due(now=None):
@@ -53,7 +56,12 @@ def due(now=None):
 
 
 def clips_for_week(end):
+    """This week's posted clips, best first: one per template (the most-viewed one), ranked by
+    views across YouTube + TikTok. Starts where the previous compilation ended, so nothing repeats."""
     start = end - dt.timedelta(days=7)
+    prev = [dt.datetime.fromisoformat(p["clips_until"]) for p in _state().get("posts", []) if p.get("clips_until")]
+    if prev:
+        start = max(start, max(prev))
     posts = []
     for k in ("2d", "3d"):
         for p in produce.load_state(k)["posts"]:
@@ -62,8 +70,34 @@ def clips_for_week(end):
             w = dt.datetime.fromisoformat(p["when"])
             if start <= w < end:
                 posts.append(dict(p, kind=k))
-    posts.sort(key=lambda p: p["when"])
-    return posts
+    try:
+        stats = zernio.post_analytics((start - dt.timedelta(days=1)).strftime("%Y-%m-%d"))
+    except Exception as e:
+        print("analytics unavailable:", repr(e)[:160])
+        stats = {}
+    for p in posts:
+        p["views"] = sum(stats.get(i, {}).get("views", 0) for i in (p.get("post_id"), p.get("tt_post_id")) if i)
+    best = {}
+    for p in posts:
+        if p["template"] not in best or p["views"] > best[p["template"]]["views"]:
+            best[p["template"]] = p
+    return sorted(best.values(), key=lambda p: -p["views"])
+
+
+def _order(picked):
+    """Strongest clip first (the hook), then alternate 2D / 3D, and save the 2nd best for last."""
+    if len(picked) < 3:
+        return picked
+    first, last, rest = picked[0], picked[1], picked[2:]
+    a = [p for p in rest if p["kind"] == "2d"]
+    b = [p for p in rest if p["kind"] == "3d"]
+    mid = []
+    want = "3d" if first["kind"] == "2d" else "2d"
+    while a or b:
+        src = (b if want == "3d" else a) or a or b
+        mid.append(src.pop(0))
+        want = "2d" if want == "3d" else "3d"
+    return [first] + mid + [last]
 
 
 def _fetch(p, dest):
@@ -140,34 +174,46 @@ def _ts(s):
     return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60:02d}:{s % 60:02d}"
 
 
-def build(out):
+def build(out, now_mode=False):
     tz = ZoneInfo(CFG["timezone"])
     now = dt.datetime.now(tz)
-    when = _publish_time(now)
+    when = (now + dt.timedelta(minutes=75)).replace(second=0, microsecond=0) if now_mode else _publish_time(now)
+    cutoff = now if now_mode else when
     n = _state()["count"] + 1
+    cap = CFG.get("compilation", {}).get("max_seconds", 570)
     out = Path(out)
     (out / "clips").mkdir(parents=True, exist_ok=True)
-    posts = clips_for_week(when)
-    segs, chapters, t, used = [], [], 0.0, []
-    intro = out / "seg_000.mp4"
-    _card(intro, f"SIM LABZ  #{n}", f"{len(posts)} physics simulations from this week", 3)
-    segs.append(intro)
-    t += _dur(intro)          # (YouTube chapters need >= 10 s each, so the intro joins chapter #1)
-    k = 0
-    for p in posts:
-        raw = out / "clips" / f"{k:03d}.mp4"
+    ranked = clips_for_week(cutoff)
+    # fetch the best clips until the video reaches ~9.5 min (8+ min keeps mid-roll ads possible later)
+    got, total = [], 0.0
+    for p in ranked:
+        raw = out / "clips" / f"{len(got):03d}_{p['template']}.mp4"
         if not _fetch(p, raw):
             print("skip (no file):", p.get("title"))
             continue
+        d = _dur(raw)
+        if total + d > cap and len(got) >= 8:
+            continue
+        got.append(dict(p, raw=str(raw)))
+        total += d
+    got = _order(got)
+    segs, chapters, t, used = [], [], 0.0, []
+    intro = out / "seg_000.mp4"
+    _card(intro, f"SIM LABZ  #{n}", f"The {len(got)} best simulations this week", 3)
+    segs.append(intro)
+    t += _dur(intro)          # (YouTube chapters need >= 10 s each, so the intro joins chapter #1)
+    k = 0
+    for p in got:
         k += 1
         seg = out / f"seg_{k:03d}.mp4"
         try:
-            _segment(raw, seg, f"#{k}  {p['title']}")
+            _segment(p["raw"], seg, f"#{k}  {p['title']}")
         except subprocess.CalledProcessError:
             print("skip (encode failed):", p.get("title"))
+            k -= 1
             continue
         chapters.append(f"{'00:00' if k == 1 else _ts(t)} #{k} {p['title']}")
-        used.append(dict(p, raw=str(raw)))
+        used.append(p)
         segs.append(seg)
         t += _dur(seg)
     if k < 5:
@@ -191,12 +237,13 @@ def build(out):
         grid = "[0]scale=1920:1080"
     _ff(inputs + ["-filter_complex", grid + f",drawtext=fontfile={FONT}:text='#{n}':x=(w-tw)/2:y=(h-th)/2:fontsize=340:"
                   f"fontcolor=white:borderw=14:bordercolor=black", "-frames:v", "1", str(out / "thumb.jpg")])
-    title = f"Satisfying Physics Simulations Compilation #{n} ({k} Simulations)"
-    desc = (f"Compilation #{n}: all {k} physics simulations from this week in one video - rigid bodies, "
+    title = f"The {k} Most Satisfying Physics Simulations This Week #{n}"
+    desc = (f"Compilation #{n}: the {k} best physics simulations from this week in one video - rigid bodies, "
             f"soft bodies, liquids, glass and bouncing-ball experiments.\n\n" + "\n".join(chapters) +
             "\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying")
     meta = {"n": n, "week": _week_key(when), "when": when.isoformat(timespec="seconds"), "title": title,
-            "description": desc, "clips": [p.get("post_id") for p in used], "duration": round(t, 1)}
+            "description": desc, "clips": [p.get("post_id") for p in used], "duration": round(t, 1),
+            "clips_until": cutoff.isoformat(timespec="seconds"), "key": f"catchup-{now:%Y%m%d}" if now_mode else _week_key(when)}
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
     print(json.dumps({k2: meta[k2] for k2 in ("n", "week", "when", "title", "duration")}))
     return meta
@@ -207,13 +254,14 @@ def publish(out):
     meta = json.loads((out / "meta.json").read_text())
     v = zernio.upload(str(out / "video.mp4"), "video/mp4")
     th = zernio.upload(str(out / "thumb.jpg"), "image/jpeg")
-    res = zernio.schedule_post(slot_key=f"compilation-{meta['week']}", when_local_iso=meta["when"][:19],
+    res = zernio.schedule_post(slot_key=f"compilation-{meta.get('key', meta['week'])}", when_local_iso=meta["when"][:19],
                                timezone=CFG["timezone"], video_url=v, thumb_url=th,
                                youtube={"title": meta["title"][:100], "description": meta["description"][:4900]},
                                tiktok=None, cfg=CFG)
     st = _state()
     st["count"] = meta["n"]
-    st["done"].append(meta["week"])
+    if not meta.get("key", "").startswith("catchup"):
+        st["done"].append(meta["week"])
     st.setdefault("posts", []).append(dict(meta, post_id=res["post_id"], status=res["raw_status"]))
     STATE.write_text(json.dumps(st, indent=1))
     print("scheduled compilation:", res)
@@ -223,11 +271,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["due", "build", "publish"])
     ap.add_argument("--out", default="comp")
+    ap.add_argument("--now", action="store_true", help="catch-up: build from everything since the last compilation, publish in ~75 min")
     a = ap.parse_args()
     if a.cmd == "due":
         print(1 if due() and CFG.get("posting_enabled") else 0)
     elif a.cmd == "build":
-        build(a.out)
+        build(a.out, now_mode=a.now)
     else:
         publish(a.out)
 

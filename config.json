@@ -115,7 +115,9 @@
   ],
   "compilation": {
     "weekday": 6,
-    "hour": 22,
-    "_note": "Sunday 22:00 SGT = Sunday ~9 am US Eastern (best long-form slot: Buffer 2026, Sunday 10 am)"
+    "hour": 0,
+    "tz": "UTC",
+    "max_seconds": 570,
+    "_note": "Sunday 00:00 UTC weekly. ~9.5 min: the best clip per template since the last compilation, ranked by views (a 27 min one was too long)."
   }
 }
