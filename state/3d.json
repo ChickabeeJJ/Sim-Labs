@@ -565,6 +565,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797338233172_31df73f0bc3887f3_video.mp4",
    "asset": "3d-20261216T22.mp4"
+  },
+  {
+   "slot": "2026-12-17T07:00:00+08:00",
+   "when": "2026-12-17T06:56:03+08:00",
+   "template": "perfect_fit",
+   "seed": 743460548,
+   "sig": "f49c5491151458c8",
+   "title": "The most satisfying perfect fit (21 pieces)",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.43,
+   "created": "2026-12-15T21:27:50Z",
+   "post_id": "6b21b0d9312c33947cec1694",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797370070460_21e0b0a652c5a734_video.mp4",
+   "asset": "3d-20261217T07.mp4"
   }
  ]
 }
