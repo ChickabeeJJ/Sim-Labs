@@ -1,5 +1,5 @@
 {
- "count": 1,
+ "count": 2,
  "done": [
   "2026-W50"
  ],
@@ -69,6 +69,40 @@
    ],
    "duration": 1654.1,
    "post_id": "6b1d0a34ed6b4cf2f4bbecc7",
+   "status": "scheduled"
+  },
+  {
+   "n": 2,
+   "week": "2026-W51",
+   "when": "2026-12-15T10:24:00+08:00",
+   "title": "The 20 Most Satisfying Physics Simulations This Week #2",
+   "description": "Compilation #2: the 20 best physics simulations from this week in one video - rigid bodies, soft bodies, liquids, glass and bouncing-ball experiments.\n\n00:00 #1 5 levels of liquids\n00:22 #2 Perfectly tuned pendulums\n00:59 #3 How many faces does cloth need?\n01:14 #4 1 ball x2 vs 100 balls +10: who breaks out first?\n01:52 #5 What changes from 1 pin to 105 pins?\n02:10 #6 Double pendulums: order to chaos\n02:50 #7 The most satisfying domino spiral\n03:22 #8 The butterfly effect, visualised\n04:07 #9 5 levels of gravity\n04:23 #10 Can the ball escape 20 layers?\n05:11 #11 0% bounce vs 100% bounce... wait for it\n05:29 #12 From x3 to x11: hidden shapes in multiplication\n06:15 #13 6 levels of materials\n06:35 #14 One ball duplicates every hit... watch\n07:02 #15 4 links vs 80 links... wait for it\n07:19 #16 Watch it grow until it fills the circle\n07:52 #17 5 levels of blast\n08:08 #18 1 ball vs 6 balls\n08:29 #19 1 m drop vs 50 m drop\n08:42 #20 The secret of an ellipse\n09:26 Outro\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying",
+   "clips": [
+    "6b17627f1fceda86dfd2494e",
+    "6b1765668fcfd375f3501145",
+    "6b1a73ec3039449764e2c3d1",
+    "6b178315a848be15de3e2790",
+    "6b178ecc5b52196b8613f153",
+    "6b1761271fceda86dfd2443d",
+    "6b197776c519bae7c2278606",
+    "6b1ac2024ac26f2919d47f66",
+    "6b1b18348c598a6b2ad17964",
+    "6b1e645e9b9879f4f89eb626",
+    "6b1d16afd412265d5af61da7",
+    "6b1c67a0199e4ec6cfb9caa7",
+    "6b1dbe0d43ed1e593b600ee6",
+    "6b19c32bb7d784af49540221",
+    "6b1ebbe1dec7fbd1e9135e8a",
+    "6b1765ec3c6235bb3f2e33df",
+    "6b1c18438a591c3493af4a80",
+    "6b17852092c9d1a3eafb19d1",
+    "6b176d0fe781971eb1d3c631",
+    "6b16b7cd835c2b52a5469468"
+   ],
+   "duration": 566.9,
+   "clips_until": "2026-12-15T09:09:23+08:00",
+   "key": "catchup-20261215",
+   "post_id": "6b20958f6143aa9a77008a61",
    "status": "scheduled"
   }
  ]
