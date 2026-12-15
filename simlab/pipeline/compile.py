@@ -198,10 +198,7 @@ def build(out, now_mode=False):
         total += d
     got = _order(got)
     segs, chapters, t, used = [], [], 0.0, []
-    intro = out / "seg_000.mp4"
-    _card(intro, f"SIM LABZ  #{n}", f"The {len(got)} best simulations this week", 3)
-    segs.append(intro)
-    t += _dur(intro)          # (YouTube chapters need >= 10 s each, so the intro joins chapter #1)
+    # no intro card (owner, 15 Dec): the video opens straight on the strongest clip
     k = 0
     for p in got:
         k += 1

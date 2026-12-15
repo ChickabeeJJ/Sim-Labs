@@ -8,8 +8,9 @@
   "tiktok_local_hours": [
     1,
     7,
-    13,
-    19
+    11,
+    19,
+    22
   ],
   "jitter_minutes": {
     "2d": 3,
@@ -104,15 +105,17 @@
   "youtube_local_hours": [
     1,
     7,
-    13,
-    19
+    11,
+    19,
+    22
   ],
-  "_note_platform_hours": "3 videos/day, each posted to BOTH YouTube Shorts and TikTok (see docs/growth_playbook.md): 01:00 SGT = US lunch / Europe evening, 07:00 SGT = US evening (just before the 7-9 pm peak), 19:00 SGT = Asia/Australia evening. Slots alternate 2D/3D across days.",
+  "_note_platform_hours": "5 videos/day from 16 Dec 11:00 SGT, each to BOTH YouTube Shorts and TikTok: 01:00 SGT = 12 pm ET (US lunch) / 6 pm CET, 07:00 = 6 pm ET (US evening), 11:00 = 10 pm ET / 7 pm PT (US West prime time), 19:00 = 11:00 UTC (Europe midday, Asia evening; best hour on both accounts so far), 22:00 = 9 am ET / 3 pm CET (YouTube's 2nd-best hour). Gaps 3-8 h. Strict 2D/3D alternation, anchored 3D at post_slots_since; slots before that use post_slots_prev.",
   "post_slots_local": [
     1,
     7,
-    13,
-    19
+    11,
+    19,
+    22
   ],
   "compilation": {
     "weekday": 6,
@@ -120,5 +123,13 @@
     "tz": "UTC",
     "max_seconds": 570,
     "_note": "Sunday 00:00 UTC weekly. ~9.5 min: the best clip per template since the last compilation, ranked by views (a 27 min one was too long)."
-  }
+  },
+  "post_slots_prev": [
+    1,
+    7,
+    13,
+    19
+  ],
+  "post_slots_since": "2026-12-16T11:00:00+08:00",
+  "post_slots_anchor_kind": "3d"
 }

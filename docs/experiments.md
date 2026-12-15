@@ -3,6 +3,18 @@
 Each bi-weekly review reads this first, judges the open experiments against the metric named,
 keeps what worked and reverts what did not, then adds its own entries. Newest at the top.
 
+## 2026-12-15 (owner request) - 5 posts/day at peak hours, no compilation intro
+
+7. **5 slots/day from 16 Dec 11:00 SGT: 01, 07, 11, 19, 22** (was 01, 07, 13, 19). 13:00 SGT
+   (05 UTC, after midnight in the US) was dropped because the post-time data showed 05 UTC near zero on TikTok.
+   11:00 is US West prime time. 19:00 (11 UTC) is the best hour on both accounts, and 22:00 (14 UTC) is
+   YouTube's next best. Each hour so far has only 1-2 posts behind it, so this is a starting point.
+   Strict 2D/3D alternation continues: slots are counted from the anchor (16 Dec 11:00 = 3D).
+   Metric: median views per post per slot hour after 14 days. Move the weakest hour if it is
+   under 60 % of the channel median, keeping gaps of 3 h or more.
+8. **Weekly compilation: no intro card.** It opens straight on the strongest clip (the outro stays).
+   Metric: compilation average view duration / first-30 s retention vs. #1-#2.
+
 ## 2026-12-15 (bi-weekly check-in, 11:23 SGT) - judging + analytics fix
 
 Judged: the five experiments below started a few hours earlier, and only one TikTok cut post has
