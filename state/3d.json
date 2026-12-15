@@ -529,6 +529,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797307014813_6ec43aa46ca0edb3_video.mp4",
    "asset": "3d-20261216T13.mp4"
+  },
+  {
+   "slot": "2026-12-16T11:00:00+08:00",
+   "when": "2026-12-16T10:57:46+08:00",
+   "template": "hourglass",
+   "seed": 1037088779,
+   "sig": "4732141d3e56a368",
+   "title": "5 levels of hourglass",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 18.33,
+   "created": "2026-12-15T08:02:58Z",
+   "post_id": "6b20f435af084ca342be9239",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797321778895_68adda465994d714_video.mp4",
+   "asset": "3d-20261216T11.mp4"
   }
  ]
 }
