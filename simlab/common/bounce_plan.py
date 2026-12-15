@@ -5,6 +5,8 @@ import math
 import numpy as np
 
 G = 2400.0
+MAX_GAP = 1.1      # s, longest flight between two hits
+MAX_RISE = 140.0   # px, highest the ball may rise above the bar it bounced off
 
 SONGS = {
     "ode_to_joy": ("Ode to Joy", "Beethoven", 132, [
@@ -189,7 +191,9 @@ def _times(P):
             if P["song"] == "mountain_king":           # Grieg's accelerando inside each pass too
                 sp *= 0.993
             out.append((t, m))
-            t += b * sp
+            # a held note longer than MAX_GAP is shortened: the bar keeps ringing, but the ball never
+            # has to spend 2-3 s in the air (that forced huge, unnatural lobs high above the tower)
+            t += min(b * sp, MAX_GAP)
     return out, t
 
 
@@ -221,6 +225,8 @@ def plan(P):
             if not (x_lo < p_hit[0] + dx < x_hi):
                 dx = -dx
             dy = P["drift"] * dt * rng.uniform(0.7, 1.3) + 30
+            # never lob the ball more than MAX_RISE above the bar it just left
+            dy = max(dy, 0.5 * G * dt * dt - math.sqrt(2 * G * MAX_RISE) * dt)
             v_out = np.array([dx / dt, (dy - 0.5 * G * dt * dt) / dt])
             # path must stay clear of every bar placed so far
             ts = np.linspace(0.04, dt - 0.04, 14) if dt > 0.1 else np.array([dt / 2])

@@ -86,12 +86,13 @@ class Sim:
         return int(self.w.active[: self.w.n].sum())
 
     def gates(self, t):
-        """[(row, idx, cx, kind)] - two gates per row sliding back and forth (never overlapping)."""
+        """[(row, idx, cx, kind)] - two gates per row, joined in the middle (they share one post),
+        sliding back and forth together."""
         out = []
         for r, gy in enumerate(ROWS):
             s = math.sin(t * self.P["speeds"][r] * 2 * math.pi * 0.5 + self.P["phase"][r])
             for g in range(2):
-                cx = 540 + (g * 2 - 1) * 238 + s * 75
+                cx = 540 + (g * 2 - 1) * (GATE_W / 2 + 4) + s * 75
                 kind = self.P["rows"][r][g]
                 if self.gold_on is not None and r == self.P["gold_row"] and g == 0:
                     kind = "x10"
@@ -146,7 +147,7 @@ class Sim:
             for (r, g, cx, kind) in self.gates(t):
                 gy = ROWS[r]
                 bit = 1 << r
-                hit = a[(prev_y[a] < gy) & (w.y[a] >= gy) & (np.abs(w.x[a] - cx) < GATE_W / 2) & ((self.gen[a] & bit) == 0)]
+                hit = a[(prev_y[a] < gy) & (w.y[a] >= gy) & (np.abs(w.x[a] - cx) <= GATE_W / 2 + 4) & ((self.gen[a] & bit) == 0)]
                 if not len(hit):
                     continue
                 self.flash[(r, g)] = t
