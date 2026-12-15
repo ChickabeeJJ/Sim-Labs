@@ -62,7 +62,9 @@ def slot_kind(cand):
         if cand.hour not in hours:
             return None
         idx = cand.date().toordinal() * len(hours) + sorted(hours).index(cand.hour)
-        return "2d" if idx % 2 == 0 else "3d"
+        # phase set on 2026-12-15 so the feed keeps alternating across the 3 -> 4 slots/day change:
+        # 01:00 3D, 07:00 2D, 13:00 3D, 19:00 2D (strict 2D/3D alternation, also across midnight)
+        return "3d" if idx % 2 == 0 else "2d"
     kh = CFG.get("kind_local_hours")
     if kh:
         return "2d" if cand.hour in kh["2d"] else "3d"
