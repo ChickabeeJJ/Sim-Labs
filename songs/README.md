@@ -9,5 +9,5 @@ templates (2D `marble_music`, 3D `marble_xylophone`). No code change is needed t
   melody (drums ignored), snapped to 16ths and shifted by octaves into the bars' range.
   The video title uses the file name (`my_song.mid` -> "My Song"), so name files clearly.
 
-Owner-supplied MIDI files are the owner's responsibility; the bi-weekly review only adds
-public-domain melodies and SIM LABZ originals.
+Owner-supplied MIDI files are the owner's responsibility. The bi-weekly review only adds
+public-domain melodies. No self-composed songs (owner's rule).

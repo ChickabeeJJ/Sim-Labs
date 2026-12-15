@@ -24,7 +24,7 @@ Changes:
    0.5..2.5, judged per platform. Metric: the channel median rises week over week.
 4. **Strict 2D/3D alternation** (01 3D, 07 2D, 13 3D, 19 2D) and **no template within 48 h**,
    for variety in the feed. Metric: average watch time per post.
-5. **More music.** The bank now has 34 songs (songs/), and music templates are weighted
+5. **More music.** The bank now has 30 public-domain songs (songs/), and music templates are weighted
    highest. Metric: music vs non-music median views.
 
 Open question: TikTok Creator Rewards needs videos of at least 1 min. Revisit this once the
