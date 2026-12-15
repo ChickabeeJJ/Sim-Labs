@@ -34,7 +34,7 @@ def _sim(key):
     started = [None] * n
     hit = [None] * n
     lean = [None] * n
-    lead = 1.2
+    lead = 0.12                                          # starts almost at once: no dead air
     started[0] = lead
 
     def w_tip(i):
@@ -42,7 +42,7 @@ def _sim(key):
         hh, tt = h[i], th[i]
         L = math.sqrt(hh * hh + tt * tt)
         return 1.25 * math.sqrt(3 * G * (L - hh) / (hh * hh + tt * tt))
-    omega[0] = w_tip(0)                                   # a clean forward flick: it always tips forward
+    omega[0] = 3.2 * w_tip(0)                             # a firm forward flick: it tips straight away, never stalls
     t = lead
     rec = []
     f_next = 0.0

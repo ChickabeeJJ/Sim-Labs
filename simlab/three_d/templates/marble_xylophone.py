@@ -86,6 +86,11 @@ def build(P, shot, quality):
     rb = R_BALL / S + BAR_T / S / 2                   # px: ball centre to bar centre
     xs = [(p[0] - 540) * S for p in pts]
     zs = [-p[1] * S for p in pts]
+    # the studio floor sits at z = 0, right where the ball starts, and the machine runs far below it:
+    # sink it out of the way so nothing cuts through the ball or the camera at the start
+    cyc = bpy.data.objects.get("cyclorama")
+    if cyc is not None:
+        cyc.location.z = min(zs) - 6.0
     # walnut wall behind the machine
     wall = bl.box("wall", (max(xs) - min(xs) + 6, 0.05, max(zs) - min(zs) + 8),
                   ((max(xs) + min(xs)) / 2, 0.24, (max(zs) + min(zs)) / 2))

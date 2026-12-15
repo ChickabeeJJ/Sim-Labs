@@ -15,9 +15,9 @@ from simlab.two_d.canvas import hex2rgb
 NAME = "color_war"
 W, H = 1080, 1920
 AX0, AY0, AS = 60, 500, 960          # arena origin + size (px)
-TEAMS = {"RED": "#ff4d5e", "BLUE": "#3d7bff", "GREEN": "#2ecf72", "YELLOW": "#ffc93c",
-         "PURPLE": "#a35cff", "ORANGE": "#ff8a2a", "PINK": "#ff5fc8", "CYAN": "#22d3ee",
-         "LIME": "#a3e635", "WHITE": "#eef1f6", "TEAL": "#14b8a6", "MAGENTA": "#e11dcc"}
+TEAMS = {"RED": "#ff1f3d", "BLUE": "#1a66ff", "GREEN": "#00e05a", "YELLOW": "#ffd000",
+         "PURPLE": "#9a2eff", "ORANGE": "#ff7300", "PINK": "#ff2fb4", "CYAN": "#00d5ff",
+         "LIME": "#9cff00", "WHITE": "#f2f4f8", "TEAL": "#00c9a7", "MAGENTA": "#ff00cc"}      # fully saturated
 HUE = {"RED": 0, "ORANGE": 25, "YELLOW": 48, "LIME": 85, "GREEN": 140, "TEAL": 172, "CYAN": 190,
        "BLUE": 222, "PURPLE": 268, "MAGENTA": 300, "PINK": 325, "WHITE": None}
 MODES = {"balls": "+1 territory = +1 ball", "speed": "+1 territory = +30% speed", "size": "+1 territory = +20% size"}
@@ -285,14 +285,14 @@ class Sim:
         P = self.P
         n, cs = self.n, self.cs
         # tiles: team colour (darker), flash brighter when just flipped, thin gaps between tiles
-        base = self.cols[self.own] * 0.6 + self.flash[..., None] * 0.4
+        base = self.cols[self.own] * 0.82 + self.flash[..., None] * 0.35
         img = cv2.resize(base, (AS, AS), interpolation=cv2.INTER_NEAREST)
         g = np.ones((AS, AS), np.float32)
         step = AS / n
         for k in range(1, n):
             q = int(round(k * step))
-            g[q - 1:q + 1, :] *= 0.84
-            g[:, q - 1:q + 1] *= 0.84
+            g[q - 1:q + 1, :] *= 0.72
+            g[:, q - 1:q + 1] *= 0.72
         img *= g[..., None]
         c.img[AY0:AY0 + AS, AX0:AX0 + AS] = img
         Z = P["zones"]
@@ -310,7 +310,7 @@ class Sim:
         c.rect(AX0 + AS / 2, AY0 + AS / 2, AS / 2 + 6, AS / 2 + 6, (.9, .92, 1), radius=10, outline=6, alpha=.8)
         # balls: lighter tint of their colour with a white rim, so they pop off their own tiles
         if len(self.p):
-            cols = np.clip(self.cols[self.team] * 0.75 + 0.3, 0, 1)
+            cols = np.clip(self.cols[self.team] * 1.0 + 0.12, 0, 1)        # vivid, a touch brighter than the tiles
             rr = self.radii()
             for rv in np.unique(np.round(rr, 1)):
                 m = np.abs(rr - rv) < 0.06

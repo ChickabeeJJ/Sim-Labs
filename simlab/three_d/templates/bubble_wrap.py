@@ -100,7 +100,9 @@ def _sim(key):
     for k in range(nb):
         if pop_t[k] is None:
             r = k // P["cols"]
-            pop_t[k] = t_roll0 + (ys[r] - 0.028 + D2 + 0.06) / roll_v     # roller's front edge reaches it
+            # the roller comes TOWARD the camera (so its leading face is in view) and pops a bubble the
+            # moment its curved face touches the dome: centre 0.03 m before the bubble centre
+            pop_t[k] = t_roll0 + (D2 + 0.06 - ys[r] - 0.03) / roll_v
     t_end = t_roll0 + (2 * D2 + 0.25) / roll_v + 1.8
     return {"balls": balls, "pop": pop_t, "wave_t": wave_t, "t_roll0": t_roll0, "roll_v": roll_v, "t_end": t_end,
             "D2": D2, "W2": W2}
@@ -233,17 +235,21 @@ def build(P, shot, quality):
         track.append(row)
         alive.append(al)
     anim.drive(objs, track, alive=alive)
-    # gold roller: rolls along +y over the sheet
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.045, depth=2 * W2 + 0.08, location=(0, -D2 - 0.06, 0.045), rotation=(0, math.pi / 2, 0))
+    # gold roller: rolls along -y (toward the camera) over the sheet
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.045, depth=2 * W2 + 0.08, location=(0, D2 + 0.3, 0.045), rotation=(0, math.pi / 2, 0))
     roll = bpy.context.active_object
     bl.smooth(roll)
     bl.assign(roll, bl.textured("roller", "gold"))
-    f0 = int(s["t_roll0"] * FPS) + 1
-    f1 = int((s["t_roll0"] + (2 * D2 + 0.2) / s["roll_v"]) * FPS)
+    roll.rotation_mode = "YXZ"             # Y first lays the cylinder along x, then X spins it about that axis
+    # exact (sub-frame) keys: frame f shows time (f - 1) / FPS, the same clock the pop sounds use
+    t0 = s["t_roll0"]
+    t1 = t0 + (2 * D2 + 0.2) / s["roll_v"]
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"     # constant roll speed = pops on time
-    for f, y in ((1, -D2 - 0.3), (f0 - 12, -D2 - 0.3), (f0, -D2 - 0.06), (f1, D2 + 0.14)):
+    for t, y in ((0.0, D2 + 0.3), (max(0.0, t0 - 0.4), D2 + 0.3), (t0, D2 + 0.06), (t1, -D2 - 0.14)):
         roll.location = (0, y, 0.045)
-        roll.keyframe_insert("location", frame=max(1, f))
+        roll.rotation_euler = ((D2 + 0.3 - y) / 0.045, math.pi / 2, 0)       # rolls without slipping
+        roll.keyframe_insert("location", frame=t * FPS + 1)
+        roll.keyframe_insert("rotation_euler", frame=t * FPS + 1)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "BEZIER"
     cam = bl.camera((P["side"], -0.95, 0.95), (0, 0.02, 0), lens=42)
     events = []

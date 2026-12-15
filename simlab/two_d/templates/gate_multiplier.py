@@ -17,7 +17,9 @@ ROWS = [600, 860, 1120]
 CUP = (60, 1270, 1020, 1840)          # x0, y0, x1, y1
 GATE_W = 330
 
-GOLD = np.array([1.0, 0.78, 0.28], np.float32)
+GOLD = np.array([1.0, 0.74, 0.08], np.float32)
+NOZZLE = (540.0, 432.0)               # exit hole of the dispenser: every ball comes out of here
+KIND_COL = {"x": (0.36, 0.95), "+": (0.57, 0.95), "/": (0.99, 0.9)}       # hue, saturation (vivid)
 
 
 def sample_params(rng):
@@ -125,8 +127,9 @@ class Sim:
         if self.end_t is None and self.stop_t is None and t >= self.next_spawn:
             # escalation: one ball, a pause, then a quickening stream
             k = 1 if t < 4 else (2 if t < 8 else (3 if t < 13 else 4))
-            for _ in range(k):
-                self._spawn(540 + self.rng.uniform(-60, 60), 380, 1, 0, False, (P["hue0"] + t * 0.02) % 1)
+            for j in range(k):          # a short column straight out of the nozzle hole
+                self._spawn(NOZZLE[0] + self.rng.uniform(-1.2, 1.2), NOZZLE[1] + P["r"] + 1 + j * (2 * P["r"] + 1.5), 1, 0, False,
+                            (P["hue0"] + t * 0.02) % 1, vy0=420.0)
             self.next_spawn = t + (1.6 if t < 4 else max(0.16, 0.7 - t * 0.03))
         if self.gold_on is None and self.count() > P["target"] * 0.35:
             self.gold_on = t
@@ -208,44 +211,85 @@ class Sim:
         # cup back glass + fill glow
         x0, y0, x1, y1 = CUP
         c.rect((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (.6, .75, 1), alpha=.05, radius=10)
-        # spout
-        kit.glass_walls(c, [(478, 352), (522, 394)], width=10, glow=.1)
-        kit.glass_walls(c, [(602, 352), (558, 394)], width=10, glow=.1)
-        # gates
+        self._dispenser(c, t)
+        # gates: crisp glass-and-steel panels with end posts, vivid colour, white label
         for (r, g, cx, kind) in self.gates(t):
             gy = ROWS[r]
             gold = kind == "x10"
-            base = GOLD if gold else (np.array([1, .32, .36]) if kind == "/2" else
-                                      (hsv(.36, .65) if kind.startswith("x") else hsv(.58, .6)))
+            if gold:
+                base = GOLD
+            else:
+                h_, s_ = KIND_COL[kind[0]]
+                base = hsv(h_, s_, 1.0)
             fl = max(0.0, 1 - (t - self.flash.get((r, g), -9)) / 0.25)
             appear = 1.0 if not gold else min(1, (t - self.gold_on) / 0.5)
-            hw, hh = GATE_W / 2, 30
-            # glass bar: tinted dark body, soft inner light, crisp rim, top sheen, label
-            c.rect(cx, gy + 6, hw + 4, hh, (0, 0, 0), alpha=.35 * appear, radius=hh)                 # drop shadow
-            c.rect(cx, gy, hw, hh, base * 0.22, alpha=.92 * appear, radius=hh)
-            c.rect(cx, gy + 4, hw - 6, hh - 8, base, alpha=(.18 + .45 * fl) * appear, radius=hh - 8)
-            c.rect(cx, gy - hh * .52, hw - hh * .6, 5, (1, 1, 1), alpha=.22 * appear, radius=3)          # sheen
-            c.rect(cx, gy, hw, hh, base, alpha=.95 * appear, radius=hh, outline=3)
-            c.glow_dot(cx, gy, hw * .9, base, (.12 + .5 * fl + (.35 if gold else 0)) * appear)
+            hw, hh = GATE_W / 2, 22
+            c.rect(cx, gy + 7, hw + 2, hh, (0, 0, 0), alpha=.4 * appear, radius=3)                  # shadow
+            c.rect(cx, gy, hw, hh, base * 0.55, alpha=.95 * appear, radius=3)                       # body
+            c.rect(cx, gy - hh / 2, hw - 2, hh / 2, base * 0.85, alpha=.9 * appear, radius=2)       # lit upper half
+            c.rect(cx, gy, hw, hh, np.clip(base * 1.4 + .25, 0, 1), alpha=(.12 + .6 * fl) * appear, radius=3)
+            c.rect(cx, gy - hh + 2, hw - 4, 1.5, (1, 1, 1), alpha=.55 * appear)                     # top edge highlight
+            c.rect(cx, gy + hh - 1.5, hw - 2, 1.5, (0, 0, 0), alpha=.45 * appear)                   # bottom edge
+            c.rect(cx, gy, hw, hh, np.clip(base + .25, 0, 1), alpha=.9 * appear, radius=3, outline=2)
+            for sx in (-1, 1):                                                                      # steel end posts
+                px = cx + sx * (hw + 5)
+                c.rect(px, gy, 5, hh + 8, (.55, .58, .64), alpha=appear, radius=1.5)
+                c.rect(px - 1.5, gy, 1.5, hh + 6, (.95, .96, 1), alpha=.6 * appear)
+            if fl > 0 or gold:
+                c.glow_dot(cx, gy, hw * .5, base, (.22 * fl + (.18 if gold else 0)) * appear)
             lab = kind.replace("x", "×").replace("/", "÷")
-            c.text(lab, cx, gy + 1, 50, color=tuple(np.clip(base * .35 + .7, 0, 1)), alpha=appear)
+            c.text(lab, cx + 1.5, gy + 2.5, 40, color=(0, 0, 0), alpha=.45 * appear)
+            c.text(lab, cx, gy, 40, color=(1, 1, 1), alpha=appear)
         # balls
         a = w.alive()
         if len(a):
             cols = np.empty((len(a), 3), np.float32)
             g = self.gold[a]
             h = self.hue[a] % 1
-            hsvimg = np.stack([h * 179, np.full_like(h, 175), np.full_like(h, 250)], -1).astype(np.uint8)[None]
+            hsvimg = np.stack([h * 179, np.full_like(h, 225), np.full_like(h, 255)], -1).astype(np.uint8)[None]
             cols[:] = cv2.cvtColor(hsvimg, cv2.COLOR_HSV2RGB)[0] / 255.0
             cols[g] = GOLD
             c.discs(w.x[a], w.y[a], P["r"], cols, shaded=True)
         kit.glass_walls(c, self.cup, width=14)
         self.sparks.draw(c, t)
         # HUD
-        c.text("Start with 1 ball", 540, 150, 64)
-        c.text("How many reach the cup?", 540, 225, 42, color=(.78, .8, .88), bold=False)
+        c.text("Start with 1 ball", 540, 120, 62)
+        c.text("How many reach the cup?", 540, 188, 40, color=(.78, .8, .88), bold=False)
         n = self.count()
-        kit.pill(c, 540, 300 + 0, f"{hud.big(n)} ball{'s' if n != 1 else ''}", size=52, bg_alpha=.1)
+        kit.pill(c, 540, 252, f"{hud.big(n)} ball{'s' if n != 1 else ''}", size=46, bg_alpha=.1)
         if self.gold_on is not None and t - self.gold_on < 2.0:
             a_ = min(1, (t - self.gold_on) * 4) * min(1, (2.0 - (t - self.gold_on)) * 3)
-            c.text("GOLD GATE!", 540, ROWS[P["gold_row"]] - 95, 64, color=tuple(GOLD), alpha=a_)
+            yb = ROWS[P["gold_row"]] - 92
+            c.rect(540, yb, 250, 34, (0.03, 0.025, 0.01), alpha=.8 * a_, radius=3)
+            c.rect(540, yb, 250, 34, tuple(GOLD), alpha=a_, radius=3, outline=2)
+            c.rect(540, yb - 30, 250, 1.2, (1, .9, .6), alpha=.7 * a_)
+            c.text("GOLD GATE  ×10", 540, yb, 40, color=tuple(np.clip(GOLD + .15, 0, 1)), alpha=a_)
+
+    def _dispenser(self, c, t):
+        """Steel hopper with a window full of balls and a nozzle; the hole is where balls appear."""
+        cx, ny = NOZZLE
+        r = self.P["r"]
+        c.rect(cx, 345 + 8, 122, 42, (0, 0, 0), alpha=.45, radius=8)                # shadow
+        c.rect(cx, 345, 120, 40, (.22, .24, .29), radius=8)                          # body
+        c.rect(cx, 345 - 20, 118, 20, (.32, .34, .40), radius=7)                     # lit top
+        c.rect(cx, 345 - 37, 110, 1.5, (1, 1, 1), alpha=.35)                         # top highlight
+        c.rect(cx, 345, 120, 40, (.62, .66, .74), radius=8, outline=2)               # rim
+        # window with stock balls
+        c.rect(cx, 345, 92, 16, (.03, .035, .05), radius=4)
+        k = 15
+        xs = cx - 84 + np.arange(k) * 12.0
+        ys = np.full(k, 345.0) + np.sin(np.arange(k) * 1.7) * 2.5
+        hues = (self.P["hue0"] + np.arange(k) * 0.07) % 1
+        cols = np.stack([hsv(h, .9, 1.0) for h in hues])
+        c.discs(xs, ys, 5.2, cols, shaded=True)
+        c.rect(cx, 345, 92, 16, (.8, .85, 1), alpha=.6, radius=4, outline=1.5)
+        # status light blinks with each release
+        on = (t - (self.next_spawn - 0.7)) % 0.7 < 0.12 if self.stop_t is None else False
+        c.circle(cx + 104, 345, 4.5, (0.2, 1, 0.45) if on else (.1, .35, .18))
+        # nozzle: tapered neck down to the exit hole
+        for j in range(8):
+            yy = 385 + j * 5.6
+            hwj = 30 - j * (30 - (r + 4)) / 7
+            c.rect(cx, yy, hwj, 3.2, (.30 + .03 * (j % 2), .32, .38))
+        c.rect(cx, ny - 3, r + 6, 4, (.70, .74, .82), radius=1.5)                   # collar at the hole
+        c.rect(cx, ny - 1, r + 1.5, 2.5, (0, 0, 0), alpha=.9)                       # the dark hole

@@ -69,6 +69,108 @@ SONGS = {
 }
 
 
+# ---------------------------------------------------------------- song bank on disk
+# songs/<key>.json : {"name", "composer", "bpm", "license", "notes": [[midi, beats], ...]}
+# songs/<key>.mid  : a MIDI file; its top line (highest note at each onset) becomes the melody.
+# Every file found is added to SONGS, so the bi-weekly review (or anyone) can add songs by
+# dropping files in songs/ - no code change needed.
+SONG_DIR = __import__("pathlib").Path(__file__).resolve().parents[2] / "songs"
+
+
+def _read_midi(path, max_notes=160):
+    """Tiny standard-MIDI-file reader (formats 0/1): returns (bpm, [[midi, beats], ...])."""
+    import struct
+    data = path.read_bytes()
+    if data[:4] != b"MThd":
+        raise ValueError("not a MIDI file")
+    _, ntrk, div = struct.unpack(">HHH", data[8:14])
+    pos, onsets, tempo = 14, {}, None
+    for _ in range(ntrk):
+        if data[pos:pos + 4] != b"MTrk":
+            break
+        ln = struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        i, end, tick, run = pos + 8, pos + 8 + ln, 0, None
+        while i < end:
+            dv = 0
+            while True:
+                b_ = data[i]; i += 1
+                dv = (dv << 7) | (b_ & 0x7F)
+                if b_ < 0x80:
+                    break
+            tick += dv
+            st = data[i]
+            if st < 0x80:
+                st = run
+            else:
+                i += 1
+            if st == 0xFF:
+                typ = data[i]; i += 1
+                ml = 0
+                while True:
+                    b_ = data[i]; i += 1
+                    ml = (ml << 7) | (b_ & 0x7F)
+                    if b_ < 0x80:
+                        break
+                if typ == 0x51 and tempo is None:
+                    tempo = int.from_bytes(data[i:i + 3], "big")
+                i += ml
+                continue
+            if st in (0xF0, 0xF7):
+                ml = 0
+                while True:
+                    b_ = data[i]; i += 1
+                    ml = (ml << 7) | (b_ & 0x7F)
+                    if b_ < 0x80:
+                        break
+                i += ml
+                continue
+            run = st
+            hi = st & 0xF0
+            if hi in (0xC0, 0xD0):
+                i += 1
+                continue
+            a1, a2 = data[i], data[i + 1]
+            i += 2
+            if hi == 0x90 and a2 > 0 and (st & 0x0F) != 9:          # note on (not drums)
+                q = round(tick / (div / 4))                         # snap to 16ths
+                onsets[q] = max(onsets.get(q, 0), a1)
+        pos = end
+    if not onsets:
+        raise ValueError("no notes")
+    ks = sorted(onsets)[:max_notes + 1]
+    notes = [[onsets[k], max(0.25, (ks[j + 1] - k) / 4)] for j, k in enumerate(ks[:-1])] + [[onsets[ks[-1]], 2.0]]
+    notes = [[m, min(b, 4.0)] for m, b in notes]
+    while min(m for m, _ in notes) < 48:                            # keep it in the bars' range
+        notes = [[m + 12, b] for m, b in notes]
+    while max(m for m, _ in notes) > 91:
+        notes = [[m - 12, b] for m, b in notes]
+    bpm = round(60_000_000 / tempo) if tempo else 120
+    return bpm, notes
+
+
+def _load_bank():
+    if not SONG_DIR.exists():
+        return
+    import json as _json
+    for f in sorted(SONG_DIR.iterdir()):
+        try:
+            if f.suffix == ".json":
+                d = _json.loads(f.read_text())
+                SONGS.setdefault(f.stem, (d["name"], d.get("composer", ""), float(d["bpm"]), [tuple(x) for x in d["notes"]]))
+            elif f.suffix in (".mid", ".midi"):
+                bpm, notes = _read_midi(f)
+                SONGS.setdefault(f.stem, (f.stem.replace("_", " ").title(), "", float(bpm), [tuple(x) for x in notes]))
+        except Exception as e:  # a bad file never breaks the robot
+            print("song skipped:", f.name, repr(e)[:120])
+
+
+_load_bank()
+
+
+def is_original(key):
+    return "SIM LABZ" in SONGS[key][1]
+
+
 def midi_hz(m):
     return 440.0 * 2 ** ((m - 69) / 12)
 
