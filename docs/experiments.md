@@ -3,6 +3,30 @@
 Each bi-weekly review reads this first, judges the open experiments against the metric named,
 keeps what worked and reverts what did not, then adds its own entries. Newest at the top.
 
+## 2026-12-15 (bi-weekly check-in, 11:23 SGT) - judging + analytics fix
+
+Judged: the five experiments below started a few hours earlier, and only one TikTok cut post has
+data so far (26 s, 48 views at 2 h, 7 % completion). It is too early to judge anything, so all
+five stay as they are. Judge them on the next run with at least 10 days of posts.
+
+Sequence check: strict alternation holds from the 14 Dec 19:00 slot onward. The 2D/2D pair on
+14 Dec 13:00/19:00 and the double_pendulum repeat 42 h apart (14 Dec 01:00, 15 Dec 19:00) were
+rendered before the new rules existed, so they are not bugs.
+
+Change:
+6. **perf_boost was scoring the wrong data.** Cross-posts share one latePostId, so
+   `zernio.post_analytics` overwrote one platform's row with the other's, and the TikTok median came out at
+   1 view. Throttled catch-up posts (13-91 views on YouTube, 0-3 on TikTok) also dragged templates
+   like squeeze and grow_ball to the 0.5 floor. The fix keys rows per platform (`<id>:<platform>`,
+   summed under `<id>` for compile.py), drops posts under 20 views, and drops posts under 15 % of
+   their platform's median. Recomputed boost: 0.69 to 1.06 (it was 0.5 to 1.06), medians YT 1203 / TT 351.
+   Hypothesis: weights now follow real template performance rather than burst artefacts.
+   Metric: no single template above 20 % of posts in the next 14 days, and the channel median on both
+   platforms holds or rises.
+
+Songs: + Silent Night, Hark! The Herald Angels Sing, Good King Wenceslas (seasonal, public domain).
+Bank 33.
+
 ## 2026-12-15 - TikTok reach (owner: "TikTok videos are getting so little views")
 
 Baseline, TikTok, posts from 1-15 Dec (40 posts): median 107 views, mean 149, best 889

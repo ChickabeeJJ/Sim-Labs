@@ -1,127 +1,94 @@
 {
- "updated": "2026-12-15T01:09:23Z",
+ "updated": "2026-12-15T03:25:10Z",
  "window_days": 21,
  "median_views": {
-  "youtube": 1152,
-  "tiktok": 1.0
+  "youtube": 1203.0,
+  "tiktok": 351
  },
  "boost": {
-  "chaos_balls": 0.98,
-  "escape_rings": 0.7,
-  "paint_ball": 1.0,
-  "grow_ball": 0.5,
-  "ellipse_foci": 1.06,
-  "orbit_string": 0.55,
-  "multiply_race": 1.02,
-  "squeeze": 0.5,
-  "cloth_res": 0.7,
-  "gravity_planets": 1.0,
-  "liquid_types": 0.72
+  "chaos_balls": 0.97,
+  "paint_ball": 1.06,
+  "ellipse_foci": 1.04,
+  "multiply_race": 0.99,
+  "orbit_string": 0.69,
+  "panels": 1.03,
+  "domino": 0.96,
+  "cloth_res": 1.03,
+  "gravity_planets": 0.76,
+  "blast": 0.7
  },
  "scores": {
-  "blast": {
+  "squeeze": {
    "n": 1,
-   "rel_views": 127.0
+   "rel_views": 1.21
   },
-  "chain": {
+  "liquid_types": {
    "n": 1,
-   "rel_views": 2.0
+   "rel_views": 1.19
+  },
+  "escape_rings": {
+   "n": 1,
+   "rel_views": 1.16
+  },
+  "grow_ball": {
+   "n": 1,
+   "rel_views": 1.15
+  },
+  "paint_ball": {
+   "n": 3,
+   "rel_views": 1.08
   },
   "pendulum_wave": {
    "n": 1,
-   "rel_views": 1.13
-  },
-  "panels": {
-   "n": 1,
-   "rel_views": 1.12
+   "rel_views": 1.08
   },
   "ellipse_foci": {
+   "n": 3,
+   "rel_views": 1.06
+  },
+  "panels": {
    "n": 2,
-   "rel_views": 1.09
+   "rel_views": 1.04
+  },
+  "cloth_res": {
+   "n": 2,
+   "rel_views": 1.04
   },
   "double_pendulum": {
    "n": 1,
-   "rel_views": 1.06
+   "rel_views": 1.01
+  },
+  "marbles": {
+   "n": 1,
+   "rel_views": 1.0
   },
   "multiply_race": {
    "n": 3,
-   "rel_views": 1.03
+   "rel_views": 0.99
   },
   "bowling": {
    "n": 1,
-   "rel_views": 1.02
-  },
-  "paint_ball": {
-   "n": 4,
-   "rel_views": 1.01
-  },
-  "domino": {
-   "n": 1,
-   "rel_views": 1.01
-  },
-  "gravity_planets": {
-   "n": 4,
-   "rel_views": 1.0
-  },
-  "press": {
-   "n": 1,
-   "rel_views": 1.0
-  },
-  "friction_ramp": {
-   "n": 1,
-   "rel_views": 1.0
+   "rel_views": 0.98
   },
   "chaos_balls": {
    "n": 4,
-   "rel_views": 0.97
+   "rel_views": 0.96
   },
-  "liquid_types": {
+  "domino": {
    "n": 2,
-   "rel_views": 0.62
+   "rel_views": 0.94
   },
-  "escape_rings": {
+  "gravity_planets": {
    "n": 2,
-   "rel_views": 0.6
+   "rel_views": 0.67
   },
-  "cloth_res": {
+  "blast": {
    "n": 2,
    "rel_views": 0.6
   },
   "orbit_string": {
    "n": 2,
-   "rel_views": 0.43
-  },
-  "cuts": {
-   "n": 1,
-   "rel_views": 0.03
-  },
-  "cradle": {
-   "n": 1,
-   "rel_views": 0.03
-  },
-  "marbles": {
-   "n": 1,
-   "rel_views": 0.02
-  },
-  "drop_height": {
-   "n": 1,
-   "rel_views": 0.02
-  },
-  "grow_ball": {
-   "n": 3,
-   "rel_views": 0.01
-  },
-  "squeeze": {
-   "n": 2,
-   "rel_views": 0.01
-  },
-  "pendulum_wave3d": {
-   "n": 1,
-   "rel_views": 0.0
-  },
-  "ski_jump": {
-   "n": 1,
-   "rel_views": 0.0
+   "rel_views": 0.59
   }
  }
 }

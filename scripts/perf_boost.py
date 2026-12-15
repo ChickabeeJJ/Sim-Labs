@@ -19,6 +19,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from simlab.pipeline import produce, zernio  # noqa: E402
 
 DAYS = 21
+# Posts under this many views were throttled (catch-up bursts on 7-9 Dec got 0-30 views on both
+# platforms) or deleted. They say nothing about the template, so they are left out of the
+# medians and the scores. Added 2026-12-15 (docs/experiments.md).
+MIN_VIEWS = 20
+THROTTLED_FRAC = 0.15
 
 
 def main():
@@ -29,8 +34,9 @@ def main():
     rows = []
     for k in ("2d", "3d"):
         for p in produce.load_state(k)["posts"]:
-            for key in (p.get("post_id"), p.get("tt_post_id")):
-                s = stats.get(key) if key else None
+            keys = [f"{i}:{pl}" for i in (p.get("post_id"), p.get("tt_post_id")) if i for pl in ("youtube", "tiktok")]
+            for key in dict.fromkeys(keys):
+                s = stats.get(key)
                 if not s or not s.get("platform"):
                     continue
                 # only judge posts that have had 2+ days to collect views
@@ -39,8 +45,17 @@ def main():
                         continue
                 except Exception:
                     pass
+                if s["views"] < MIN_VIEWS:
+                    continue
                 rows.append((p["template"], s["platform"], s["views"]))
                 plat_views.setdefault(s["platform"], []).append(s["views"])
+    med = {pl: max(1.0, statistics.median(v)) for pl, v in plat_views.items() if v}
+    # second pass: also drop posts far below their platform's typical views (bursts on YouTube
+    # got 13-91 views against a ~1,100 median), then recompute the medians
+    rows = [r for r in rows if r[2] >= THROTTLED_FRAC * med.get(r[1], 0)]
+    plat_views = {}
+    for _, pl, v in rows:
+        plat_views.setdefault(pl, []).append(v)
     med = {pl: max(1.0, statistics.median(v)) for pl, v in plat_views.items() if v}
     for tpl, pl, v in rows:
         if pl in med:

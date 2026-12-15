@@ -111,9 +111,18 @@ def post_analytics(from_date, platform=None):
         for p in posts:
             a = p.get("analytics", {})
             key = p.get("latePostId") or p.get("_id")
-            out[key] = {"views": a.get("views", 0) or 0, "likes": a.get("likes", 0) or 0,
-                        "completion": a.get("completionRate", 0) or 0, "duration": a.get("videoDurationSeconds"),
-                        "platform": p.get("platform")}
+            row = {"views": a.get("views", 0) or 0, "likes": a.get("likes", 0) or 0,
+                   "completion": a.get("completionRate", 0) or 0, "duration": a.get("videoDurationSeconds"),
+                   "platform": p.get("platform")}
+            # a cross-post has one latePostId but one analytics row per platform: keep each
+            # under "<id>:<platform>" and the summed views under "<id>" (they used to overwrite)
+            out[f"{key}:{row['platform']}"] = row
+            if key in out and out[key].get("platform") != row["platform"]:
+                prev = out[key]
+                out[key] = dict(prev, views=prev["views"] + row["views"], likes=prev["likes"] + row["likes"],
+                                platform="multi")
+            else:
+                out[key] = dict(row)
         pg = res.get("pagination", {})
         if not posts or page >= pg.get("pages", 1):
             break
