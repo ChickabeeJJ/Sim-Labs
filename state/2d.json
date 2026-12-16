@@ -619,6 +619,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797423529639_8ae46c8d5f5c5879_video.mp4",
    "asset": "2d-20261217T22.mp4"
+  },
+  {
+   "slot": "2026-12-18T07:00:00+08:00",
+   "when": "2026-12-18T06:58:31+08:00",
+   "template": "color_war",
+   "seed": 509107015,
+   "sig": "e95ec071e198136d",
+   "title": "4 colors, 1 winner \ud83d\udfe3\ud83d\udfe2\ud83d\udd34\ud83d\udfe1",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 28.33,
+   "created": "2026-12-16T21:10:57Z",
+   "tt_post_id": "6b22fe6d94e1c59fa7b6e3dc",
+   "post_id": "6b22fe6bdd28c7616160cc4d",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797455457440_5f08e606e9948bc7_video.mp4",
+   "asset": "2d-20261218T07.mp4"
   }
  ]
 }
