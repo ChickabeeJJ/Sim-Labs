@@ -600,6 +600,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797384043398_d17221511af495a1_video.mp4",
    "asset": "2d-20261217T11.mp4"
+  },
+  {
+   "slot": "2026-12-17T22:00:00+08:00",
+   "when": "2026-12-17T22:00:06+08:00",
+   "template": "pendulum_wave",
+   "seed": 1534812421,
+   "sig": "fb6d3d1fe51b97f9",
+   "title": "The pendulum wave",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 40.43,
+   "created": "2026-12-16T12:18:48Z",
+   "tt_post_id": "6b2281bac27cdce72ff7b0cf",
+   "post_id": "6b2281b7c27cdce72ff7b0b3",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797423529639_8ae46c8d5f5c5879_video.mp4",
+   "asset": "2d-20261217T22.mp4"
   }
  ]
 }
