@@ -601,6 +601,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797435945886_bb394563db9bb25c_video.mp4",
    "asset": "3d-20261218T01.mp4"
+  },
+  {
+   "slot": "2026-12-18T11:00:00+08:00",
+   "when": "2026-12-18T11:01:42+08:00",
+   "template": "merge_3d",
+   "seed": 768090435,
+   "sig": "ac432e4b4f75c601",
+   "title": "Can they reach the final material?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 36.43,
+   "created": "2026-12-17T02:16:26Z",
+   "tt_post_id": "6b234608b74dc356007ecf94",
+   "post_id": "6b2346078b04544455f3d1c3",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797473787150_4b7fd7429aaf61bc_video.mp4",
+   "asset": "3d-20261218T11.mp4"
   }
  ]
 }
