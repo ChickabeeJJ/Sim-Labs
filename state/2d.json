@@ -657,6 +657,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797499360567_1a0bb06c1fa14a0d_video.mp4",
    "asset": "2d-20261218T19.mp4"
+  },
+  {
+   "slot": "2026-12-19T01:00:00+08:00",
+   "when": "2026-12-19T00:58:40+08:00",
+   "template": "gate_multiplier",
+   "seed": 1511476030,
+   "sig": "4330ba8fae5f815d",
+   "title": "Start with 1 ball... end with 3,235",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 32.23,
+   "created": "2026-12-17T15:24:21Z",
+   "tt_post_id": "6b23feb52f7080f1157ed9f4",
+   "post_id": "6b23feb12f7080f1157ed9db",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797521061578_1267dd660ef3c9e0_video.mp4",
+   "asset": "2d-20261219T01.mp4"
   }
  ]
 }
