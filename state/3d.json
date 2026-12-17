@@ -638,6 +638,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797510914488_72b05265606e0486_video.mp4",
    "asset": "3d-20261218T22.mp4"
+  },
+  {
+   "slot": "2026-12-19T07:00:00+08:00",
+   "when": "2026-12-19T07:02:34+08:00",
+   "template": "helix_run",
+   "seed": 704423848,
+   "sig": "cfe310d6272b0b50",
+   "title": "The most satisfying marble run",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 30.4,
+   "created": "2026-12-17T21:43:49Z",
+   "tt_post_id": "6b2457a625c0a54453e9e40d",
+   "post_id": "6b2457a4a592aacf1e88a436",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797543829572_c6db1797e49eea65_video.mp4",
+   "asset": "3d-20261219T07.mp4"
   }
  ]
 }
