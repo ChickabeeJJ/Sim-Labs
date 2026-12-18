@@ -712,6 +712,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797596771998_1b5499d23be3a9da_video.mp4",
    "asset": "2d-20261219T22.mp4"
+  },
+  {
+   "slot": "2026-12-20T07:00:00+08:00",
+   "when": "2026-12-20T06:57:57+08:00",
+   "template": "marble_music",
+   "seed": 1897627297,
+   "sig": "3442fea3ea8ddbc6",
+   "title": "Can you name the song before it ends?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 26.65,
+   "created": "2026-12-18T21:16:15Z",
+   "post_id": "6b25a2a3ba74aa3362b2a5df",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797628576227_88331d9e84f1fcce_video.mp4",
+   "asset": "2d-20261220T07.mp4"
   }
  ]
 }
