@@ -1,94 +1,131 @@
 {
- "updated": "2026-12-15T03:25:10Z",
+ "updated": "2026-12-18T18:18:56Z",
  "window_days": 21,
  "median_views": {
-  "youtube": 1203.0,
-  "tiktok": 351
+  "youtube": 1162,
+  "tiktok": 188.0
  },
  "boost": {
-  "chaos_balls": 0.97,
-  "paint_ball": 1.06,
-  "ellipse_foci": 1.04,
-  "multiply_race": 0.99,
-  "orbit_string": 0.69,
-  "panels": 1.03,
-  "domino": 0.96,
-  "cloth_res": 1.03,
-  "gravity_planets": 0.76,
-  "blast": 0.7
+  "chaos_balls": 1.03,
+  "escape_rings": 1.13,
+  "paint_ball": 1.16,
+  "ellipse_foci": 1.14,
+  "double_pendulum": 0.97,
+  "multiply_race": 1.02,
+  "orbit_string": 0.83,
+  "gate_multiplier": 0.92,
+  "coin_vortex": 0.87,
+  "panels": 1.0,
+  "domino": 1.24,
+  "cloth_res": 1.08,
+  "gravity_planets": 0.9,
+  "blast": 0.84,
+  "bounce_stairs": 0.91,
+  "chain": 0.89,
+  "cuts": 0.98,
+  "softness": 0.87,
+  "hourglass": 1.11
  },
  "scores": {
   "squeeze": {
    "n": 1,
-   "rel_views": 1.21
-  },
-  "liquid_types": {
-   "n": 1,
-   "rel_views": 1.19
-  },
-  "escape_rings": {
-   "n": 1,
-   "rel_views": 1.16
+   "rel_views": 2.27
   },
   "grow_ball": {
    "n": 1,
-   "rel_views": 1.15
-  },
-  "paint_ball": {
-   "n": 3,
-   "rel_views": 1.08
-  },
-  "pendulum_wave": {
-   "n": 1,
-   "rel_views": 1.08
-  },
-  "ellipse_foci": {
-   "n": 3,
-   "rel_views": 1.06
-  },
-  "panels": {
-   "n": 2,
-   "rel_views": 1.04
-  },
-  "cloth_res": {
-   "n": 2,
-   "rel_views": 1.04
-  },
-  "double_pendulum": {
-   "n": 1,
-   "rel_views": 1.01
+   "rel_views": 2.15
   },
   "marbles": {
    "n": 1,
-   "rel_views": 1.0
-  },
-  "multiply_race": {
-   "n": 3,
-   "rel_views": 0.99
-  },
-  "bowling": {
-   "n": 1,
-   "rel_views": 0.98
-  },
-  "chaos_balls": {
-   "n": 4,
-   "rel_views": 0.96
+   "rel_views": 1.88
   },
   "domino": {
    "n": 2,
-   "rel_views": 0.94
+   "rel_views": 1.36
+  },
+  "paint_ball": {
+   "n": 5,
+   "rel_views": 1.24
+  },
+  "liquid_types": {
+   "n": 1,
+   "rel_views": 1.24
+  },
+  "ellipse_foci": {
+   "n": 3,
+   "rel_views": 1.21
+  },
+  "escape_rings": {
+   "n": 3,
+   "rel_views": 1.2
+  },
+  "hourglass": {
+   "n": 2,
+   "rel_views": 1.15
+  },
+  "pendulum_wave": {
+   "n": 1,
+   "rel_views": 1.12
+  },
+  "cloth_res": {
+   "n": 4,
+   "rel_views": 1.11
+  },
+  "chaos_balls": {
+   "n": 4,
+   "rel_views": 1.05
+  },
+  "multiply_race": {
+   "n": 5,
+   "rel_views": 1.03
+  },
+  "bowling": {
+   "n": 1,
+   "rel_views": 1.01
+  },
+  "panels": {
+   "n": 4,
+   "rel_views": 0.99
+  },
+  "cuts": {
+   "n": 2,
+   "rel_views": 0.98
+  },
+  "double_pendulum": {
+   "n": 5,
+   "rel_views": 0.95
+  },
+  "gate_multiplier": {
+   "n": 2,
+   "rel_views": 0.88
+  },
+  "bounce_stairs": {
+   "n": 2,
+   "rel_views": 0.88
   },
   "gravity_planets": {
    "n": 2,
-   "rel_views": 0.67
+   "rel_views": 0.86
+  },
+  "chain": {
+   "n": 2,
+   "rel_views": 0.85
+  },
+  "coin_vortex": {
+   "n": 2,
+   "rel_views": 0.82
+  },
+  "softness": {
+   "n": 2,
+   "rel_views": 0.82
   },
   "blast": {
    "n": 2,
-   "rel_views": 0.6
+   "rel_views": 0.78
   },
   "orbit_string": {
-   "n": 2,
-   "rel_views": 0.59
+   "n": 4,
+   "rel_views": 0.76
   }
  }
 }

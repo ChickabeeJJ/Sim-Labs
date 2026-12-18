@@ -1,7 +1,8 @@
 {
- "count": 2,
+ "count": 3,
  "done": [
-  "2026-W50"
+  "2026-W50",
+  "2026-W51"
  ],
  "posts": [
   {
@@ -103,6 +104,42 @@
    "clips_until": "2026-12-15T09:09:23+08:00",
    "key": "catchup-20261215",
    "post_id": "6b20958f6143aa9a77008a61",
+   "status": "scheduled"
+  },
+  {
+   "n": 3,
+   "week": "2026-W51",
+   "when": "2026-12-20T08:00:00+08:00",
+   "title": "The 22 Most Satisfying Physics Simulations This Week #3",
+   "description": "Compilation #3: the 22 best physics simulations from this week in one video - rigid bodies, soft bodies, liquids, glass and bouncing-ball experiments.\n\n00:00 #1 The most satisfying perfect fit (21 pieces)\n00:16 #2 One ball duplicates every hit... watch\n00:42 #3 1 face vs 10,000 faces\n00:57 #4 2 balls x10 vs 3 balls squared every layer\n01:33 #5 5 levels of hourglass\n01:52 #6 Wait for the GOLD x10 gate\n02:22 #7 Can they reach the final material?\n02:58 #8 Every wave is bigger... can the funnel swallow them all?\n03:30 #9 Cutting a cube into 10,648 pieces\n03:50 #10 The pendulum wave\n04:31 #11 Rigid vs jelly vs squishy\n04:45 #12 Can the ball escape 22 layers?\n05:36 #13 Watch it sort every marble\n06:08 #14 4 colors, 1 winner \ud83d\udfe3\ud83d\udfe2\ud83d\udd34\ud83d\udfe1\n06:36 #15 What changes from 1 ball to 140 balls?\n06:59 #16 2,400 balls make a picture... wait for it\n07:23 #17 Gravity: Moon to Sun\n07:35 #18 Can bouncing balls fill every corner of the \u2764\ufe0f?\n07:54 #19 The most satisfying marble run\n08:24 #20 1 vs 1,000 marbles\n08:40 #21 What changes from 1 power to 10,000 power?\n08:56 #22 200 double pendulums that start almost identical\n09:25 Outro\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying",
+   "clips": [
+    "6b21b0d9312c33947cec1694",
+    "6b21e76d8474ccfa50eea3cd",
+    "6b21347cece43df937bee43c",
+    "6b21058b7a8e72596bd8e2c8",
+    "6b20f435af084ca342be9239",
+    "6b200ae1bf45fca9675c6021",
+    "6b2346078b04544455f3d1c3",
+    "6b2158e37c60646141a3a2c2",
+    "6b1fb871cf2bebcd1ed273de",
+    "6b2281b7c27cdce72ff7b0b3",
+    "6b20619f20f8b87b69abf6d0",
+    "6b23a9ece886d78c9b3aa436",
+    "6b20ba92f89a2e09b8abdd60",
+    "6b22fe6bdd28c7616160cc4d",
+    "6b22b22cf829da1a15651da1",
+    "6b248c25e74f0c9148c42f58",
+    "6b23d7040524139995efee0e",
+    "6b252667e7183602258a3df2",
+    "6b2457a4a592aacf1e88a436",
+    "6b25017880532e50691a0e0b",
+    "6b2553c8afeef2d3233e303b",
+    "6b1f5e7ef09a2d1277be3cec"
+   ],
+   "duration": 565.0,
+   "clips_until": "2026-12-20T08:00:00+08:00",
+   "key": "2026-W51",
+   "post_id": "6b257c513ea7f47e079987b6",
    "status": "scheduled"
   }
  ]
