@@ -676,6 +676,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797521061578_1267dd660ef3c9e0_video.mp4",
    "asset": "2d-20261219T01.mp4"
+  },
+  {
+   "slot": "2026-12-19T11:00:00+08:00",
+   "when": "2026-12-19T10:58:24+08:00",
+   "template": "pixel_reveal",
+   "seed": 246397967,
+   "sig": "46721e87aec709d4",
+   "title": "2,400 balls make a picture... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 23.93,
+   "created": "2026-12-18T01:28:03Z",
+   "post_id": "6b248c25e74f0c9148c42f58",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797557283518_e91f4fc47a17aecc_video.mp4",
+   "asset": "2d-20261219T11.mp4"
   }
  ]
 }
