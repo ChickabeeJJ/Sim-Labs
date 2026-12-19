@@ -63,7 +63,7 @@ def upload(path, content_type):
     raise ZernioError(f"upload failed: {err!r}")
 
 
-def schedule_post(*, slot_key, when_local_iso, timezone, video_url, thumb_url, youtube, tiktok, cfg):
+def schedule_post(*, slot_key, when_local_iso, timezone, video_url, thumb_url, youtube, tiktok, cfg, keywords=None):
     """Create one scheduled post (YouTube always, TikTok when requested)."""
     platforms = [{
         "platform": "youtube", "accountId": cfg["accounts"]["youtube"],
@@ -80,7 +80,10 @@ def schedule_post(*, slot_key, when_local_iso, timezone, video_url, thumb_url, y
         "platforms": platforms,
         "scheduledFor": when_local_iso,
         "timezone": timezone,
-        "tags": ["sim-labs", slot_key],
+        # Zernio sends `tags` to YouTube as the video's keyword tags, so they carry search phrases;
+        # the slot key goes in externalId instead
+        "tags": (list(keywords or []) or ["sim labs"])[:20] if youtube else ["sim-labs"],
+        "externalId": f"sim-labs:{slot_key}",
     }
     if tiktok:
         platforms.append({"platform": "tiktok", "accountId": cfg["accounts"]["tiktok"], "customContent": tiktok["caption"]})

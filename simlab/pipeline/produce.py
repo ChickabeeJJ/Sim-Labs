@@ -397,7 +397,7 @@ def cmd_publish(a):
     yt = {"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None
     res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
                                video_url=v_url, thumb_url=th_url, youtube=yt,
-                               tiktok=None if (tt_url and yt) else tt, cfg=CFG)
+                               tiktok=None if (tt_url and yt) else tt, cfg=CFG, keywords=t.get("keywords"))
     if tt_url and yt:
         r2 = zernio.schedule_post(slot_key=job["slot"] + ":tt", when_local_iso=when_local, timezone=CFG["timezone"],
                                   video_url=tt_url, thumb_url=None, youtube=None, tiktok=tt, cfg=CFG)

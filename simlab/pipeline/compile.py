@@ -313,7 +313,10 @@ def publish(out):
     res = zernio.schedule_post(slot_key=f"compilation-{meta.get('key', meta['week'])}", when_local_iso=meta["when"][:19],
                                timezone=CFG["timezone"], video_url=v, thumb_url=th,
                                youtube={"title": meta["title"][:100], "description": meta["description"][:4900]},
-                               tiktok=None, cfg=CFG)
+                               tiktok=None, cfg=CFG,
+                               keywords=["physics simulation compilation", "satisfying physics simulations", "oddly satisfying",
+                                         "satisfying video compilation", "3d animation", "blender simulation",
+                                         "bouncing balls", "soft body simulation", "physics simulation", "sim labs"])
     st = _state()
     st["count"] = meta["n"]
     if not meta.get("key", "").startswith("catchup"):

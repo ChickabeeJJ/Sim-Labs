@@ -452,5 +452,14 @@ def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(yt_tags)}"
     # TikTok: hook + question + 5-6 tags (search reads the caption; 3-6 tags is the usual advice)
     tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} {' '.join(tt_tags)}"
-    return {"title": yt_title, "hook": title, "caption": sentence, "youtube_description": yt_desc,
+    # YouTube keyword tags (the hidden tags field, max 500 characters): search phrases, not hashtags
+    kws = [kw] + [t.lstrip("#") for t in spec] + (["3d animation", "blender", "blender simulation", "satisfying 3d"]
+                                                  if _is_3d(template) else ["satisfying", "bouncing balls"])
+    kws += ["physics simulation", "oddly satisfying", "satisfying video", "simulation", "sim labs"]
+    keywords, total = [], 0
+    for k in kws:
+        if k.lower() not in [x.lower() for x in keywords] and total + len(k) + 1 <= 480:
+            keywords.append(k)
+            total += len(k) + 1
+    return {"title": yt_title, "hook": title, "caption": sentence, "youtube_description": yt_desc, "keywords": keywords,
             "tiktok_caption": tt_caption[:2200], "source": source}
