@@ -17,7 +17,7 @@ DIRECT = True
 FPS = 30
 G = 9.81
 R = 0.11                 # ball radius (m)
-LANE = 0.5               # lane spacing (m)
+LANE = 0.44              # lane spacing (m)
 LAND = 0.9               # length of the landing before the first step
 FLOOR_RUN = 2.6          # floor after the last step
 SUB = 16                 # physics substeps per frame
@@ -44,6 +44,34 @@ def _surface(P, x):
         return top
     k = int(x // w)
     return top - (k + 1) * h if k < n else 0.0
+
+
+def _cam(P):
+    """Camera (location, target, lens): from the bottom of the stairs, looking up them."""
+    n, h, w, top = _geom(P)
+    end_x = n * w + FLOOR_RUN
+    return (P["side"] * 3.0, -(end_x + 0.6), top + 1.3), (0.0, -n * w * 0.4, top * 0.75), 30.0
+
+
+def _visible(P, pt, margin=0.04):
+    """Is a world point inside the 9:16 frame (pinhole, 36 mm on the long side like Blender's AUTO fit)?"""
+    loc, tgt, lens = _cam(P)
+    f = [tgt[i] - loc[i] for i in range(3)]
+    fl = math.sqrt(sum(c * c for c in f))
+    f = [c / fl for c in f]
+    r = [f[1], -f[0], 0.0]                       # right = forward x up(0,0,1)
+    rl = math.sqrt(r[0] ** 2 + r[1] ** 2) or 1.0
+    r = [c / rl for c in r]
+    u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]
+    d = [pt[i] - loc[i] for i in range(3)]
+    z = sum(d[i] * f[i] for i in range(3))
+    if z <= 0:
+        return False
+    half_v = 18.0 / lens                          # tan(half vertical fov): 36 mm sensor on the 16 side
+    half_h = half_v * 9 / 16
+    x = sum(d[i] * r[i] for i in range(3)) / z
+    y = sum(d[i] * u[i] for i in range(3)) / z
+    return abs(x) < half_h * (1 - margin) and abs(y) < half_v * (1 - margin)
 
 
 def _ground(P, x):
@@ -74,6 +102,8 @@ def _sim(key):
         ang = 0.0
         tr, hits, done_f = [], [], None
         dt = 1 / (FPS * SUB)
+        y_lane = -(len(P["levels"]) - 1) * LANE / 2 + len(lanes) * LANE
+        seen = False
         for f in range(max_f):
             for _ in range(SUB):
                 vz -= G * dt
@@ -95,11 +125,13 @@ def _sim(key):
                         vx *= 1 - 0.15 * dt
                 ang += vx * dt / R
             tr.append((x, z, ang))
-            if done_f is None and x > n * w + 0.5:      # past the last step: about to leave the frame
+            vis = _visible(P, (y_lane, -x, z))
+            seen = seen or vis
+            if done_f is None and ((seen and not vis and x > 0) or x > end_x):   # left the frame for good
                 done_f = f
         lanes.append({"track": tr, "hits": hits, "done": done_f, "e": e})
     finish = max((ln["done"] or max_f) for ln in lanes)
-    frames = min(max_f, finish + int(0.6 * FPS))
+    frames = min(max_f, finish + int(0.5 * FPS))
     for ln in lanes:
         ln["track"] = ln["track"][:frames]
     return {"lanes": lanes, "frames": frames, "end_x": end_x}
@@ -186,7 +218,8 @@ def build(P, shot, quality):
     anim.drive(balls, track, rot=rot)
     # from the bottom of the stairs, a little to the side: the lanes sit side by side and the
     # balls come down towards the camera
-    kit.cam((P["side"] * 4.0, -(s["end_x"] + 0.6), top + 1.3), (0, -n * w * 0.4, top * 0.75), lens=33)
+    loc, tgt, lens = _cam(P)
+    kit.cam(loc, tgt, lens=lens)
     events = []
     for i, ln in enumerate(s["lanes"]):
         for (t, imp) in ln["hits"]:
