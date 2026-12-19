@@ -32,9 +32,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
-      - id: next
+      - name: Refresh performance weights and retirements (once a day)
+        env:
+          ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
         run: |
           pip install -q -r requirements.txt
+          python scripts/perf_boost.py --if-older-than 20 || echo "boost update failed (keeping the old one)"
+          ./scripts/commit_state.sh "performance weights" || true
+      - id: next
+        run: |
           python -m simlab.pipeline.produce next --kind 3d --job job.json
       - id: mx
         if: steps.next.outputs.has_job == 'true'

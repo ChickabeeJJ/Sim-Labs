@@ -95,6 +95,28 @@ def hsv_rgba(h, s, v):
     return (*lin, 1.0)
 
 
+# AgX (our view transform) rolls bright, saturated colours off towards white, so a #59c3ff ball
+# came out baby blue. Coloured materials (balls, marbles, blocks) are pushed to near-full
+# saturation and slightly darker so they stay vivid after the tone curve. Greys, whites, pale
+# tints and dark/brown props (s or v low) are left alone. Owner request 2026-12-19.
+VIVID_SAT = 0.05      # remaining (1 - s) kept: s 0.7 -> 0.985, s 0.4 -> 0.97
+VIVID_VAL = 0.72      # value multiplier for vivid colours (headroom under AgX's shoulder)
+
+
+def vivid_rgba(col):
+    """Linear RGBA -> linear RGBA with the vivid boost (no-op for neutral or dark colours)."""
+    r, g, b = [max(0.0, min(1.0, c)) for c in col[:3]]
+    srgb = [12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in (r, g, b)]
+    h, s, v = colorsys.rgb_to_hsv(*srgb)
+    if s < 0.22 or v < 0.5:
+        return tuple(col)
+    s = 1 - (1 - s) * VIVID_SAT
+    v = v * VIVID_VAL
+    r, g, b = colorsys.hsv_to_rgb(h, s, v)
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return (*lin, col[3] if len(col) > 3 else 1.0)
+
+
 # ------------------------------------------------------------------ materials
 def _inp(node, names, value):
     for n in names if isinstance(names, (list, tuple)) else [names]:
@@ -104,13 +126,16 @@ def _inp(node, names, value):
     return False
 
 
-def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color=False):
-    """kind: plastic | glossy | metal | jelly | glass | rubber | ceramic | stone | emission"""
+def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color=False, vivid=True):
+    """kind: plastic | glossy | metal | jelly | glass | rubber | ceramic | stone | emission
+    vivid: push coloured (non-grey) base colours to near-full saturation (see vivid_rgba)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     col = hex_rgba(color) if isinstance(color, str) else color
+    if vivid and kind != "metal":
+        col = vivid_rgba(col)
     _inp(bsdf, "Base Color", col)
     presets = {
         "plastic": dict(rough=.32, metal=0, coat=.0),
@@ -140,7 +165,17 @@ def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color
         _inp(bsdf, "Emission Strength", 4.0)
     if use_object_color:
         info = nt.nodes.new("ShaderNodeObjectInfo")
-        nt.links.new(info.outputs["Color"], bsdf.inputs["Base Color"])
+        if vivid and kind != "metal":
+            # per-object colours (gradients across a pile of balls/blocks) get the same boost
+            hs = nt.nodes.new("ShaderNodeHueSaturation")
+            # the node works on linear values: object colours are already fairly saturated
+            # there, so the darkening (sRGB value x VIVID_VAL ~ linear x VIVID_VAL^2.2) matters most
+            _inp(hs, "Saturation", 2.2)
+            _inp(hs, "Value", VIVID_VAL ** 2.2)
+            nt.links.new(info.outputs["Color"], hs.inputs["Color"])
+            nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+        else:
+            nt.links.new(info.outputs["Color"], bsdf.inputs["Base Color"])
     return m
 
 
@@ -192,11 +227,11 @@ def gradient_curve_material(name, colors, kind="glossy"):
     attr.attribute_name = "grad"
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     els = ramp.color_ramp.elements
-    els[0].color = hex_rgba(colors[0])
-    els[1].color = hex_rgba(colors[-1])
+    els[0].color = vivid_rgba(hex_rgba(colors[0]))
+    els[1].color = vivid_rgba(hex_rgba(colors[-1]))
     for i, c in enumerate(colors[1:-1], 1):
         e = els.new(i / (len(colors) - 1))
-        e.color = hex_rgba(c)
+        e.color = vivid_rgba(hex_rgba(c))
     nt.links.new(attr.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     return m
@@ -236,7 +271,7 @@ def studio(bg="#d8d9de", floor_rough=0.6, light="soft", world_strength=0.35, siz
     bpy.context.scene.collection.objects.link(cyc)
     for p in me.polygons:
         p.use_smooth = True
-    assign(cyc, material("backdrop", bg, "plastic", rough=floor_rough))
+    assign(cyc, material("backdrop", bg, "plastic", rough=floor_rough, vivid=False))
 
     world = bpy.data.worlds.new("world")
     bpy.context.scene.world = world
@@ -766,7 +801,7 @@ def dim_studio(factor=0.15):
 def burn_material(name, base_hex, start, length=45):
     """Surface that chars from `base_hex` to charcoal with glowing embers, starting at frame
     `start` (keyframed, so it renders identically in every chunk)."""
-    m = material(name, base_hex, "plastic", rough=.45)
+    m = material(name, base_hex, "plastic", rough=.45, vivid=False)
     nt = m.node_tree
     b = nt.nodes.get("Principled BSDF")
     k = nt.nodes.new("ShaderNodeValue")
@@ -810,7 +845,7 @@ def embers(obj, start, end, count=260):
     sp = bpy.context.active_object
     sp.name = "ember"
     sp.hide_render = False
-    m = material("ember", "#ff7a1a", "emission")
+    m = material("ember", "#ff7a1a", "emission", vivid=False)
     _inp(m.node_tree.nodes.get("Principled BSDF"), "Emission Strength", 18.0)
     assign(sp, m)
     ps_mod = obj.modifiers.new("embers", "PARTICLE_SYSTEM")
@@ -846,10 +881,10 @@ def liquid_material(name):
     if look == "lava":
         return lava_material(name)
     if look == "choc":
-        m = material(f"liq_{name}", col, "glossy", rough=0.22)
+        m = material(f"liq_{name}", col, "glossy", rough=0.22, vivid=False)
         _inp(m.node_tree.nodes.get("Principled BSDF"), ["Coat Weight", "Clearcoat"], 0.35)
         return m
-    return material(f"liq_{name}", col, "glossy", rough=0.12)
+    return material(f"liq_{name}", col, "glossy", rough=0.12, vivid=False)
 
 
 def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1, open_borders=True):
@@ -1039,7 +1074,7 @@ def swap_on_break(intact, shards, records, f0, step=0.0015):
 
 def wood_material(name, light="#d9b48a", dark="#9c6b43", scale=3.0, rough=0.42, rot=0.0):
     """Procedural wood grain (stretched noise rings) with a light clear-coat."""
-    m = material(name, light, "plastic", rough=rough)
+    m = material(name, light, "plastic", rough=rough, vivid=False)
     nt = m.node_tree
     b = nt.nodes.get("Principled BSDF")
     tc = nt.nodes.new("ShaderNodeTexCoord")

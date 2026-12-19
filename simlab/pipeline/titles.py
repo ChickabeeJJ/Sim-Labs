@@ -188,6 +188,11 @@ def offline(template, f, rng):
     elif template == "marble_fill":
         T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
               "Wait for the gold marbles", "How many marbles fit in the glass?"]
+    elif template == "hourglass":
+        nk, ts = f.get("necks") or [3, 22], f.get("times") or ["4 min", "1 s"]
+        T += [f"Same sand: {nk[0]} mm neck vs {nk[-1]} mm neck", f"{nk[0]} mm neck: {ts[0]}. {nk[-1]} mm: {ts[-1]}",
+              "How long does an hourglass take? Watch the neck", f"From {ts[0]} to {ts[-1]}: only the neck changes",
+              f"{len(nk)} hourglass necks, one amount of sand"]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]

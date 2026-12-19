@@ -33,6 +33,8 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q -r requirements.txt
+      - name: Refresh performance weights and retirements (once a day)
+        run: python scripts/perf_boost.py --if-older-than 20 || echo "boost update failed (keeping the old one)"
       - name: Plan
         id: next
         run: python -m simlab.pipeline.produce next --kind 2d
