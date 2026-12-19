@@ -150,8 +150,10 @@ def offline(template, f, rng):
               f"4 colors, 1 winner {em}", "Comment your color before it ends"]
     elif template == "pixel_reveal":
         n, e = f.get("balls", 2600), f.get("emoji", "")
-        T += [f"{_n(n)} balls make a picture... wait for it", f"These {_n(n)} balls are hiding a {e}", "Wait for the picture to appear",
+        T += [f"{_n(n)} balls make a picture... wait for it", "Wait for the picture to appear",
               f"What will {_n(n)} falling balls draw?", "Every ball lands in exactly the right spot"]
+        if e:
+            T.append(f"These {_n(n)} balls are hiding a {e}")
     elif template == "marble_music":
         T += ["Every bounce is a note... guess the song \U0001F3B5", "Guess the song from the bounces \U0001F3B5",
               "This ball plays a famous song", "Can you name the song before it ends?"]
