@@ -963,7 +963,20 @@ def glass_material(name="glass", tint="#f3fbf7", edge="#5fb894", density=22.0, r
     """Physically based float glass: refraction (IOR 1.52), clear faces and the green tint
     real soda-lime glass shows along its edges (volume absorption over the edge length)."""
     liquid_render_setup()
-    return _refractive(name, tint, edge, density, ior, rough=rough)
+    return _refractive(name, _vivid_hex(tint), edge, density, ior, rough=rough)
+
+
+def _vivid_hex(h):
+    """Coloured glass (tinted marbles) gets full saturation too, but keeps its brightness so the
+    glass stays see-through (only 15 % darker). Clear and pale tints (s < 0.22) are unchanged."""
+    if not isinstance(h, str):
+        return h
+    r, g, b = [int(h.lstrip("#")[i: i + 2], 16) / 255 for i in (0, 2, 4)]
+    hh, ss, vv = colorsys.rgb_to_hsv(r, g, b)
+    if ss < 0.22 or vv < 0.3:
+        return h
+    r, g, b = colorsys.hsv_to_rgb(hh, 1 - (1 - ss) * VIVID_SAT, vv * 0.85)
+    return "#%02x%02x%02x" % (int(round(r * 255)), int(round(g * 255)), int(round(b * 255)))
 
 
 def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density=2500,
