@@ -1,0 +1,34 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "zoom_rings",
+  "seed": 1,
+  "params": {
+   "period": 3.0094572997602054,
+   "repeat": 5,
+   "ratio": 1.3387407496535524,
+   "tilt": 0.4397298894274488,
+   "twist": 0.7870988712062912,
+   "hue0": 0.42332644897257565,
+   "hue_step": 0.14,
+   "bg": "#121018",
+   "look": "glossy"
+  },
+  "quality": "final",
+  "idx": 1,
+  "chunk": 45
+ },
+ "ok": true,
+ "facts": {
+  "topic": "infinite zoom",
+  "loops": 5,
+  "seconds": 15.0,
+  "shape": "nested rings",
+  "duration": 15.0,
+  "events": 20,
+  "render_seconds": 905.5,
+  "per_frame_s": 10.06
+ },
+ "title": "How many rings can you count? #3d #blender #satisfying",
+ "title_source": "offline"
+}

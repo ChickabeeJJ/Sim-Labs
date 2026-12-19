@@ -1,0 +1,38 @@
+ne, ViewLayer | Updating Camera
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Meshes Flags
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Objects
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Objects | Copying Transformations to device
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Particle Systems
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Meshes
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Objects | Applying Static Transformations
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Mesh | Computing attributes
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Mesh | Copying Attributes to device
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Scene BVH | Building
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Scene BVH | Building BVH
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.90M, Peak:129.91M | Scene, ViewLayer | Updating Scene BVH | Building BVH 0%
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Scene BVH | Copying BVH to device
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Mesh | Computing normals
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Mesh | Copying Mesh to device
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Objects Flags
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Primitive Offsets
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Images
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Camera Volume
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Lookup Tables
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Lights
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.90M, Peak:129.91M | Scene, ViewLayer | Updating Lights | Computing tree
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Integrator
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Film
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Lookup Tables
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Baking
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Updating Device | Writing constant memory
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:00.00 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Sample 0/14
+Fra:74 Mem:177.29M (Peak 247.61M) | Time:00:01.34 | Remaining:00:17.39 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Sample 1/14
+Fra:74 Mem:205.42M (Peak 247.61M) | Time:00:26.53 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Sample 14/14
+Fra:74 Mem:205.42M (Peak 247.61M) | Time:00:26.53 | Mem:129.91M, Peak:129.91M | Scene, ViewLayer | Finished
+Saved: 'work/0/shot0/f_0074.png'
+Time: 00:26.63 (Saving: 00:00.09)
+
+SHOT_DONE {"mode": "direct", "range": [38, 74], "render_s": 982.7, "per_frame_s": 26.56}
+
+Blender quit
+

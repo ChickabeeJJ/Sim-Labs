@@ -1,0 +1,26 @@
+{
+  "template": "zoom_rings",
+  "kind": "3d",
+  "params": {
+    "period": 3.0094572997602054,
+    "repeat": 5,
+    "ratio": 1.3387407496535524,
+    "tilt": 0.4397298894274488,
+    "twist": 0.7870988712062912,
+    "hue0": 0.42332644897257565,
+    "hue_step": 0.14,
+    "bg": "#121018",
+    "look": "glossy"
+  },
+  "seed": 1,
+  "facts": {
+    "topic": "infinite zoom",
+    "loops": 5,
+    "seconds": 15.0,
+    "shape": "nested rings",
+    "duration": 15.0,
+    "events": 20,
+    "render_seconds": 905.5,
+    "per_frame_s": 10.06
+  }
+}

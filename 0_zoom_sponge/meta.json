@@ -1,0 +1,25 @@
+{
+  "template": "zoom_sponge",
+  "kind": "3d",
+  "params": {
+    "period": 3.711821624700257,
+    "repeat": 5,
+    "hue0": 0.14415961271963373,
+    "hue_step": 0.18,
+    "bg": "#0d0e14",
+    "look": "metal",
+    "spin": 1.0,
+    "corner": 1
+  },
+  "seed": 1,
+  "facts": {
+    "topic": "infinite zoom",
+    "loops": 5,
+    "seconds": 18.6,
+    "shape": "Menger sponge",
+    "duration": 18.5,
+    "events": 30,
+    "render_seconds": 2594.6,
+    "per_frame_s": 23.37
+  }
+}
