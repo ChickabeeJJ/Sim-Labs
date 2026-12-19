@@ -29,7 +29,6 @@ TEMPLATES_2D = [
     "chaos_balls", "pendulum_wave", "galton_board", "double_pendulum", "orbit_string", "paint_ball", "harmonograph", "shape_fill",
     "merge_drop", "gate_multiplier", "plinko_chain", "color_war", "pixel_reveal", "marble_music", "brick_breaker", "coin_vortex",
     "last_ball", "three_body",
-    "last_ball", "three_body",
 ]
 
 

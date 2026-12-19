@@ -182,9 +182,6 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
-    elif template == "color_sort":
-        T += [f"This machine sorts {f.get('marbles', 36)} marbles by color", "Watch it sort every marble",
-              "The most satisfying sorting machine", "Can it sort them all? (gold ones last)"]
     elif template == "marble_fill":
         T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
               "Wait for the gold marbles", "How many marbles fit in the glass?"]
@@ -342,7 +339,6 @@ META = {
     "marble_xylophone": ("marble music machine", ["#marblemachine", "#guessthesong"], "guess"),
     "helix_run": ("marble run", ["#marblerun", "#oddlysatisfying"], "loop"),
     "bubble_wrap": ("bubble wrap asmr", ["#bubblewrap", "#asmr"], "loop"),
-    "color_sort": ("sorting machine", ["#sorting", "#oddlysatisfying"], "loop"),
     "marble_fill": ("marble fill", ["#marbles", "#oddlysatisfying"], "loop"),
     "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
 }
