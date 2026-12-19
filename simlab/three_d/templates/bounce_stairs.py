@@ -95,11 +95,11 @@ def _sim(key):
                         vx *= 1 - 0.15 * dt
                 ang += vx * dt / R
             tr.append((x, z, ang))
-            if done_f is None and x > end_x:
+            if done_f is None and x > n * w + 0.5:      # past the last step: about to leave the frame
                 done_f = f
         lanes.append({"track": tr, "hits": hits, "done": done_f, "e": e})
     finish = max((ln["done"] or max_f) for ln in lanes)
-    frames = min(max_f, finish + int(0.8 * FPS))
+    frames = min(max_f, finish + int(0.6 * FPS))
     for ln in lanes:
         ln["track"] = ln["track"][:frames]
     return {"lanes": lanes, "frames": frames, "end_x": end_x}
