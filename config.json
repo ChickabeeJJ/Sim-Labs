@@ -96,13 +96,13 @@
     "marble_fill": 2,
     "marble_xylophone": 4,
     "bubble_wrap": 2,
-    "flip_fit": 0,
-    "pinwheel_fit": 0,
     "multiply_shape": 0,
     "coil_posts": 0,
     "oval_notes": 0,
     "step_climber": 0,
-    "soft_pipe": 0
+    "soft_pipe": 0,
+    "zoom_sponge": 0,
+    "zoom_rings": 0
   },
   "youtube": {
     "categoryId": "28",

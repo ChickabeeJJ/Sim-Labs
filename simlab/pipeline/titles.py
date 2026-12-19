@@ -184,14 +184,12 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
-    elif template == "flip_fit":
-        n, look = f.get("pieces", 20), f.get("look", "wooden")
-        T += [f"{n} {look} tables flip into the hole", f"Every {look} piece flips in and fits perfectly",
-              "They flip in until the hole is gone", f"{n} pieces, 3 boards, one gold finish"]
-    elif template == "pinwheel_fit":
-        look = f.get("look", "wooden")
-        T += [f"Four {look} tables slide into a pinwheel", "They slide in until the hole is gone",
-              f"{f.get('pieces', 18)} {look} pieces swirl into a perfect square", "A pinwheel that fits perfectly"]
+    elif template == "zoom_sponge":
+        T += ["Infinite zoom into a Menger sponge", "This zoom never ends (perfect loop)",
+              "Falling into a fractal forever", "Where does the zoom end? It doesn't"]
+    elif template == "zoom_rings":
+        T += ["Infinite ring zoom (perfect loop)", "How many rings can you count?",
+              "This tunnel of rings never ends", "An infinite zoom that loops perfectly"]
     elif template == "multiply_shape":
         sh, em = f.get("shape", "heart"), f.get("emoji", "")
         T += [f"1 bounce = 2 balls: how fast can they fill the {em or sh}?", f"Multiplying balls inside a {em or sh}",
@@ -379,13 +377,13 @@ META = {
     "bubble_wrap": ("bubble wrap asmr", ["#bubblewrap", "#asmr"], "loop"),
     "marble_fill": ("marble fill", ["#marbles", "#oddlysatisfying"], "loop"),
     "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
-    "flip_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
-    "pinwheel_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
     "multiply_shape": ("multiplying balls", ["#bouncingball", "#oddlysatisfying"], "guess"),
     "coil_posts": ("satisfying spiral", ["#spiral", "#oddlysatisfying"], "loop"),
     "oval_notes": ("marble music", ["#marbles", "#asmr"], "loop"),
     "step_climber": ("marble machine", ["#marblemachine", "#marbles"], "loop"),
     "soft_pipe": ("soft body simulation", ["#softbody", "#jelly"], "level"),
+    "zoom_sponge": ("infinite zoom", ["#infinitezoom", "#fractal"], "loop"),
+    "zoom_rings": ("infinite zoom", ["#infinitezoom", "#loop"], "loop"),
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
