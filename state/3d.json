@@ -729,6 +729,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797684492739_616b6fbfccc5fc0d_video.mp4",
    "asset": "3d-20261220T22.mp4"
+  },
+  {
+   "slot": "2026-12-21T07:00:00+08:00",
+   "when": "2026-12-21T07:03:00+08:00",
+   "template": "squeeze",
+   "seed": 931403850,
+   "sig": "8fbf9f7836a7a674",
+   "title": "Can a gold capsule squeeze through the hole?",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.0,
+   "created": "2026-12-19T21:27:18Z",
+   "post_id": "6b26f6b88f9a3e447f3fda2b",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797715639036_ed757a2e87316941_video.mp4",
+   "asset": "3d-20261221T07.mp4"
   }
  ]
 }
