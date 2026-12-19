@@ -34,7 +34,7 @@
     "chaos_balls": 1,
     "pendulum_wave": 1,
     "galton_board": 0,
-    "double_pendulum": 1,
+    "double_pendulum": 2,
     "orbit_string": 1,
     "paint_ball": 1,
     "harmonograph": 0,
@@ -46,7 +46,9 @@
     "pixel_reveal": 3,
     "plinko_chain": 2,
     "brick_breaker": 2,
-    "coin_vortex": 2
+    "coin_vortex": 2,
+    "last_ball": 0,
+    "three_body": 0
   },
   "templates_3d": {
     "cuts": 3,
@@ -94,7 +96,13 @@
     "marble_fill": 2,
     "marble_xylophone": 4,
     "bubble_wrap": 2,
-    "color_sort": 2
+    "multiply_shape": 0,
+    "coil_posts": 0,
+    "oval_notes": 0,
+    "step_climber": 0,
+    "soft_pipe": 0,
+    "zoom_sponge": 0,
+    "zoom_rings": 0
   },
   "youtube": {
     "categoryId": "28",
@@ -131,5 +139,6 @@
     19
   ],
   "post_slots_since": "2026-12-16T11:00:00+08:00",
-  "post_slots_anchor_kind": "3d"
+  "post_slots_anchor_kind": "3d",
+  "pixel_reveal_pictures": "mine"
 }

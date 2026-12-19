@@ -2,7 +2,9 @@
 when the last one settles they form a picture. The physics is simulated once in full (C engine,
 deterministic), each ball is coloured by the picture at the spot where it comes to rest, and the
 same run is played back. Nothing is nudged: every ball lands exactly where physics put it."""
+import json
 import math
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -21,8 +23,68 @@ PICS = {  # name: (on-screen label, emoji for titles)
 }
 
 
+# Pictures you choose: drop .png/.jpg files into assets/pictures/ (see the README there).
+MY_PICS = Path(__file__).resolve().parents[3] / "assets" / "pictures"
+IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def my_pictures():
+    """{file name: (label, emoji)} for the owner's own pictures in assets/pictures/."""
+    if not MY_PICS.is_dir():
+        return {}
+    meta = {}
+    mf = MY_PICS / "pictures.json"
+    if mf.exists():
+        try:
+            meta = json.loads(mf.read_text())
+        except ValueError:
+            meta = {}
+    out = {}
+    for f in sorted(MY_PICS.iterdir()):
+        if f.suffix.lower() in IMG_EXT:
+            m = meta.get(f.name, {})
+            label = m.get("label") or f.stem.replace("_", " ").replace("-", " ").upper()
+            out[f.name] = (label[:18], m.get("emoji", ""))
+    return out
+
+
+def pic_info(name):
+    """(label, emoji) of a built-in picture or one of the owner's files."""
+    if name in PICS:
+        return PICS[name]
+    return my_pictures().get(name, (Path(name).stem.upper()[:18], ""))
+
+
+def _load_own(name, w, h):
+    """The owner's picture fitted (not stretched) into the square the pile fills; the margin takes
+    the picture's own edge colour so the balls round the sides blend in."""
+    img = cv2.imread(str(MY_PICS / name), cv2.IMREAD_UNCHANGED)
+    if img is None:
+        raise FileNotFoundError(name)
+    if img.ndim == 2:
+        img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    if img.shape[2] == 4:                                   # transparent PNG: flatten onto white
+        a = img[..., 3:4].astype(np.float32) / 255
+        img = (img[..., :3].astype(np.float32) * a + 255 * (1 - a)).astype(np.uint8)
+    ih, iw = img.shape[:2]
+    k = min(w / iw, h / ih)
+    nw, nh = max(1, int(round(iw * k))), max(1, int(round(ih * k)))
+    small = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA)
+    edge = np.concatenate([small[0], small[-1], small[:, 0], small[:, -1]]).reshape(-1, 3)
+    canvas = np.empty((h, w, 3), np.uint8)
+    canvas[:] = np.median(edge, axis=0).astype(np.uint8)
+    y0, x0 = (h - nh) // 2, (w - nw) // 2
+    if nh < h:
+        y0 = h - nh                                          # sit the picture on the jar floor
+    canvas[y0:y0 + nh, x0:x0 + nw] = small
+    return cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+
+
 def picture(name, w=300, h=300):
-    """RGB float image in [0,1] (h,w), drawn with simple bold shapes (reads well at ~50x55 balls)."""
+    """RGB float image in [0,1] (h,w), drawn with simple bold shapes (reads well at ~50x55 balls),
+    or the owner's own picture file when `name` is one."""
+    if name not in PICS:
+        return _load_own(name, w, h)
     img = np.zeros((h, w, 3), np.uint8)
     C = lambda hx: tuple(int(hx[i:i + 2], 16) for i in (5, 3, 1))  # BGR from #rrggbb
 
@@ -120,10 +182,23 @@ def picture(name, w=300, h=300):
 
 
 def sample_params(rng):
-    return {"pic": str(rng.choice(sorted(PICS))), "r": float(rng.uniform(8.6, 9.6)), "n": int(rng.choice([2400, 2600, 2800])),
+    # your own pictures take over as soon as there is one in assets/pictures/
+    # (config.json "pixel_reveal_pictures": "mine" only yours, "mix" yours and the built-in ones)
+    own = sorted(my_pictures())
+    mode = _mode()
+    pool = own if (own and mode == "mine") else (own + sorted(PICS) if own else sorted(PICS))
+    return {"pic": str(rng.choice(pool)), "r": float(rng.uniform(8.6, 9.6)), "n": int(rng.choice([2400, 2600, 2800])),
             "rate": float(rng.uniform(115, 135)), "sweep": float(rng.uniform(0.28, 0.4)),
             "bg": str(rng.choice(["#06070c", "#0a0a12"])), "root": float(rng.choice([220.0, 246.9])),
             "scale": str(rng.choice(["pentatonic", "major"]))}
+
+
+def _mode():
+    try:
+        cfg = json.loads((Path(__file__).resolve().parents[3] / "config.json").read_text())
+        return cfg.get("pixel_reveal_pictures", "mine")
+    except (OSError, ValueError):
+        return "mine"
 
 
 class Sim:
@@ -208,7 +283,8 @@ class Sim:
         return self.settle_t is not None and self.fin_alive.sum() > 0.97 * self.P["n"] and 20 < self.reveal_t < 44
 
     def facts(self):
-        return {"pic": self.P["pic"], "label": PICS[self.P["pic"]][0], "emoji": PICS[self.P["pic"]][1],
+        lab, emo = pic_info(self.P["pic"])
+        return {"pic": self.P["pic"], "label": lab, "emoji": emo,
                 "balls": int(self.P["n"]), "seconds": round(self.reveal_t, 1)}
 
     def draw(self, c, t):
@@ -233,4 +309,4 @@ class Sim:
             # sweep highlight across the finished picture
             x = JX0 + (JX1 - JX0) * k
             c.glow_dot(x, (self.pile_top + JY1) / 2, 260, (1, 1, 1), .25 * (1 - k))
-            c.text(PICS[P["pic"]][0], 540, 470, 96, alpha=k)
+            c.text(pic_info(P["pic"])[0], 540, 470, 96 if len(pic_info(P["pic"])[0]) <= 12 else 64, alpha=k)

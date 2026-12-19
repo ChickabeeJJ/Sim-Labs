@@ -3,6 +3,37 @@
 Each bi-weekly review reads this first, judges the open experiments against the metric named,
 keeps what worked and reverts what did not, then adds its own entries. Newest at the top.
 
+## 2026-12-19 (owner request) - post winners more, retire losers, vivid colours, hourglass fix
+
+Data (YouTube, Zernio, 19 Dec 01:30 UTC, 56 videos): median ~1,100 views for regularly scheduled
+posts. Top: perfect_fit 6,214; double_pendulum 3,641; gravity_planets (Pluto vs Sun, catch-up)
+2,243; chain 1,442; liquid_types 1,437; ellipse_foci 1,403; escape_rings 1,391.
+
+9. **Stronger performance weighting** (`scripts/perf_boost.py`, now refreshed daily by the produce
+   workflows). Score = shrunk mean of relative views (cap 6x, prior 1), boost = score^1.5 in
+   0.4..4.0 (was median^0.7 in 0.5..2.5 and ignored templates with one post). Templates with a
+   boost of 2+ may repeat after 24 h instead of 48 h. double_pendulum base weight 1 -> 2.
+   With today's data: perfect_fit 4.0x, double_pendulum ~1.9x, everything else 0.85-1.2x.
+   Metric: channel median views per post over the next 14 days vs ~1,100.
+10. **Auto-retirement** (`state/retired.json`): a template is retired after 3 judged videos in a
+   row under 50 % of the platform median, or 2 in a row under 30 %. Judged = 48 h old, YouTube
+   first, not a burst post, not during a channel-wide dip, not under 15 % (throttled). At least
+   8 templates per kind stay active. Delete a line (or set "keep": true) to bring one back.
+   With today's data nothing qualifies (lowest judged video: 0.83x the median).
+11. **Vivid colours in 3D** (`bl.vivid_rgba`): AgX rolled saturated ball colours off to pastel.
+   Coloured materials (s >= 0.22, v >= 0.5) are pushed to ~full saturation and 28 % darker;
+   per-object colours get the same through a Hue/Saturation node. Backdrops, wood, liquids and
+   metals are unchanged. Metric: like rate on 3D ball templates vs before.
+13. **Owner review round (19 Dec):** retired gate_multiplier, orbit_string and color_war (weakest 2D so
+   far, see state/retired.json); new 2D templates last_ball (elimination race, comment your colour) and
+   three_body (60-150 copies of the Pythagorean three-body problem) added at weight 0 until the owner
+   approves the samples; bounce_stairs rebuilt as side-by-side lanes (0 % rolls, 100 % keeps bouncing);
+   weekly compilation now makes up a missed week and retries a failed YouTube upload once.
+   Metric: 2D median views per post over the next 14 days vs ~1,100.
+12. **Hourglass rewritten** as a procedural (DIRECT) template: the particle version leaked sand
+   through the glass. Sand volume is conserved, flow follows Beverloo's law, each stage shows
+   the real drain time (sped up and labelled when slow).
+
 ## 2026-12-15 (owner request) - 5 posts/day at peak hours, no compilation intro
 
 7. **5 slots/day from 16 Dec 11:00 SGT: 01, 07, 11, 19, 22** (was 01, 07, 13, 19). 13:00 SGT

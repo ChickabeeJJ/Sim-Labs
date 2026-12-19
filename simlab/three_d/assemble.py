@@ -18,7 +18,9 @@ from simlab.common import audio, video
 FONT = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Inter-Bold.otf"
 TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", "squeeze", "press",
                 "gravity_planets", "bounce_stairs", "friction_ramp", "bowling", "ball_pit", "wrecking_ball", "plinko3d", "tower_hit", "blast", "panels", "liquid_types", "liquid_pour", "liquid_sieve", "dam_break", "vortex_bowl", "wind_flag", "balloon", "trampoline", "hourglass", "drop_height", "chain", "cradle", "pendulum_wave3d", "turntable", "catapult", "stairs_cascade", "shape_race", "ski_jump", "perfect_fit", "glass_drop",
-                "merge_3d", "gear_chain", "domino_grow", "marble_xylophone", "helix_run", "bubble_wrap", "color_sort", "marble_fill"]
+                "merge_3d", "gear_chain", "domino_grow", "marble_xylophone", "helix_run", "bubble_wrap", "marble_fill",
+                "multiply_shape", "coil_posts", "oval_notes", "step_climber", "soft_pipe",
+                "zoom_sponge", "zoom_rings"]
 FPS = 30
 
 
@@ -125,24 +127,28 @@ def assemble(name, P, work_dir, out_dir, seed=0):
     t_shot = 0.0
     for i, s in enumerate(shots):
         n_vis = s["frames"] - s.get("skip", 0)
-        for fi, arr in enumerate(_shot_frames(work_dir / f"shot{i}", n_vis)):
-            if fi >= n_vis:
-                break
-            img = Image.fromarray(np.array(arr))
-            for text, y, size in hud_for(name, P, s, fi / FPS):
-                _draw_text(img, text, y, size, s.get("dark") if s.get("dark") is not None else dark)
-            vw.write(np.asarray(img))
-        for ef in sorted(glob.glob(str(work_dir / f"shot{i}" / "events_*.json"))):
-            for e in json.load(open(ef)):
-                e = dict(e)
-                e["t"] = e["t"] - s.get("skip", 0) / FPS
-                if e["t"] < 0:
-                    continue
-                e["t"] += t_shot
-                events.append(e)
+        # a seamless loop renders one period and plays it `repeat` times
+        rep = max(1, int(s.get("repeat", 1)))
+        for r in range(rep):
+            for fi, arr in enumerate(_shot_frames(work_dir / f"shot{i}", n_vis)):
+                if fi >= n_vis:
+                    break
+                img = Image.fromarray(np.array(arr))
+                for text, y, size in hud_for(name, P, s, (r * n_vis + fi) / FPS):
+                    _draw_text(img, text, y, size, s.get("dark") if s.get("dark") is not None else dark)
+                vw.write(np.asarray(img))
+        for r in range(rep):
+            for ef in sorted(glob.glob(str(work_dir / f"shot{i}" / "events_*.json"))):
+                for e in json.load(open(ef)):
+                    e = dict(e)
+                    e["t"] = e["t"] - s.get("skip", 0) / FPS
+                    if e["t"] < 0:
+                        continue
+                    e["t"] += t_shot + r * n_vis / FPS
+                    events.append(e)
         if i > 0:
             events.append({"t": t_shot, "kind": "whoosh", "intensity": .25})
-        t_shot += n_vis / FPS
+        t_shot += rep * n_vis / FPS
     vw.close()
     duration = vw.frames / FPS
     track = audio.render_events(events, duration, seed=seed, max_per_window=5, reverb_mix=0.14,

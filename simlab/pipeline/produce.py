@@ -175,26 +175,55 @@ def recent_templates(slot, hours=NO_REPEAT_HOURS):
 
 def boosts():
     """Per-template multipliers learned from analytics (state/boost.json, written by
-    scripts/perf_boost.py every week). Bounded so no template disappears or dominates."""
+    scripts/perf_boost.py daily). Bounded so no template disappears or takes over."""
     p = STATE / "boost.json"
     try:
         b = json.loads(p.read_text()).get("boost", {})
     except Exception:
         b = {}
-    return {k: max(0.5, min(2.5, float(v))) for k, v in b.items()}
+    return {k: max(0.4, min(4.0, float(v))) for k, v in b.items()}
+
+
+def retired():
+    """Templates retired by scripts/perf_boost.py after repeated weak videos (state/retired.json).
+    An entry with "keep": true is ignored (owner override)."""
+    try:
+        r = json.loads((STATE / "retired.json").read_text())
+    except Exception:
+        return set()
+    return {t for t, v in r.items() if not (isinstance(v, dict) and v.get("keep"))}
+
+
+def blocked_templates(slot, b, base_hours=NO_REPEAT_HOURS):
+    """Templates that ran too recently for this slot. Proven winners may come back sooner:
+    a boost of 2 or more halves the gap (48 h -> 24 h)."""
+    out = set()
+    for k in ("2d", "3d"):
+        for p in load_state(k)["posts"]:
+            t = p.get("template")
+            try:
+                d = abs((dt.datetime.fromisoformat(p["slot"]) - slot).total_seconds()) / 3600
+            except Exception:
+                continue
+            if d < base_hours / min(2.0, max(1.0, b.get(t, 1.0))):
+                out.add(t)
+    return out
 
 
 def choose_template(kind, seed, slot=None):
-    weights = {t: w for t, w in CFG[f"templates_{kind}"].items() if w > 0}
+    gone = retired()
+    weights = {t: w for t, w in CFG[f"templates_{kind}"].items() if w > 0 and t not in gone}
+    if not weights:                       # never stall the channel
+        weights = {t: w for t, w in CFG[f"templates_{kind}"].items() if w > 0}
     b = boosts()
     weights = {t: w * b.get(t, 1.0) for t, w in weights.items()}
-    # never the same template twice within 48 h (falls back to the least-recent ones if all are used)
+    # no template twice within 48 h (24 h for boosted winners); falls back to shorter gaps if all are used
     if slot is not None:
-        blocked = recent_templates(slot)
+        blocked = blocked_templates(slot, b)
         free = {t: w for t, w in weights.items() if t not in blocked}
         if not free:
             for h in (36, 24, 12):
-                blocked = recent_templates(slot, h)
+                blocked = blocked_templates(slot, b, h)
                 free = {t: w for t, w in weights.items() if t not in blocked}
                 if free:
                     break
@@ -344,7 +373,7 @@ def cmd_publish(a):
     print("title:", t["title"], f"({t['source']})")
     record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
               "sig": job.get("sig"),
-              "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
+              "title": t.get("hook", t["title"]), "yt_title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
               "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
     if not CFG.get("posting_enabled") and not a.force:
         print("posting disabled: not scheduling")
@@ -368,7 +397,7 @@ def cmd_publish(a):
     yt = {"title": t["title"], "description": t["youtube_description"]} if job.get("youtube", True) else None
     res = zernio.schedule_post(slot_key=job["slot"], when_local_iso=when_local, timezone=CFG["timezone"],
                                video_url=v_url, thumb_url=th_url, youtube=yt,
-                               tiktok=None if (tt_url and yt) else tt, cfg=CFG)
+                               tiktok=None if (tt_url and yt) else tt, cfg=CFG, keywords=t.get("keywords"))
     if tt_url and yt:
         r2 = zernio.schedule_post(slot_key=job["slot"] + ":tt", when_local_iso=when_local, timezone=CFG["timezone"],
                                   video_url=tt_url, thumb_url=None, youtube=None, tiktok=tt, cfg=CFG)
