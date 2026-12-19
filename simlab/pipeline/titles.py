@@ -182,6 +182,30 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
+    elif template == "flip_fit":
+        n, look = f.get("pieces", 20), f.get("look", "wooden")
+        T += [f"{n} {look} tables flip into the hole", f"Every {look} piece flips in and fits perfectly",
+              "They flip in until the hole is gone", f"{n} pieces, 3 boards, one gold finish"]
+    elif template == "pinwheel_fit":
+        look = f.get("look", "wooden")
+        T += [f"Four {look} tables slide into a pinwheel", "They slide in until the hole is gone",
+              f"{f.get('pieces', 18)} {look} pieces swirl into a perfect square", "A pinwheel that fits perfectly"]
+    elif template == "multiply_shape":
+        sh, em = f.get("shape", "heart"), f.get("emoji", "")
+        T += [f"1 bounce = 2 balls: how fast can they fill the {em or sh}?", f"Multiplying balls inside a {em or sh}",
+              f"Can multiplying balls fill the whole {sh}?", f"1 ball to {_n(f.get('balls', 500))} inside a {sh}"]
+    elif template == "coil_posts":
+        T += ["Rainbow posts coil into a spiral", "8, then 15, then 30 posts coil inward",
+              "Thirty posts coil around a gold one", "A row of posts winds itself up"]
+    elif template == "oval_notes":
+        T += [f"{f.get('marbles', 8)} marbles circle a rainbow oval, a note per step", "Every step plays a note",
+              "One marble, then eight: a marble round", "Marbles hop around a rainbow xylophone"]
+    elif template == "step_climber":
+        T += [f"{f.get('marbles', 8)} marbles, {f.get('steps', 7)} moving steps", "The marble stair lifter",
+              "These steps carry marbles to the top", f"{f.get('marbles', 8)} marbles climb, the last one is gold"]
+    elif template == "soft_pipe":
+        T += ["0% vs 100% soft sphere x pipe", "Can a soft ball fit through the pipe?",
+              "Sphere vs narrow pipe: 0% to 100% soft", "0% soft gets stuck... 100% slips through"]
     elif template == "bounce_stairs":
         T += ["0% vs 100% bounce (wait for the last one)", "0% bounce just rolls... 100% goes wild",
               "Bounciness 0% to 100%, one step at a time", "Every level bouncier than the last (wait for 100%)",
@@ -217,8 +241,9 @@ def offline(template, f, rng):
     if not T:
         T = ["Satisfying physics simulation"]
     t = rng.choice(T)
-    if rng.random() < 0.35 and "wait" not in t.lower() and "..." not in t and len(t) <= 42:
-        t = t.rstrip(".") + " " + rng.choice(["(wait for the end)", "(watch till the end)", "(wait for it)"])
+    br = rng.choice(["(wait for the end)", "(watch till the end)", "(wait for it)"])
+    if rng.random() < 0.35 and "wait" not in t.lower() and "..." not in t and len(t) + 1 + len(br) <= 58:
+        t = t.rstrip(".") + " " + br
     return t
 
 
@@ -352,6 +377,13 @@ META = {
     "bubble_wrap": ("bubble wrap asmr", ["#bubblewrap", "#asmr"], "loop"),
     "marble_fill": ("marble fill", ["#marbles", "#oddlysatisfying"], "loop"),
     "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
+    "flip_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
+    "pinwheel_fit": ("perfect fit", ["#perfectfit", "#oddlysatisfying"], "loop"),
+    "multiply_shape": ("multiplying balls", ["#bouncingball", "#oddlysatisfying"], "guess"),
+    "coil_posts": ("satisfying spiral", ["#spiral", "#oddlysatisfying"], "loop"),
+    "oval_notes": ("marble music", ["#marbles", "#asmr"], "loop"),
+    "step_climber": ("marble machine", ["#marblemachine", "#marbles"], "loop"),
+    "soft_pipe": ("soft body simulation", ["#softbody", "#jelly"], "level"),
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
