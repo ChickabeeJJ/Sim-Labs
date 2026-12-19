@@ -711,6 +711,24 @@
    "http": 201,
    "yt_title": "0% vs 100% bounce (wait for the last one) #3d #blender #satisfying",
    "note": "replaced on 19 Dec with the one-by-one bounce sample (owner request)"
+  },
+  {
+   "slot": "2026-12-20T22:00:00+08:00",
+   "when": "2026-12-20T22:03:57+08:00",
+   "template": "cuts",
+   "seed": 1341872783,
+   "sig": "64f9d41c52602a61",
+   "title": "1 cut vs 63 cuts",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 20.07,
+   "created": "2026-12-19T12:48:12Z",
+   "post_id": "6b267d0f8dea34ee5dba7da1",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797684492739_616b6fbfccc5fc0d_video.mp4",
+   "asset": "3d-20261220T22.mp4"
   }
  ]
 }
