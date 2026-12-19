@@ -14,4 +14,6 @@ into the jar and come to rest as your picture.
   `{"red_panda.png": {"label": "RED PANDA", "emoji": "🐼"}}`
 - To see one before it posts, push branch `samples-request` with
   `samples.json` = `[{"kind": "2d", "template": "pixel_reveal", "seed": 1, "params": {"pic": "red_panda.png"}}]`.
-- Use pictures you made or have the rights to: the videos are public.
+- Use pictures you made, or ones that are free for anyone to reuse (public domain or CC0), and
+  record each one's source and licence in `pictures.json` (`"source"`, `"license"`). The
+  videos are public. `FREE_IMAGES.md` lists famous public-domain pictures that work well.
