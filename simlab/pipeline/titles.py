@@ -182,6 +182,10 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
+    elif template == "bounce_stairs":
+        T += ["0% vs 100% bounce (wait for the last one)", "0% bounce just rolls... 100% goes wild",
+              "Bounciness 0% to 100%, one step at a time", "Every level bouncier than the last (wait for 100%)",
+              "0% vs 100% bouncy ball on the stairs"]
     elif template == "marble_fill":
         T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
               "Wait for the gold marbles", "How many marbles fit in the glass?"]
@@ -212,7 +216,10 @@ def offline(template, f, rng):
               f"What changes from {st[0]} to {st[-1]}?", f"{len(st)} levels of {topic}"]
     if not T:
         T = ["Satisfying physics simulation"]
-    return rng.choice(T)
+    t = rng.choice(T)
+    if rng.random() < 0.35 and "wait" not in t.lower() and "..." not in t and len(t) <= 42:
+        t = t.rstrip(".") + " " + rng.choice(["(wait for the end)", "(watch till the end)", "(wait for it)"])
+    return t
 
 
 def _caption(template, title, rng):
@@ -232,8 +239,12 @@ def _llm(template, facts, recent, model):
     if not tok:
         return None
     sys_p = ("You write titles for short, minimalist physics-simulation videos (YouTube Shorts / TikTok). "
-             "Rules: max 70 characters; curiosity hook; no clickbait lies: only use the facts given; "
-             "at most one emoji, usually none; no hashtags in the title; avoid repeating any recent title. "
+             "Rules: max 60 characters; write it the way the viral sim channels do: open with a number or a "
+             "comparison ('0% vs 100% ...', '1 vs 1,000 ...', 'Eight marbles ...'), name the object, and you may end "
+             "with a short payoff in brackets such as '(wait for the gold one)' when the facts support it; "
+             "no clickbait lies: only use the facts given; "
+             "at most one emoji, only one that names the object; no hashtags (they are added later); "
+             "avoid repeating any recent title. "
              "Return JSON: {\"title\": str, \"caption\": str (one short sentence)}.")
     user = json.dumps({"format": template, "facts": facts, "recent_titles": recent[-25:]})
     body = json.dumps({"model": model, "temperature": 0.95, "max_tokens": 120,
@@ -365,6 +376,59 @@ def _short_title(t, limit=60):
     return cut + ("?" if t.endswith("?") else "")
 
 
+# Tag mixes copied from the sim channels that go viral (Dec 2026 research, docs/growth_playbook.md):
+# 3D Blender shorts end titles/captions with "#3d #blender #satisfying"-style tags; 2D ball sims
+# with "#oddlysatisfying #physics #simulation". Broad "satisfying" tags first, then the niche ones.
+TAGS_3D = ["#3d", "#blender", "#satisfying", "#oddlysatisfying", "#simulation", "#3danimation", "#physics"]
+TAGS_2D = ["#oddlysatisfying", "#satisfying", "#physics", "#simulation", "#asmr"]
+
+
+def _is_3d(template):
+    try:
+        from simlab.three_d.assemble import TEMPLATES_3D
+        return template in TEMPLATES_3D
+    except Exception:
+        return template not in {"escape_rings", "multiply_race", "grow_ball", "ellipse_foci", "chaos_balls",
+                                "pendulum_wave", "galton_board", "double_pendulum", "orbit_string", "paint_ball",
+                                "harmonograph", "shape_fill", "merge_drop", "gate_multiplier", "plinko_chain",
+                                "color_war", "pixel_reveal", "marble_music", "brick_breaker", "coin_vortex",
+                                "last_ball", "three_body"}
+
+
+def _uniq(tags):
+    out = []
+    for t in tags:
+        if t and t.lower() not in [x.lower() for x in out]:
+            out.append(t)
+    return out
+
+
+def tag_sets(template):
+    """(title tags, YouTube description tags, TikTok tags) for a template."""
+    kw, spec, fam = _meta(template)
+    three = _is_3d(template)
+    base = TAGS_3D if three else TAGS_2D
+    # one search-keyword hashtag, only when it is short enough that people actually type it
+    kwtag = "#" + re.sub(r"[^a-z0-9]", "", kw.lower())
+    kwtag = kwtag if len(kw.split()) <= 2 and len(kwtag) <= 16 else None
+    title_tags = (["#3d", "#blender", "#satisfying"] if three else ["#oddlysatisfying", "#physics", "#simulation"])
+    yt = _uniq([spec[0], "#satisfying" if three else "#oddlysatisfying", base[0]] + spec[1:] + base + [kwtag, "#shorts"])[:10]
+    tt = _uniq(spec[:2] + (["#3d", "#blender", "#satisfying", "#simulation"] if three
+                           else ["#oddlysatisfying", "#satisfying", "#physics"]) + [kwtag])[:6]
+    return title_tags, yt, tt
+
+
+def _with_title_tags(title, tags, limit=100):
+    out = title
+    for t in tags:
+        if t.lower() in out.lower():
+            continue
+        if len(out) + 1 + len(t) > limit:
+            break
+        out += " " + t
+    return out
+
+
 def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     rng = random.Random(seed)
     res = _llm(template, facts, recent, model)
@@ -379,13 +443,14 @@ def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     kw, spec, fam = _meta(template)
     title = _short_title(res["title"])
     cta = rng.choice(CTA[fam])
-    # YouTube shows up to three description hashtags above the title: specific ones first,
-    # 5 in total (more adds nothing and long lists read as spam).
-    tags = spec[:2] + CORE_TAGS[:2] + ["#shorts"]
+    title_tags, yt_tags, tt_tags = tag_sets(template)
+    # YouTube: the hook stays in the first ~60 characters; the viral sim channels then end the
+    # title with three hashtags (YouTube links them and they cost nothing in the visible part).
+    yt_title = _with_title_tags(title, title_tags)
     sentence = res["caption"] if source == "llm" else _caption(template, title.rstrip("?.!"), rng)
-    yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(tags)}"
-    # TikTok search reads the caption: hook + keyword + question + 4 tags
-    tt_tags = spec[:2] + CORE_TAGS[:2]
-    tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} #{kw.replace(' ', '').replace(chr(39), '')} {' '.join(tt_tags)}"
-    return {"title": title, "caption": sentence, "youtube_description": yt_desc,
+    # description: the first three hashtags show above the title, so the specific tag leads
+    yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(yt_tags)}"
+    # TikTok: hook + question + 5-6 tags (search reads the caption; 3-6 tags is the usual advice)
+    tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} {' '.join(tt_tags)}"
+    return {"title": yt_title, "hook": title, "caption": sentence, "youtube_description": yt_desc,
             "tiktok_caption": tt_caption[:2200], "source": source}

@@ -373,7 +373,7 @@ def cmd_publish(a):
     print("title:", t["title"], f"({t['source']})")
     record = {"slot": job["slot"], "when": job["when"], "template": job["template"], "seed": job["seed"],
               "sig": job.get("sig"),
-              "title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
+              "title": t.get("hook", t["title"]), "yt_title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
               "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
     if not CFG.get("posting_enabled") and not a.force:
         print("posting disabled: not scheduling")
