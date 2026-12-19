@@ -11,7 +11,7 @@ NAME = "multiply_shape"
 DIRECT = True
 FPS = 30
 G = 9810.0
-R = 11.0                 # ball radius (mm)
+R = 8.0                  # ball radius (mm)
 S = 340.0                # shape half-size (mm)
 SHAPES = {"heart": "heart", "star": "star", "gem": "gem", "drop": "drop", "house": "house", "bolt": "lightning bolt",
           "moon": "moon"}
@@ -22,7 +22,7 @@ EMOJI = {"heart": "❤️", "star": "⭐", "gem": "\U0001F48E", "drop": "\U0001F
 def sample_params(rng):
     return {"shape": str(rng.choice(sorted(SHAPES))), "seed": int(rng.integers(1 << 30)), "hue0": float(rng.random()),
             "spread": float(rng.uniform(0.5, 1.0)), "bg": str(rng.choice(["#d9d9de", "#1b1c22", "#efe7dc", "#1b1c22", "#e9b8cf"])),
-            "side": float(rng.uniform(-0.3, 0.3)), "vmin": float(rng.uniform(380, 520))}
+            "side": float(rng.uniform(-0.3, 0.3)), "speed": float(rng.uniform(520, 700))}
 
 
 def outline(shape, n=120):
@@ -76,6 +76,14 @@ def _inside(pts, x, z):
     return ins
 
 
+def _wall_dist(seg, x, z):
+    import numpy as np
+    x0, z0, x1, z1 = seg.T
+    dx, dz = x1 - x0, z1 - z0
+    t = np.clip(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz + 1e-12), 0, 1)
+    return float(np.min(np.hypot(x0 + t * dx - x, z0 + t * dz - z)))
+
+
 @functools.lru_cache(maxsize=4)
 def _sim(key):
     import numpy as np
@@ -85,10 +93,11 @@ def _sim(key):
     pts = outline(P["shape"])
     xs = np.array([p[0] for p in pts])
     zs = np.array([p[1] for p in pts])
-    w = World(gravity=(0, G * 0.35), e_ball=0.92, mu_ball=0.02, damping=0.0, cap=4000)
-    w.bounds = None
-    w.set_walls(polyline_caps([(x, -z) for x, z in pts], 5, closed=True), e=0.97, f=0.02)
+    w = World(gravity=(0, 0.0), e_ball=1.0, mu_ball=0.0, damping=0.0, cap=4000)
+    w.bounds = (xs.min() - 60, -zs.max() - 60, xs.max() + 60, -zs.min() + 60)   # escapees are dropped
+    w.set_walls(polyline_caps([(x, -z) for x, z in pts], 5, closed=True), e=1.0, f=0.0)
     w.ev_min = 200
+    SEG = np.array([(pts[k][0], pts[k][1], pts[(k + 1) % len(pts)][0], pts[(k + 1) % len(pts)][1]) for k in range(len(pts))])
     # start: one ball dropped from the upper middle of the shape
     gx, gz = np.meshgrid(np.linspace(xs.min(), xs.max(), 60), np.linspace(zs.min(), zs.max(), 60))
     ins = _inside(pts, gx.ravel(), gz.ravel())
@@ -98,7 +107,9 @@ def _sim(key):
     for (x0, z0) in pts:
         dmin = np.minimum(dmin, np.hypot(cand[:, 0] - x0, cand[:, 1] - z0))
     start = cand[np.argmax(dmin + 0.15 * cand[:, 1])]
-    w.add(start[0], -start[1], R, vx=float(rng.uniform(-250, 250)), vy=0.0)
+    V = P["speed"]
+    a0 = rng.uniform(0, 2 * math.pi)
+    w.add(start[0], -start[1], R, vx=V * math.cos(a0), vy=V * math.sin(a0))
     born = [0.0]
     dt = 1 / 60
     t, track, events = 0.0, [], []
@@ -108,19 +119,33 @@ def _sim(key):
     while t < 50:
         ev = w.step(dt, substeps=8, iters=5)
         n = w.n
+        # every ball keeps the same speed (no gravity, no losses): the classic multiplying-balls look
+        a_ = w.alive()
+        sp_ = np.hypot(w.vx[a_], w.vy[a_]) + 1e-9
+        k_ = np.where(sp_ > 1.0, V / sp_, 0.0)
+        w.vx[a_] *= k_
+        w.vy[a_] *= k_
         spawned = 0
         if full_t is None:
             for (a, kind, b, sp) in ev:
-                if kind != 0 or sp < P["vmin"] or spawned >= 12:
+                if kind != 0 or sp < 0.3 * V or spawned >= 12:
                     continue
                 # copy appears just inside the wall, heading back in a fresh direction
                 x, y = w.x[a], w.y[a]
                 vx, vy = w.vx[a], w.vy[a]
-                ang = math.atan2(vy, vx) + rng.uniform(-0.9, 0.9)
-                spd = max(math.hypot(vx, vy), P["vmin"] * 1.8)
-                nx, ny = x + math.cos(ang) * 2.3 * R, y + math.sin(ang) * 2.3 * R
-                d2 = (w.x[:n] - nx) ** 2 + (w.y[:n] - ny) ** 2
-                if d2.min() < (2.05 * R) ** 2 or not _inside(pts, np.array([nx]), np.array([-ny]))[0]:
+                spd = V
+                ok = False
+                for _try in range(4):
+                    ang = math.atan2(vy, vx) + rng.uniform(-1.2, 1.2)
+                    nx, ny = x + math.cos(ang) * 2.3 * R, y + math.sin(ang) * 2.3 * R
+                    d2 = (w.x[:n] - nx) ** 2 + (w.y[:n] - ny) ** 2
+                    if d2[w.active[:n] > 0].min() < (2.05 * R) ** 2 or not _inside(pts, np.array([nx]), np.array([-ny]))[0]:
+                        continue
+                    if _wall_dist(SEG, nx, -ny) < R + 7:
+                        continue
+                    ok = True
+                    break
+                if not ok:
                     continue
                 w.add(nx, ny, R, vx=math.cos(ang) * spd, vy=math.sin(ang) * spd)
                 born.append(t)
@@ -131,7 +156,8 @@ def _sim(key):
                                    "pitch": 600.0 + 900.0 * (len(born) % 24) / 24})
             counts.append(w.n)
             # full: no new ball for 2.5 s once the shape is mostly packed
-            if len(counts) > 150 and counts[-1] == counts[-150] and counts[-1] > 200:
+            # full: growth has nearly stopped (under 2% in the last 2 s), or it has run long enough
+            if (len(counts) > 120 and counts[-1] - counts[-120] <= max(1, 0.02 * counts[-1]) and counts[-1] > 200) or t > 26:
                 full_t = t
                 for q in range(6):
                     events.append({"t": t + .1 + q * .12, "kind": "note", "timbre": "bell", "intensity": .55, "pitch": 523.25 * 2 ** (q * 2 / 12)})
@@ -145,7 +171,7 @@ def _sim(key):
     A = np.zeros((len(track), n), bool)
     for f, p in enumerate(track):
         T[f, : len(p)] = p
-        A[f, : len(p)] = True
+        A[f, : len(p)] = _inside(pts, p[:, 0], p[:, 1])
     return {"track": T, "alive": A, "born": born, "pts": pts, "full_t": full_t, "events": events, "frames": len(track)}
 
 
@@ -159,7 +185,7 @@ def plan(P):
 
 def quality(P):
     s = simulate(P)
-    return s["full_t"] is not None and 10 < s["full_t"] < 40 and len(s["born"]) > 250
+    return s["full_t"] is not None and 7 < s["full_t"] < 30 and len(s["born"]) > 200
 
 
 def facts(P):
@@ -228,15 +254,22 @@ def build(P, shot, quality):
     rim = bl.material("rim", "#e9ecf0" if not dark else "#e8b04a", "metal", rough=.2)
     glass = bl.glass_material("case", tint="#f4f8ff", edge="#bcd3ff", density=1.5)
     dep = (2 * R + 6) * mm
-    pts = s["pts"] + [s["pts"][0]]
-    for k in range(len(pts) - 1):
-        (x0, z0), (x1, z1) = pts[k], pts[k + 1]
-        L = math.hypot(x1 - x0, z1 - z0)
-        if L < 1e-6:
-            continue
-        o = bl.box("rim", ((L + 9) * mm, dep + 0.008, 10 * mm), ((x0 + x1) / 2 * mm, 0, (z0 + z1) / 2 * mm))
-        o.rotation_euler = (0, -math.atan2(z1 - z0, x1 - x0), 0)
-        bl.assign(o, rim)
+    # one smooth closed wall following the outline (a ribbon as deep as the case)
+    cu = bpy.data.curves.new("rimc", "CURVE")
+    cu.dimensions = "3D"
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(s["pts"]) - 1)
+    for k, (x0, z0) in enumerate(s["pts"]):
+        sp.points[k].co = (x0 * mm, z0 * mm, 0.0, 1.0)
+    sp.use_cyclic_u = True
+    cu.extrude = dep / 2 + 0.004
+    ro = bpy.data.objects.new("rim", cu)
+    bpy.context.scene.collection.objects.link(ro)
+    ro.rotation_euler = (math.pi / 2, 0, 0)
+    so = ro.modifiers.new("t", "SOLIDIFY")
+    so.thickness = 0.007
+    so.offset = 1.0
+    bl.assign(ro, rim)
     xs = [p[0] for p in s["pts"]]
     zs = [p[1] for p in s["pts"]]
     for y in (-dep / 2 - 0.004, dep / 2 + 0.004):
