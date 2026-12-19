@@ -14,7 +14,7 @@ R = 0.028                 # marble radius (m)
 def sample_params(rng):
     from simlab.three_d import kit
     return {"pal": kit.pal_param(rng), "steps": int(rng.choice([6, 7, 8])), "marbles": 8,
-            "half": float(rng.uniform(0.5, 0.62)), "hs": float(rng.uniform(0.07, 0.085)), "hue0": float(rng.random()),
+            "half": float(rng.uniform(0.5, 0.62)), "hs": float(rng.uniform(0.11, 0.13)), "hue0": float(rng.random()),
             "wood": str(rng.choice(["ash", "walnut", "rosewood"])), "cam_side": float(rng.uniform(0.25, 0.55)),
             "marble": str(rng.choice(["glossy", "glass", "glossy"]))}
 
@@ -174,8 +174,9 @@ def build(P, shot, quality):
         objs.append(o)
         hgts.append(hgt)
     # frame: back board and side guides so the marbles stay on the steps
-    back = bl.box("back", (S * W + 0.06, 0.02, S * hs + 0.2), (S * W / 2, DEP / 2 + 0.012, (S * hs + 0.2) / 2 - 0.06), bevel=0.004)
-    bl.assign(back, bl.wood_material("backw", dk, lt, scale=2.0))
+    # clear acrylic back plate: the return rail behind stays visible
+    back = bl.box("back", (S * W + 0.06, 0.008, S * hs + 0.16), (S * W / 2, DEP / 2 + 0.008, (S * hs + 0.16) / 2 - 0.04), bevel=0.003)
+    bl.assign(back, bl.glass_material("backg", tint="#f4f8ff", edge="#cfe0ff", density=1.2))
     for yy in (-DEP / 2 - 0.006,):
         g = bl.box("guide", (S * W + 0.06, 0.006, 0.05), (S * W / 2, yy, 0.0), bevel=0.002)
         bl.assign(g, bl.glass_material("gl", tint="#f4f8ff", edge="#cfe0ff", density=1.5))
@@ -215,9 +216,10 @@ def build(P, shot, quality):
         for j in range(M):
             track[f, S + j] = pos[f][j]
     anim.drive(objs + marbles, track)
-    xc = S * W / 2
-    zc = S * hs / 2 + 0.03
-    span = max(S * W + 0.5, (S * hs + 0.3) * 1.2)
-    d = span * 2.0
-    kit.cam((xc + P["cam_side"] * d * 0.6, -d * 0.9, zc + d * 0.35), (xc, 0.04, zc), lens=50)
+    x0, x1 = -0.27, S * W + 0.3
+    xc = (x0 + x1) / 2
+    zc = S * hs / 2 + 0.02
+    hh = math.atan(18 * 9 / 16 / 50)
+    d = max((x1 - x0) / 2 / math.tan(hh) * 1.02, (S * hs + 0.2) / 2 / math.tan(math.atan(18 / 50)) / 0.75)
+    kit.cam((xc + P["cam_side"] * d * 0.45, -d * 0.88, zc + d * 0.42), (xc, 0.05, zc), lens=50)
     return {"track": [], "events": events}
