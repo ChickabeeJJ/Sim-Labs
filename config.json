@@ -46,7 +46,9 @@
     "pixel_reveal": 3,
     "plinko_chain": 2,
     "brick_breaker": 2,
-    "coin_vortex": 2
+    "coin_vortex": 2,
+    "last_ball": 0,
+    "three_body": 0
   },
   "templates_3d": {
     "cuts": 3,

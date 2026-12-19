@@ -24,6 +24,12 @@ posts. Top: perfect_fit 6,214; double_pendulum 3,641; gravity_planets (Pluto vs 
    Coloured materials (s >= 0.22, v >= 0.5) are pushed to ~full saturation and 28 % darker;
    per-object colours get the same through a Hue/Saturation node. Backdrops, wood, liquids and
    metals are unchanged. Metric: like rate on 3D ball templates vs before.
+13. **Owner review round (19 Dec):** retired gate_multiplier, orbit_string and color_war (weakest 2D so
+   far, see state/retired.json); new 2D templates last_ball (elimination race, comment your colour) and
+   three_body (60-150 copies of the Pythagorean three-body problem) added at weight 0 until the owner
+   approves the samples; bounce_stairs rebuilt as side-by-side lanes (0 % rolls, 100 % keeps bouncing);
+   weekly compilation now makes up a missed week and retries a failed YouTube upload once.
+   Metric: 2D median views per post over the next 14 days vs ~1,100.
 12. **Hourglass rewritten** as a procedural (DIRECT) template: the particle version leaked sand
    through the glass. Sand volume is conserved, flow follows Beverloo's law, each stage shows
    the real drain time (sped up and labelled when slow).

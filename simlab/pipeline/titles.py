@@ -188,6 +188,16 @@ def offline(template, f, rng):
     elif template == "marble_fill":
         T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
               "Wait for the gold marbles", "How many marbles fit in the glass?"]
+    elif template == "last_ball":
+        n, w = f.get("balls", 10), f.get("winner")
+        T += [f"{n} balls, 1 survivor: comment your color", "Last ball inside wins (pick a color now)",
+              f"Only one of these {n} balls stays in", "Which color stays inside till the end?",
+              f"{n} colors enter, 1 leaves a winner"]
+    elif template == "three_body":
+        n = f.get("copies", 100)
+        T += [f"{n} three-body problems that start almost identical", "Three stars, one tiny difference",
+              f"{n} copies of the same 3 stars... watch them split", "The three-body problem, {0} times".format(n),
+              "Same start, 3 stars, total chaos"]
     elif template == "hourglass":
         nk, ts = f.get("necks") or [3, 22], f.get("times") or ["4 min", "1 s"]
         T += [f"Same sand: {nk[0]} mm neck vs {nk[-1]} mm neck", f"{nk[0]} mm neck: {ts[0]}. {nk[-1]} mm: {ts[-1]}",
@@ -324,6 +334,8 @@ META = {
     "marble_music": ("bouncing ball music", ["#music", "#guessthesong"], "guess"),
     "brick_breaker": ("brick breaker simulation", ["#brickbreaker", "#bouncingball"], "guess"),
     "coin_vortex": ("spiral funnel", ["#vortex", "#oddlysatisfying"], "loop"),
+    "last_ball": ("last ball standing", ["#marblerace", "#ballescape"], "race"),
+    "three_body": ("three body problem", ["#threebodyproblem", "#chaostheory"], "guess"),
     "merge_3d": ("material merge", ["#suikagame", "#3danimation"], "guess"),
     "gear_chain": ("gear ratio", ["#gears", "#engineering"], "guess"),
     "domino_grow": ("domino chain reaction", ["#domino", "#chainreaction"], "loop"),
