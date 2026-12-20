@@ -766,6 +766,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797760792427_ec80f0b2134875f0_video.mp4",
    "asset": "3d-20261221T19.mp4"
+  },
+  {
+   "slot": "2026-12-22T01:00:00+08:00",
+   "when": "2026-12-22T01:02:50+08:00",
+   "template": "ball_pit",
+   "seed": 1620504947,
+   "sig": "7c1f82270709899a",
+   "title": "20 balls vs 1,600 balls... wait for it",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.67,
+   "created": "2026-12-20T15:40:21Z",
+   "post_id": "6b27f6e8104064faf2b73ae6",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797781221487_25d5b515c87bbe31_video.mp4",
+   "asset": "3d-20261222T01.mp4"
   }
  ]
 }
