@@ -65,7 +65,6 @@
     "wrecking_ball": 2,
     "plinko3d": 2,
     "tower_hit": 2,
-    "blast": 2,
     "panels": 3,
     "liquid_types": 3,
     "liquid_pour": 2,
@@ -131,5 +130,8 @@
     19
   ],
   "post_slots_since": "2026-12-16T11:00:00+08:00",
-  "post_slots_anchor_kind": "3d"
+  "post_slots_anchor_kind": "3d",
+  "retired_templates": [
+    "blast"
+  ]
 }

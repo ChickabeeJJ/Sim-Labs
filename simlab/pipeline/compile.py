@@ -78,7 +78,10 @@ def clips_for_week(end):
     for p in posts:
         p["views"] = sum(stats.get(i, {}).get("views", 0) for i in (p.get("post_id"), p.get("tt_post_id")) if i)
     best = {}
+    retired = set(json.load(open("config.json")).get("retired_templates", []))
     for p in posts:
+        if p["template"] in retired:            # scrapped by the owner: never in a compilation
+            continue
         if p["template"] not in best or p["views"] > best[p["template"]]["views"]:
             best[p["template"]] = p
     return sorted(best.values(), key=lambda p: -p["views"])

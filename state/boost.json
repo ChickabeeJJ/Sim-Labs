@@ -19,7 +19,6 @@
   "domino": 1.24,
   "cloth_res": 1.08,
   "gravity_planets": 0.9,
-  "blast": 0.84,
   "bounce_stairs": 0.91,
   "chain": 0.89,
   "cuts": 0.98,
@@ -118,10 +117,6 @@
   "softness": {
    "n": 2,
    "rel_views": 0.82
-  },
-  "blast": {
-   "n": 2,
-   "rel_views": 0.78
   },
   "orbit_string": {
    "n": 4,
