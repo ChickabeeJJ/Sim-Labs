@@ -1137,3 +1137,76 @@ def prism(name, outline, z0, height, bevel=0.006, loc=(0, 0, 0)):
         wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
         wn.keep_sharp = True
     return o
+
+
+def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.5, rough=0.18, tint_by_object=False):
+    """Polished stone with object-space texture (copies of one mesh share the same pattern).
+    kind: marble (soft distorted veins), terrazzo/terracotta (speckled clay), slate (fine grain).
+    tint_by_object: multiply the colour by the object's colour (for per-object colour drifts)."""
+    m = material(name, base, "stone", rough=rough, vivid=False)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale, scale)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    if kind == "marble":
+        # thin veins where a distorted noise crosses 0.5, plus a soft cloudy layer
+        ns = nt.nodes.new("ShaderNodeTexNoise")
+        ns.inputs["Scale"].default_value = 1.3
+        ns.inputs["Detail"].default_value = 12.0
+        ns.inputs["Roughness"].default_value = 0.62
+        ns.inputs["Distortion"].default_value = 1.8
+        nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        sub.inputs[1].default_value = 0.5
+        nt.links.new(ns.outputs["Fac"], sub.inputs[0])
+        ab = nt.nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        nt.links.new(sub.outputs[0], ab.inputs[0])
+        rp.color_ramp.elements[0].position = 0.0
+        rp.color_ramp.elements[0].color = hex_rgba(vein)
+        rp.color_ramp.elements[1].position = 0.035
+        rp.color_ramp.elements[1].color = hex_rgba(base)
+        nt.links.new(ab.outputs[0], rp.inputs["Fac"])
+        cloud = nt.nodes.new("ShaderNodeTexNoise")
+        cloud.inputs["Scale"].default_value = 0.8
+        cloud.inputs["Detail"].default_value = 4.0
+        nt.links.new(mp.outputs["Vector"], cloud.inputs["Vector"])
+        soft = nt.nodes.new("ShaderNodeMix")
+        soft.data_type = "RGBA"
+        soft.blend_type = "MULTIPLY"
+        nt.links.new(cloud.outputs["Fac"], soft.inputs["Factor"])
+        soft.inputs["Factor"].default_value = 0.25
+        nt.links.new(rp.outputs["Color"], soft.inputs[6])
+        soft.inputs[7].default_value = (0.86, 0.85, 0.83, 1.0)
+        rp_out = soft.outputs[2]
+    else:
+        ns = nt.nodes.new("ShaderNodeTexNoise")
+        ns.inputs["Scale"].default_value = 40.0 if kind == "terracotta" else 18.0
+        ns.inputs["Detail"].default_value = 10.0
+        ns.inputs["Roughness"].default_value = 0.7
+        nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
+        rp.color_ramp.elements[0].position = 0.45
+        rp.color_ramp.elements[0].color = hex_rgba(vein)
+        rp.color_ramp.elements[1].position = 0.6
+        rp.color_ramp.elements[1].color = hex_rgba(base)
+        nt.links.new(ns.outputs["Fac"], rp.inputs["Fac"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        nt.links.new(ns.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    out = rp_out if kind == "marble" else rp.outputs["Color"]
+    if tint_by_object:
+        info = nt.nodes.new("ShaderNodeObjectInfo")
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, mul.inputs[6])
+        nt.links.new(info.outputs["Color"], mul.inputs[7])
+        out = mul.outputs[2]
+    nt.links.new(out, b.inputs["Base Color"])
+    return m

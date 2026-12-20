@@ -184,9 +184,12 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
-    elif template == "zoom_sponge":
-        T += ["Infinite zoom into a Menger sponge", "This zoom never ends (perfect loop)",
-              "Falling into a fractal forever", "Where does the zoom end? It doesn't"]
+    elif template == "zoom_marble":
+        T += ["Infinite zoom into a marble fractal", "This zoom never ends (perfect loop)",
+              "Falling into marble cubes forever", "Where does the zoom end? It doesn't"]
+    elif template == "zoom_steps":
+        T += ["Infinite block zoom (perfect loop)", "The next block always fits",
+              "Marble, wood, clay, stone... forever", "This block zoom never ends"]
     elif template == "zoom_rings":
         T += ["Infinite ring zoom (perfect loop)", "How many rings can you count?",
               "This tunnel of rings never ends", "An infinite zoom that loops perfectly"]
@@ -382,7 +385,8 @@ META = {
     "oval_notes": ("marble music", ["#marbles", "#asmr"], "loop"),
     "step_climber": ("marble machine", ["#marblemachine", "#marbles"], "loop"),
     "soft_pipe": ("soft body simulation", ["#softbody", "#jelly"], "level"),
-    "zoom_sponge": ("infinite zoom", ["#infinitezoom", "#fractal"], "loop"),
+    "zoom_marble": ("infinite zoom", ["#infinitezoom", "#fractal"], "loop"),
+    "zoom_steps": ("infinite zoom", ["#infinitezoom", "#blocks"], "loop"),
     "zoom_rings": ("infinite zoom", ["#infinitezoom", "#loop"], "loop"),
 }
 CTA = {

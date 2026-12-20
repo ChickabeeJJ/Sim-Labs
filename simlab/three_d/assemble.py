@@ -20,7 +20,7 @@ TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", 
                 "gravity_planets", "bounce_stairs", "friction_ramp", "bowling", "ball_pit", "wrecking_ball", "plinko3d", "tower_hit", "blast", "panels", "liquid_types", "liquid_pour", "liquid_sieve", "dam_break", "vortex_bowl", "wind_flag", "balloon", "trampoline", "hourglass", "drop_height", "chain", "cradle", "pendulum_wave3d", "turntable", "catapult", "stairs_cascade", "shape_race", "ski_jump", "perfect_fit", "glass_drop",
                 "merge_3d", "gear_chain", "domino_grow", "marble_xylophone", "helix_run", "bubble_wrap", "marble_fill",
                 "multiply_shape", "coil_posts", "oval_notes", "step_climber", "soft_pipe",
-                "zoom_sponge", "zoom_rings"]
+                "zoom_marble", "zoom_steps", "zoom_rings"]
 FPS = 30
 
 
