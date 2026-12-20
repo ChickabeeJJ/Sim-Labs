@@ -44,11 +44,11 @@ def build(P, shot, quality):
         if o.type == "MESH":
             o.hide_render = True
     if P["look"] == "dark":
-        mat = bl.stone_material("marble", base="#2b2c31", vein="#d8d4cc", kind="marble", scale=0.5, rough=0.12,
-                                tint_by_object=True)
+        mat = bl.stone_material("marble", base="#2b2c31", vein="#d8d4cc", kind="marble", scale=0.8, rough=0.12,
+                                tint_by_object=True, vein_width=0.014, detail=2.5, distortion=0.25)
     else:
-        mat = bl.stone_material("marble", base="#f4f2ed", vein="#77736d", kind="marble", scale=0.5, rough=0.12,
-                                tint_by_object=True)
+        mat = bl.stone_material("marble", base="#f4f2ed", vein="#77736d", kind="marble", scale=0.8, rough=0.12,
+                                tint_by_object=True, vein_width=0.014, detail=2.5, distortion=0.25)
     # one level: the seven non-corner octants of the unit cube (corner at the origin, the cube
     # hangs below it so the camera looks down into the corner)
     g = P["gap"]

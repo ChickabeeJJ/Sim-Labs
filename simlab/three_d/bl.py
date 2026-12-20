@@ -1139,7 +1139,8 @@ def prism(name, outline, z0, height, bevel=0.006, loc=(0, 0, 0)):
     return o
 
 
-def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.5, rough=0.18, tint_by_object=False):
+def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.5, rough=0.18, tint_by_object=False,
+                   vein_width=0.035, detail=12.0, distortion=1.8):
     """Polished stone with object-space texture (copies of one mesh share the same pattern).
     kind: marble (soft distorted veins), terrazzo/terracotta (speckled clay), slate (fine grain).
     tint_by_object: multiply the colour by the object's colour (for per-object colour drifts)."""
@@ -1155,9 +1156,9 @@ def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.
         # thin veins where a distorted noise crosses 0.5, plus a soft cloudy layer
         ns = nt.nodes.new("ShaderNodeTexNoise")
         ns.inputs["Scale"].default_value = 1.3
-        ns.inputs["Detail"].default_value = 12.0
+        ns.inputs["Detail"].default_value = detail
         ns.inputs["Roughness"].default_value = 0.62
-        ns.inputs["Distortion"].default_value = 1.8
+        ns.inputs["Distortion"].default_value = distortion
         nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
         sub = nt.nodes.new("ShaderNodeMath")
         sub.operation = "SUBTRACT"
@@ -1168,7 +1169,7 @@ def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.
         nt.links.new(sub.outputs[0], ab.inputs[0])
         rp.color_ramp.elements[0].position = 0.0
         rp.color_ramp.elements[0].color = hex_rgba(vein)
-        rp.color_ramp.elements[1].position = 0.035
+        rp.color_ramp.elements[1].position = vein_width
         rp.color_ramp.elements[1].color = hex_rgba(base)
         nt.links.new(ab.outputs[0], rp.inputs["Fac"])
         cloud = nt.nodes.new("ShaderNodeTexNoise")
