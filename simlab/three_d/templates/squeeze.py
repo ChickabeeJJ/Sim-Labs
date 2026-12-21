@@ -24,7 +24,7 @@ def sample_params(rng):
 
 def plan(P):
     # the 75 % stage gets extra time to squeeze through every ring
-    return [{"frames": STAGE_FRAMES + (36 if lv == 75 else 0), "label": f"{lv}% Soft", "sub": "", "level": lv}
+    return [{"frames": STAGE_FRAMES + (12 if lv == 75 else 0), "label": f"{lv}% Soft", "sub": "", "level": lv}
             for lv in P["levels"]]
 
 
@@ -153,7 +153,7 @@ def build(P, shot, quality):
                  shard=P["material"] == "glass")
         events += bl.burst_events((f_b - 1) / 30, kind="shatter" if P["material"] == "glass" else "squish")
     if P["obstacle"] in ("rings2", "rings3"):
-        bl.camera((P["cam_x"], -4.8, ped_top + 1.0), (0, 0, ped_top + 0.7), lens=50)
+        bl.camera((P["cam_x"], -5.3, ped_top + 1.15), (0, 0, ped_top + 0.8), lens=50)   # headroom: object on top ring clears the label
     else:
         bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)
     return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": events}
