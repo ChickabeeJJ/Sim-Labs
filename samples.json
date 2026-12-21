@@ -1,0 +1,4 @@
+[{"kind": "3d", "template": "zoom_steps", "seed": 2, "params": {"step_s": 2.030806067124658, "look": "classic", "turn": 1, "cam_az": 0.314, "bg": "#bfc6cc"}},
+ {"kind": "3d", "template": "zoom_marble", "seed": 1, "params": {"spin": 1.0, "look": "white", "bg": "#101116"}},
+ {"kind": "3d", "template": "zoom_marble", "seed": 3, "params": {"spin": 1.0, "look": "dark"}},
+ {"kind": "3d", "template": "zoom_rings", "seed": 1}]
