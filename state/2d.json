@@ -841,6 +841,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797844429841_9f1a39983bea9950_video.mp4",
    "asset": "2d-20261222T19.mp4"
+  },
+  {
+   "slot": "2026-12-23T01:00:00+08:00",
+   "when": "2026-12-23T00:58:13+08:00",
+   "template": "pixel_reveal",
+   "seed": 1024230756,
+   "sig": "e3a29424858f0130",
+   "title": "Wait for the picture to appear",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 28.95,
+   "created": "2026-12-21T15:19:48Z",
+   "tt_post_id": "6b2943a875902e0627ea63d0",
+   "post_id": "6b2943a714612eea9be94eed",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797866391530_9483a83ed44d3cf8_video.mp4",
+   "asset": "2d-20261223T01.mp4"
   }
  ]
 }
