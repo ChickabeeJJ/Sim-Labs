@@ -820,6 +820,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797857211069_36887c3262862e07_video.mp4",
    "asset": "3d-20261222T22.mp4"
+  },
+  {
+   "slot": "2026-12-23T07:00:00+08:00",
+   "when": "2026-12-23T06:56:18+08:00",
+   "template": "marble_xylophone",
+   "seed": 1760068296,
+   "sig": "33d8992897b643f8",
+   "title": "A marble xylophone tower (guess the song)",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 20.8,
+   "created": "2026-12-21T21:36:15Z",
+   "post_id": "6b299bd3eb5a4afd16d5285a",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797888975311_6bf11d7a1041e952_video.mp4",
+   "asset": "3d-20261223T07.mp4"
   }
  ]
 }
