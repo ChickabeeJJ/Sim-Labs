@@ -1,35 +1,36 @@
 """Infinite zoom into a corner of polished marble blocks. A cube is cut into eight; seven are
 solid marble and the corner one is the same cube again at half the size, forever. The camera
-falls into that corner, so after one step (x2) the frame is identical to the first one and the
-video loops perfectly, several times. Each level is a slightly different marble tint, drifting as
+falls into that corner. One loop is three steps (x8) and, when it spins, exactly one full turn,
+so the last frame leads straight back into the first and the video loops with no jump. Each level is a slightly different marble tint, drifting as
 you fall. Procedural; one period is rendered and played back `repeat` times."""
 import math
 
 NAME = "zoom_marble"
 DIRECT = True
 FPS = 30
-K = 2.0                   # zoom per period
-LEVELS = range(-3, 10)    # levels bigger than the frame .. sub-pixel
+K = 2.0                   # zoom per level
+STEPS = 3                 # levels per loop (a whole number of turns keeps the lighting identical)
+LEVELS = range(-3, 10 + STEPS)    # levels bigger than the frame .. sub-pixel
 
 
 def sample_params(rng):
-    return {"period": float(rng.uniform(2.4, 3.0)), "repeat": int(rng.choice([5, 6])), "hue0": float(rng.random()),
+    return {"period": float(rng.uniform(2.4, 3.0)), "repeat": 2, "hue0": float(rng.random()),
             "hue_step": float(rng.choice([0.07, 0.1, 0.13])), "tint": float(rng.uniform(0.18, 0.32)),
             "bg": str(rng.choice(["#101116", "#e9e6df", "#16131b"])), "spin": float(rng.choice([0.0, 1.0, 1.0])),
             "look": str(rng.choice(["white", "white", "dark"])), "gap": float(rng.uniform(0.012, 0.02))}
 
 
 def plan(P):
-    n = int(round(P["period"] * FPS))
+    n = int(round(P["period"] * STEPS * FPS))
     return [{"frames": n, "label": "", "sub": "", "single": True, "repeat": P["repeat"]}]
 
 
 def hud(P, shot, t):
-    return [("Infinite zoom", 200, 76), ("It never ends", 296, 50)]
+    return []                         # loop videos carry no on-screen text
 
 
 def facts(P):
-    return {"topic": "infinite zoom", "loops": P["repeat"], "seconds": round(P["period"] * P["repeat"], 1),
+    return {"topic": "infinite zoom", "loops": P["repeat"], "seconds": round(P["period"] * STEPS * P["repeat"], 1),
             "shape": "marble blocks"}
 
 
@@ -93,23 +94,28 @@ def build(P, shot, quality):
     def apply(scene, *a):
         f = scene.frame_current + scene.frame_subframe - 1
         u = f / F                         # no wrap, so motion blur stays smooth at the loop point
-        z = K ** u
+        z = K ** (STEPS * u)
         root.scale = (z, z, z)
         root.rotation_mode = "AXIS_ANGLE"
-        # a third of a turn about the corner's diagonal per period maps the blocks onto themselves
-        root.rotation_axis_angle = (P["spin"] * 2 * math.pi / 3 * u, *axis)
+        # one full turn per loop, so the blocks, veins and lighting all match at the loop point
+        root.rotation_axis_angle = (P["spin"] * 2 * math.pi * u, *axis)
         for n, group in lv_objs:
-            c = col(n - u)
+            c = col(n - STEPS * u)
             for o in group:
                 o.color = c
 
     bpy.app.handlers.frame_change_pre.clear()
     bpy.app.handlers.frame_change_pre.append(apply)
     apply(bpy.context.scene)
+    lights = [o for o in bpy.context.scene.objects if o.type == "LIGHT"]
+    for o, pos in zip(lights, [(-3.0, -1.2, 2.6), (-1.0, -3.2, 1.8), (-2.4, -2.4, 3.4), (-3.2, -3.0, 0.6)]):
+        o.location = pos
+        o.data.energy *= 0.6 if P["look"] == "white" else 0.9
+        bl.look_at(o, (0, 0, 0))
     cam = bl.camera((-0.62, -0.62, 0.5), (0.03, 0.03, -0.04), lens=28)
     cam.data.clip_start = 0.0005
     events = [{"t": 0.0, "kind": "whoosh", "intensity": 0.3}]
-    for q in range(3):
+    for q in range(3 * STEPS):
         events.append({"t": P["period"] * q / 3, "kind": "note", "timbre": "soft", "intensity": 0.3,
-                       "pitch": [261.63, 329.63, 392.0][q]})
+                       "pitch": [261.63, 329.63, 392.0][q % 3]})
     return {"track": [], "events": events}

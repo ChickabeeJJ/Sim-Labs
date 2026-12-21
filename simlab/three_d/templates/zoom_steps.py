@@ -12,8 +12,11 @@ FPS = 30
 PHI = (1 + 5 ** 0.5) / 2
 R = 1 / PHI               # each block is 0.618x the one before (golden spiral of squares)
 H = 1.6                   # slab thickness relative to its side
-PZ = -0.22                # each block's top sits 0.22 x its size above the next
-M_SHOW, M_LAND = 3.0, 2.45   # a block appears above its slot at m = 3 and lands at m = 2.45
+PZ = 0.22                 # each block's top sits 0.22 x its size below the next (a tower that
+                          # rises into the centre, so bigger blocks never shade the ones in view)
+M_SHOW, M_LAND = 3.0, 2.45   # a block passes above the camera at m = 3 and lands at m = 2.45
+CAM_D = 1.45              # camera height above the centre point
+DROP_FROM = PZ + CAM_D + 0.6
 LOOKS = {
     "classic": [("marble", "#f3f1ec", "#7b7771"), ("wood", "#d9a66b", "#9a6233"),
                 ("terracotta", "#df8a5e", "#a9542f"), ("slate", "#3f6370", "#263f48")],
@@ -39,7 +42,7 @@ def plan(P):
 
 
 def hud(P, shot, t):
-    return [("Infinite block zoom", 200, 72), ("Wait for the next block...", 296, 48)]
+    return []                         # loop videos carry no on-screen text
 
 
 def facts(P):
@@ -87,7 +90,7 @@ def build(P, shot, quality):
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)   # origin at block 0's frame
     bl.assign(slab, mats[0])
     blocks = []
-    for n in range(-5, 8):
+    for n in range(-8, 10):
         o = slab.copy()
         o.data = slab.data
         bpy.context.scene.collection.objects.link(o)
@@ -108,10 +111,11 @@ def build(P, shot, quality):
         lx = px - s * (c * px - si * py)
         ly = py - s * (si * px + c * py)
         lz = PZ - s * PZ
-        # the newest block drops into its slot
+        # the newest block falls into its slot from above the camera (out of frame), so it
+        # never pops into view; blocks still waiting hang ever higher and smaller
         if m > M_LAND:
-            u = (M_SHOW - m) / (M_SHOW - M_LAND)        # 0 at appear, 1 at landing
-            lz += s * 1.6 * (1 - u) ** 2
+            w = (m - M_LAND) / (M_SHOW - M_LAND)        # 1 = above the camera, 0 = landed
+            lz += (DROP_FROM - lz) * w ** 2
         else:
             k = (M_LAND - m) / 0.35
             if 0 <= k < 1:
@@ -126,7 +130,7 @@ def build(P, shot, quality):
         for n, o in blocks:
             m = n - tau
             # hide blocks that have not appeared yet, and huge ones far outside the frame
-            if m > M_SHOW or m < -4.4:
+            if m > 7.0 or m < -7.5:
                 o.location = (0, 0, -500)
                 continue
             place(o, m)
@@ -136,7 +140,7 @@ def build(P, shot, quality):
     apply(bpy.context.scene)
     # camera: high angle over the spiral's centre, framing about two blocks
     cx, cy = p.real, p.imag
-    d = 1.45
+    d = CAM_D
     az = -math.pi / 2 + P["cam_az"]
     loc = (cx + d * 0.55 * math.cos(az), cy + d * 0.55 * math.sin(az), PZ + d)
     cam = bl.camera(loc, (cx, cy, PZ + 0.05), lens=30)

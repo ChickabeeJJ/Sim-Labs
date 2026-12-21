@@ -24,7 +24,7 @@ def plan(P):
 
 
 def hud(P, shot, t):
-    return [("Infinite zoom", 200, 76), ("Count the rings...", 296, 50)]
+    return []                         # loop videos carry no on-screen text
 
 
 def facts(P):
