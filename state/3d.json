@@ -802,6 +802,24 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797817472900_1392b61afd0d87b8_video.mp4",
    "asset": "3d-20261222T11.mp4"
+  },
+  {
+   "slot": "2026-12-22T22:00:00+08:00",
+   "when": "2026-12-22T22:04:05+08:00",
+   "template": "bubble_wrap",
+   "seed": 743084851,
+   "sig": "2996cc16ad155a2f",
+   "title": "Bubble wrap ASMR: wait for the roller",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 22.63,
+   "created": "2026-12-21T12:46:50Z",
+   "post_id": "6b291fbdf2f3e36b567f8737",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797857211069_36887c3262862e07_video.mp4",
+   "asset": "3d-20261222T22.mp4"
   }
  ]
 }
