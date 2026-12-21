@@ -1,0 +1,26 @@
+{
+  "template": "zoom_marble",
+  "kind": "3d",
+  "params": {
+    "period": 2.4513895002861745,
+    "repeat": 2,
+    "hue0": 0.2368105065960997,
+    "hue_step": 0.07,
+    "tint": 0.2615026850490115,
+    "bg": "#16131b",
+    "spin": 1.0,
+    "look": "dark",
+    "gap": 0.01546501552189179
+  },
+  "seed": 3,
+  "facts": {
+    "topic": "infinite zoom",
+    "loops": 2,
+    "seconds": 14.7,
+    "shape": "marble blocks",
+    "duration": 14.73,
+    "events": 20,
+    "render_seconds": 4918.8,
+    "per_frame_s": 22.2
+  }
+}

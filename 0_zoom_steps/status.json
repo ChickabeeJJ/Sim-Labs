@@ -1,0 +1,32 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "zoom_steps",
+  "seed": 2,
+  "params": {
+   "step_s": 2.030806067124658,
+   "repeat": 3,
+   "look": "classic",
+   "turn": 1,
+   "cam_az": 0.314,
+   "bg": "#bfc6cc"
+  },
+  "quality": "final",
+  "idx": 0,
+  "chunk": 45
+ },
+ "ok": true,
+ "facts": {
+  "topic": "infinite zoom",
+  "loops": 3,
+  "seconds": 24.4,
+  "shape": "block spiral",
+  "look": "classic",
+  "duration": 24.4,
+  "events": 24,
+  "render_seconds": 5793.2,
+  "per_frame_s": 23.7
+ },
+ "title": "Infinite block zoom (perfect loop) (wait for the end) #3d #blender #satisfying",
+ "title_source": "offline"
+}
