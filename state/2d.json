@@ -899,6 +899,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797942443177_6833ec70031a8929_video.mp4",
    "asset": "2d-20261223T22.mp4"
+  },
+  {
+   "slot": "2026-12-24T07:00:00+08:00",
+   "when": "2026-12-24T06:58:34+08:00",
+   "template": "brick_breaker",
+   "seed": 55046175,
+   "sig": "40439e1c28ee0b99",
+   "title": "1 ball vs 353 HP (wait for the end)",
+   "yt_title": "1 ball vs 353 HP (wait for the end) #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 35.23,
+   "created": "2026-12-22T21:27:33Z",
+   "tt_post_id": "6b2aeb51bff40c72c47629e1",
+   "post_id": "6b2aeb501d617a0de9ce0650",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797974853790_7319ef46f2f2aa08_video.mp4",
+   "asset": "2d-20261224T07.mp4"
   }
  ]
 }
