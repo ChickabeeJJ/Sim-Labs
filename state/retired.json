@@ -1,0 +1,31 @@
+{
+ "gate_multiplier": {
+  "since": "2026-12-19",
+  "kind": "2d",
+  "reason": "owner request: weakest 2D so far",
+  "rel_views": [
+   0.83,
+   0.58
+  ],
+  "views": "YouTube 969 and 670, TikTok 174 and 115 (YouTube median ~1,165)"
+ },
+ "orbit_string": {
+  "since": "2026-12-19",
+  "kind": "2d",
+  "reason": "owner request: weakest 2D so far",
+  "rel_views": [
+   0.85,
+   0.84
+  ],
+  "views": "YouTube 992 and 982, TikTok 128 and 110"
+ },
+ "color_war": {
+  "since": "2026-12-19",
+  "kind": "2d",
+  "reason": "owner request: weakest 2D so far",
+  "rel_views": [
+   0.05
+  ],
+  "views": "YouTube 56 after a day (others had 800+ by then), TikTok 133"
+ }
+}

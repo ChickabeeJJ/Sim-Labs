@@ -39,7 +39,13 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.catchup }}" = "true" ]; then echo "due=catchup" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.inputs.preview }}" = "true" ]; then echo "due=preview" >> "$GITHUB_OUTPUT"
-          else echo "due=$(python -m simlab.pipeline.compile due | tail -1)" >> "$GITHUB_OUTPUT"; fi
+          else
+            d=$(python -m simlab.pipeline.compile due | tail -1)
+            m=$(python -m simlab.pipeline.compile missed | tail -1)
+            # a publish time that passed with no compilation (failed or never-started run): make it up now
+            if [ "$d" != "1" ] && [ -n "$m" ]; then d=missed; echo "week=$m" >> "$GITHUB_OUTPUT"; fi
+            echo "due=$d" >> "$GITHUB_OUTPUT"
+          fi
       - if: steps.due.outputs.due == 'preview'
         run: |
           python -m simlab.pipeline.compile build --out comp
@@ -48,7 +54,7 @@ jobs:
           git config user.name sim-labs-bot && git config user.email bot@users.noreply.github.com
           git add . && git commit -qm preview
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:compile-preview
-      - if: steps.due.outputs.due == '1' || steps.due.outputs.due == 'catchup'
+      - if: steps.due.outputs.due == '1' || steps.due.outputs.due == 'catchup' || steps.due.outputs.due == 'missed'
         run: python scripts/perf_boost.py || echo "boost update failed (keeping the old one)"
       - if: steps.due.outputs.due == '1'
         run: python -m simlab.pipeline.compile build --out comp
@@ -62,3 +68,8 @@ jobs:
           python -m simlab.pipeline.compile publish --out comp
       - if: steps.due.outputs.due == 'catchup'
         run: ./scripts/commit_state.sh "catch-up compilation scheduled"
+      - if: steps.due.outputs.due == 'missed'
+        run: |
+          python -m simlab.pipeline.compile build --out comp --now --covers-week "${{ steps.due.outputs.week }}"
+          python -m simlab.pipeline.compile publish --out comp
+          ./scripts/commit_state.sh "missed compilation ${{ steps.due.outputs.week }} scheduled"

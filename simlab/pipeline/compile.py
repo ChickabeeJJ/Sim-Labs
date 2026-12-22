@@ -2,6 +2,8 @@
 16:9 YouTube video numbered "Compilation #N", with chapters, a title card and a thumbnail.
 
     python -m simlab.pipeline.compile due            # prints 1 if this week's compilation is due
+    python -m simlab.pipeline.compile missed         # prints the week key if a publish time passed with no video
+    python -m simlab.pipeline.compile check          # retries the last compilation if YouTube upload failed
     python -m simlab.pipeline.compile build --out comp
     python -m simlab.pipeline.compile publish --out comp
 """
@@ -53,6 +55,61 @@ def due(now=None):
     when = _publish_time(now)
     # build within the 30 hours before publish time, once per week
     return (when - now) <= dt.timedelta(hours=30) and _week_key(when) not in _state()["done"]
+
+
+def missed(now=None):
+    """The week key of a compilation whose publish time passed in the last 3 days without one
+    being scheduled (e.g. the build run failed or GitHub never started it), else None. Without
+    this a missed week was skipped for good, because due() only looks at the next publish time."""
+    tz = ZoneInfo(CFG["timezone"])
+    now = now or dt.datetime.now(tz)
+    last = _publish_time(now) - dt.timedelta(days=7)
+    if now - last > dt.timedelta(days=3) or now < last:
+        return None
+    key = _week_key(last)
+    st = _state()
+    if key in st["done"]:
+        return None
+    # a catch-up already covered it
+    for p in st.get("posts", []):
+        if p.get("covers_week") == key or p.get("week") == key and not str(p.get("key", "")).startswith("catchup"):
+            return None
+    return key
+
+
+def check_last(now=None):
+    """After a compilation's publish time, make sure YouTube actually got it: if Zernio reports
+    the post as failed, retry it once (only the failed platform runs again)."""
+    tz = ZoneInfo(CFG["timezone"])
+    now = now or dt.datetime.now(tz)
+    st = _state()
+    changed = False
+    for p in st.get("posts", [])[-3:]:
+        try:
+            when = dt.datetime.fromisoformat(p["when"])
+        except Exception:
+            continue
+        if not p.get("post_id") or p.get("retried") or not (dt.timedelta(minutes=30) < now - when < dt.timedelta(days=3)):
+            continue
+        try:
+            _, res = zernio._req("GET", f"/posts/{p['post_id']}")
+        except Exception as e:
+            print("could not read compilation post:", repr(e)[:200])
+            continue
+        status = (res.get("post", res) or {}).get("status")
+        p["status"] = status
+        changed = True
+        print(f"compilation #{p.get('n')}: {status}")
+        if status in ("failed", "partial"):
+            try:
+                _, r2 = zernio._req("POST", f"/posts/{p['post_id']}/retry", {})
+                p["retried"] = now.isoformat(timespec="seconds")
+                p["status"] = (r2.get("post", r2) or {}).get("status")
+                print("retried:", p["status"])
+            except Exception as e:
+                print("retry failed:", repr(e)[:300])
+    if changed:
+        STATE.write_text(json.dumps(st, indent=1))
 
 
 def clips_for_week(end):
@@ -177,7 +234,7 @@ def _ts(s):
     return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60:02d}:{s % 60:02d}"
 
 
-def build(out, now_mode=False):
+def build(out, now_mode=False, covers_week=None):
     tz = ZoneInfo(CFG["timezone"])
     now = dt.datetime.now(tz)
     when = (now + dt.timedelta(minutes=75)).replace(second=0, microsecond=0) if now_mode else _publish_time(now)
@@ -244,6 +301,8 @@ def build(out, now_mode=False):
     meta = {"n": n, "week": _week_key(when), "when": when.isoformat(timespec="seconds"), "title": title,
             "description": desc, "clips": [p.get("post_id") for p in used], "duration": round(t, 1),
             "clips_until": cutoff.isoformat(timespec="seconds"), "key": f"catchup-{now:%Y%m%d}" if now_mode else _week_key(when)}
+    if covers_week:
+        meta["covers_week"] = covers_week
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
     print(json.dumps({k2: meta[k2] for k2 in ("n", "week", "when", "title", "duration")}))
     return meta
@@ -257,11 +316,16 @@ def publish(out):
     res = zernio.schedule_post(slot_key=f"compilation-{meta.get('key', meta['week'])}", when_local_iso=meta["when"][:19],
                                timezone=CFG["timezone"], video_url=v, thumb_url=th,
                                youtube={"title": meta["title"][:100], "description": meta["description"][:4900]},
-                               tiktok=None, cfg=CFG)
+                               tiktok=None, cfg=CFG,
+                               keywords=["physics simulation compilation", "satisfying physics simulations", "oddly satisfying",
+                                         "satisfying video compilation", "3d animation", "blender simulation",
+                                         "bouncing balls", "soft body simulation", "physics simulation", "sim labs"])
     st = _state()
     st["count"] = meta["n"]
     if not meta.get("key", "").startswith("catchup"):
         st["done"].append(meta["week"])
+    if meta.get("covers_week") and meta["covers_week"] not in st["done"]:
+        st["done"].append(meta["covers_week"])          # a missed week, made up now
     st.setdefault("posts", []).append(dict(meta, post_id=res["post_id"], status=res["raw_status"]))
     STATE.write_text(json.dumps(st, indent=1))
     print("scheduled compilation:", res)
@@ -269,14 +333,19 @@ def publish(out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["due", "build", "publish"])
+    ap.add_argument("cmd", choices=["due", "missed", "check", "build", "publish"])
     ap.add_argument("--out", default="comp")
     ap.add_argument("--now", action="store_true", help="catch-up: build from everything since the last compilation, publish in ~75 min")
+    ap.add_argument("--covers-week", help="with --now: the missed week this catch-up makes up for")
     a = ap.parse_args()
     if a.cmd == "due":
         print(1 if due() and CFG.get("posting_enabled") else 0)
+    elif a.cmd == "missed":
+        print((missed() or "") if CFG.get("posting_enabled") else "")
+    elif a.cmd == "check":
+        check_last()
     elif a.cmd == "build":
-        build(a.out, now_mode=a.now)
+        build(a.out, now_mode=a.now, covers_week=a.covers_week)
     else:
         publish(a.out)
 

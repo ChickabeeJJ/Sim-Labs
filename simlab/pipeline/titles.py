@@ -150,8 +150,10 @@ def offline(template, f, rng):
               f"4 colors, 1 winner {em}", "Comment your color before it ends"]
     elif template == "pixel_reveal":
         n, e = f.get("balls", 2600), f.get("emoji", "")
-        T += [f"{_n(n)} balls make a picture... wait for it", f"These {_n(n)} balls are hiding a {e}", "Wait for the picture to appear",
+        T += [f"{_n(n)} balls make a picture... wait for it", "Wait for the picture to appear",
               f"What will {_n(n)} falling balls draw?", "Every ball lands in exactly the right spot"]
+        if e:
+            T.append(f"These {_n(n)} balls are hiding a {e}")
     elif template == "marble_music":
         T += ["Every bounce is a note... guess the song \U0001F3B5", "Guess the song from the bounces \U0001F3B5",
               "This ball plays a famous song", "Can you name the song before it ends?"]
@@ -182,12 +184,53 @@ def offline(template, f, rng):
     elif template == "bubble_wrap":
         T += ["Every ball pops a bubble... then the GOLD roller", f"{f.get('bubbles', 280)} bubbles vs raining balls",
               "Bubble wrap ASMR: wait for the roller", "1, 3, 9, 27, 81 balls on bubble wrap"]
-    elif template == "color_sort":
-        T += [f"This machine sorts {f.get('marbles', 36)} marbles by color", "Watch it sort every marble",
-              "The most satisfying sorting machine", "Can it sort them all? (gold ones last)"]
+    elif template == "zoom_marble":
+        T += ["Infinite zoom into a marble fractal", "This zoom never ends (perfect loop)",
+              "Falling into marble cubes forever", "Where does the zoom end? It doesn't"]
+    elif template == "zoom_steps":
+        T += ["Infinite block zoom (perfect loop)", "The next block always fits",
+              "Marble, wood, clay, stone... forever", "This block zoom never ends"]
+    elif template == "zoom_rings":
+        T += ["Infinite ring zoom (perfect loop)", "How many rings can you count?",
+              "This tunnel of rings never ends", "An infinite zoom that loops perfectly"]
+    elif template == "multiply_shape":
+        sh, em = f.get("shape", "heart"), f.get("emoji", "")
+        T += [f"1 bounce = 2 balls: how fast can they fill the {em or sh}?", f"Multiplying balls inside a {em or sh}",
+              f"Can multiplying balls fill the whole {sh}?", f"1 ball to {_n(f.get('balls', 500))} inside a {sh}"]
+    elif template == "coil_posts":
+        T += ["Rainbow posts coil into a spiral", "8, then 15, then 30 posts coil inward",
+              "Thirty posts coil around a gold one", "A row of posts winds itself up"]
+    elif template == "oval_notes":
+        T += [f"{f.get('marbles', 8)} marbles circle a rainbow oval, a note per step", "Every step plays a note",
+              "One marble, then eight: a marble round", "Marbles hop around a rainbow xylophone"]
+    elif template == "step_climber":
+        T += [f"{f.get('marbles', 8)} marbles, {f.get('steps', 7)} moving steps", "The marble stair lifter",
+              "These steps carry marbles to the top", f"{f.get('marbles', 8)} marbles climb, the last one is gold"]
+    elif template == "soft_pipe":
+        T += ["0% vs 100% soft sphere x pipe", "Can a soft ball fit through the pipe?",
+              "Sphere vs narrow pipe: 0% to 100% soft", "0% soft gets stuck... 100% slips through"]
+    elif template == "bounce_stairs":
+        T += ["0% vs 100% bounce (wait for the last one)", "0% bounce just rolls... 100% goes wild",
+              "Bounciness 0% to 100%, one step at a time", "Every level bouncier than the last (wait for 100%)",
+              "0% vs 100% bouncy ball on the stairs"]
     elif template == "marble_fill":
         T += ["1 marble, then 10, then 100... then GOLD", f"Filling a {f.get('shape', 'vase')} with {_n(f.get('marbles', 800))} marbles",
               "Wait for the gold marbles", "How many marbles fit in the glass?"]
+    elif template == "last_ball":
+        n, w = f.get("balls", 10), f.get("winner")
+        T += [f"{n} balls, 1 survivor: comment your color", "Last ball inside wins (pick a color now)",
+              f"Only one of these {n} balls stays in", "Which color stays inside till the end?",
+              f"{n} colors enter, 1 leaves a winner"]
+    elif template == "three_body":
+        n = f.get("copies", 100)
+        T += [f"{n} three-body problems that start almost identical", "Three stars, one tiny difference",
+              f"{n} copies of the same 3 stars... watch them split", "The three-body problem, {0} times".format(n),
+              "Same start, 3 stars, total chaos"]
+    elif template == "hourglass":
+        nk, ts = f.get("necks") or [3, 22], f.get("times") or ["4 min", "1 s"]
+        T += [f"Same sand: {nk[0]} mm neck vs {nk[-1]} mm neck", f"{nk[0]} mm neck: {ts[0]}. {nk[-1]} mm: {ts[-1]}",
+              "How long does an hourglass take? Watch the neck", f"From {ts[0]} to {ts[-1]}: only the neck changes",
+              f"{len(nk)} hourglass necks, one amount of sand"]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
@@ -200,7 +243,11 @@ def offline(template, f, rng):
               f"What changes from {st[0]} to {st[-1]}?", f"{len(st)} levels of {topic}"]
     if not T:
         T = ["Satisfying physics simulation"]
-    return rng.choice(T)
+    t = rng.choice(T)
+    br = rng.choice(["(wait for the end)", "(watch till the end)", "(wait for it)"])
+    if rng.random() < 0.35 and "wait" not in t.lower() and "..." not in t and len(t) + 1 + len(br) <= 58:
+        t = t.rstrip(".") + " " + br
+    return t
 
 
 def _caption(template, title, rng):
@@ -220,8 +267,12 @@ def _llm(template, facts, recent, model):
     if not tok:
         return None
     sys_p = ("You write titles for short, minimalist physics-simulation videos (YouTube Shorts / TikTok). "
-             "Rules: max 70 characters; curiosity hook; no clickbait lies: only use the facts given; "
-             "at most one emoji, usually none; no hashtags in the title; avoid repeating any recent title. "
+             "Rules: max 60 characters; write it the way the viral sim channels do: open with a number or a "
+             "comparison ('0% vs 100% ...', '1 vs 1,000 ...', 'Eight marbles ...'), name the object, and you may end "
+             "with a short payoff in brackets such as '(wait for the gold one)' when the facts support it; "
+             "no clickbait lies: only use the facts given; "
+             "at most one emoji, only one that names the object; no hashtags (they are added later); "
+             "avoid repeating any recent title. "
              "Return JSON: {\"title\": str, \"caption\": str (one short sentence)}.")
     user = json.dumps({"format": template, "facts": facts, "recent_titles": recent[-25:]})
     body = json.dumps({"model": model, "temperature": 0.95, "max_tokens": 120,
@@ -318,15 +369,24 @@ META = {
     "marble_music": ("bouncing ball music", ["#music", "#guessthesong"], "guess"),
     "brick_breaker": ("brick breaker simulation", ["#brickbreaker", "#bouncingball"], "guess"),
     "coin_vortex": ("spiral funnel", ["#vortex", "#oddlysatisfying"], "loop"),
+    "last_ball": ("last ball standing", ["#marblerace", "#ballescape"], "race"),
+    "three_body": ("three body problem", ["#threebodyproblem", "#chaostheory"], "guess"),
     "merge_3d": ("material merge", ["#suikagame", "#3danimation"], "guess"),
     "gear_chain": ("gear ratio", ["#gears", "#engineering"], "guess"),
     "domino_grow": ("domino chain reaction", ["#domino", "#chainreaction"], "loop"),
     "marble_xylophone": ("marble music machine", ["#marblemachine", "#guessthesong"], "guess"),
     "helix_run": ("marble run", ["#marblerun", "#oddlysatisfying"], "loop"),
     "bubble_wrap": ("bubble wrap asmr", ["#bubblewrap", "#asmr"], "loop"),
-    "color_sort": ("sorting machine", ["#sorting", "#oddlysatisfying"], "loop"),
     "marble_fill": ("marble fill", ["#marbles", "#oddlysatisfying"], "loop"),
     "glass_drop": ("glass breaking", ["#glassbreaking", "#asmr"], "loop"),
+    "multiply_shape": ("multiplying balls", ["#bouncingball", "#oddlysatisfying"], "guess"),
+    "coil_posts": ("satisfying spiral", ["#spiral", "#oddlysatisfying"], "loop"),
+    "oval_notes": ("marble music", ["#marbles", "#asmr"], "loop"),
+    "step_climber": ("marble machine", ["#marblemachine", "#marbles"], "loop"),
+    "soft_pipe": ("soft body simulation", ["#softbody", "#jelly"], "level"),
+    "zoom_marble": ("infinite zoom", ["#infinitezoom", "#fractal"], "loop"),
+    "zoom_steps": ("infinite zoom", ["#infinitezoom", "#blocks"], "loop"),
+    "zoom_rings": ("infinite zoom", ["#infinitezoom", "#loop"], "loop"),
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
@@ -351,6 +411,59 @@ def _short_title(t, limit=60):
     return cut + ("?" if t.endswith("?") else "")
 
 
+# Tag mixes copied from the sim channels that go viral (Dec 2026 research, docs/growth_playbook.md):
+# 3D Blender shorts end titles/captions with "#3d #blender #satisfying"-style tags; 2D ball sims
+# with "#oddlysatisfying #physics #simulation". Broad "satisfying" tags first, then the niche ones.
+TAGS_3D = ["#3d", "#blender", "#satisfying", "#oddlysatisfying", "#simulation", "#3danimation", "#physics"]
+TAGS_2D = ["#oddlysatisfying", "#satisfying", "#physics", "#simulation", "#asmr"]
+
+
+def _is_3d(template):
+    try:
+        from simlab.three_d.assemble import TEMPLATES_3D
+        return template in TEMPLATES_3D
+    except Exception:
+        return template not in {"escape_rings", "multiply_race", "grow_ball", "ellipse_foci", "chaos_balls",
+                                "pendulum_wave", "galton_board", "double_pendulum", "orbit_string", "paint_ball",
+                                "harmonograph", "shape_fill", "merge_drop", "gate_multiplier", "plinko_chain",
+                                "color_war", "pixel_reveal", "marble_music", "brick_breaker", "coin_vortex",
+                                "last_ball", "three_body"}
+
+
+def _uniq(tags):
+    out = []
+    for t in tags:
+        if t and t.lower() not in [x.lower() for x in out]:
+            out.append(t)
+    return out
+
+
+def tag_sets(template):
+    """(title tags, YouTube description tags, TikTok tags) for a template."""
+    kw, spec, fam = _meta(template)
+    three = _is_3d(template)
+    base = TAGS_3D if three else TAGS_2D
+    # one search-keyword hashtag, only when it is short enough that people actually type it
+    kwtag = "#" + re.sub(r"[^a-z0-9]", "", kw.lower())
+    kwtag = kwtag if len(kw.split()) <= 2 and len(kwtag) <= 16 else None
+    title_tags = (["#3d", "#blender", "#satisfying"] if three else ["#oddlysatisfying", "#physics", "#simulation"])
+    yt = _uniq([spec[0], "#satisfying" if three else "#oddlysatisfying", base[0]] + spec[1:] + base + [kwtag, "#shorts"])[:10]
+    tt = _uniq(spec[:2] + (["#3d", "#blender", "#satisfying", "#simulation"] if three
+                           else ["#oddlysatisfying", "#satisfying", "#physics"]) + [kwtag])[:6]
+    return title_tags, yt, tt
+
+
+def _with_title_tags(title, tags, limit=100):
+    out = title
+    for t in tags:
+        if t.lower() in out.lower():
+            continue
+        if len(out) + 1 + len(t) > limit:
+            break
+        out += " " + t
+    return out
+
+
 def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     rng = random.Random(seed)
     res = _llm(template, facts, recent, model)
@@ -365,13 +478,23 @@ def make(template, facts, recent, seed, model="openai/gpt-4.1-mini"):
     kw, spec, fam = _meta(template)
     title = _short_title(res["title"])
     cta = rng.choice(CTA[fam])
-    # YouTube shows up to three description hashtags above the title: specific ones first,
-    # 5 in total (more adds nothing and long lists read as spam).
-    tags = spec[:2] + CORE_TAGS[:2] + ["#shorts"]
+    title_tags, yt_tags, tt_tags = tag_sets(template)
+    # YouTube: the hook stays in the first ~60 characters; the viral sim channels then end the
+    # title with three hashtags (YouTube links them and they cost nothing in the visible part).
+    yt_title = _with_title_tags(title, title_tags)
     sentence = res["caption"] if source == "llm" else _caption(template, title.rstrip("?.!"), rng)
-    yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(tags)}"
-    # TikTok search reads the caption: hook + keyword + question + 4 tags
-    tt_tags = spec[:2] + CORE_TAGS[:2]
-    tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} #{kw.replace(' ', '').replace(chr(39), '')} {' '.join(tt_tags)}"
-    return {"title": title, "caption": sentence, "youtube_description": yt_desc,
+    # description: the first three hashtags show above the title, so the specific tag leads
+    yt_desc = f"{sentence}\n{cta}\n\n{kw[0].upper() + kw[1:]} - a new physics simulation every few hours.\n\n{' '.join(yt_tags)}"
+    # TikTok: hook + question + 5-6 tags (search reads the caption; 3-6 tags is the usual advice)
+    tt_caption = f"{title}{'' if title[-1] in '?!.' else '.'} {cta} {' '.join(tt_tags)}"
+    # YouTube keyword tags (the hidden tags field, max 500 characters): search phrases, not hashtags
+    kws = [kw] + [t.lstrip("#") for t in spec] + (["3d animation", "blender", "blender simulation", "satisfying 3d"]
+                                                  if _is_3d(template) else ["satisfying", "bouncing balls"])
+    kws += ["physics simulation", "oddly satisfying", "satisfying video", "simulation", "sim labs"]
+    keywords, total = [], 0
+    for k in kws:
+        if k.lower() not in [x.lower() for x in keywords] and total + len(k) + 1 <= 480:
+            keywords.append(k)
+            total += len(k) + 1
+    return {"title": yt_title, "hook": title, "caption": sentence, "youtube_description": yt_desc, "keywords": keywords,
             "tiktok_caption": tt_caption[:2200], "source": source}

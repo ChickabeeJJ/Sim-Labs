@@ -95,6 +95,28 @@ def hsv_rgba(h, s, v):
     return (*lin, 1.0)
 
 
+# AgX (our view transform) rolls bright, saturated colours off towards white, so a #59c3ff ball
+# came out baby blue. Coloured materials (balls, marbles, blocks) are pushed to near-full
+# saturation and slightly darker so they stay vivid after the tone curve. Greys, whites, pale
+# tints and dark/brown props (s or v low) are left alone. Owner request 2026-12-19.
+VIVID_SAT = 0.05      # remaining (1 - s) kept: s 0.7 -> 0.985, s 0.4 -> 0.97
+VIVID_VAL = 0.72      # value multiplier for vivid colours (headroom under AgX's shoulder)
+
+
+def vivid_rgba(col):
+    """Linear RGBA -> linear RGBA with the vivid boost (no-op for neutral or dark colours)."""
+    r, g, b = [max(0.0, min(1.0, c)) for c in col[:3]]
+    srgb = [12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in (r, g, b)]
+    h, s, v = colorsys.rgb_to_hsv(*srgb)
+    if s < 0.22 or v < 0.5:
+        return tuple(col)
+    s = 1 - (1 - s) * VIVID_SAT
+    v = v * VIVID_VAL
+    r, g, b = colorsys.hsv_to_rgb(h, s, v)
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return (*lin, col[3] if len(col) > 3 else 1.0)
+
+
 # ------------------------------------------------------------------ materials
 def _inp(node, names, value):
     for n in names if isinstance(names, (list, tuple)) else [names]:
@@ -104,13 +126,16 @@ def _inp(node, names, value):
     return False
 
 
-def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color=False):
-    """kind: plastic | glossy | metal | jelly | glass | rubber | ceramic | stone | emission"""
+def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color=False, vivid=True):
+    """kind: plastic | glossy | metal | jelly | glass | rubber | ceramic | stone | emission
+    vivid: push coloured (non-grey) base colours to near-full saturation (see vivid_rgba)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
     col = hex_rgba(color) if isinstance(color, str) else color
+    if vivid and kind != "metal":
+        col = vivid_rgba(col)
     _inp(bsdf, "Base Color", col)
     presets = {
         "plastic": dict(rough=.32, metal=0, coat=.0),
@@ -140,7 +165,17 @@ def material(name, color="#ff6b6b", kind="plastic", rough=None, use_object_color
         _inp(bsdf, "Emission Strength", 4.0)
     if use_object_color:
         info = nt.nodes.new("ShaderNodeObjectInfo")
-        nt.links.new(info.outputs["Color"], bsdf.inputs["Base Color"])
+        if vivid and kind != "metal":
+            # per-object colours (gradients across a pile of balls/blocks) get the same boost
+            hs = nt.nodes.new("ShaderNodeHueSaturation")
+            # the node works on linear values: object colours are already fairly saturated
+            # there, so the darkening (sRGB value x VIVID_VAL ~ linear x VIVID_VAL^2.2) matters most
+            _inp(hs, "Saturation", 2.2)
+            _inp(hs, "Value", VIVID_VAL ** 2.2)
+            nt.links.new(info.outputs["Color"], hs.inputs["Color"])
+            nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+        else:
+            nt.links.new(info.outputs["Color"], bsdf.inputs["Base Color"])
     return m
 
 
@@ -192,11 +227,11 @@ def gradient_curve_material(name, colors, kind="glossy"):
     attr.attribute_name = "grad"
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     els = ramp.color_ramp.elements
-    els[0].color = hex_rgba(colors[0])
-    els[1].color = hex_rgba(colors[-1])
+    els[0].color = vivid_rgba(hex_rgba(colors[0]))
+    els[1].color = vivid_rgba(hex_rgba(colors[-1]))
     for i, c in enumerate(colors[1:-1], 1):
         e = els.new(i / (len(colors) - 1))
-        e.color = hex_rgba(c)
+        e.color = vivid_rgba(hex_rgba(c))
     nt.links.new(attr.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     return m
@@ -236,7 +271,7 @@ def studio(bg="#d8d9de", floor_rough=0.6, light="soft", world_strength=0.35, siz
     bpy.context.scene.collection.objects.link(cyc)
     for p in me.polygons:
         p.use_smooth = True
-    assign(cyc, material("backdrop", bg, "plastic", rough=floor_rough))
+    assign(cyc, material("backdrop", bg, "plastic", rough=floor_rough, vivid=False))
 
     world = bpy.data.worlds.new("world")
     bpy.context.scene.world = world
@@ -766,7 +801,7 @@ def dim_studio(factor=0.15):
 def burn_material(name, base_hex, start, length=45):
     """Surface that chars from `base_hex` to charcoal with glowing embers, starting at frame
     `start` (keyframed, so it renders identically in every chunk)."""
-    m = material(name, base_hex, "plastic", rough=.45)
+    m = material(name, base_hex, "plastic", rough=.45, vivid=False)
     nt = m.node_tree
     b = nt.nodes.get("Principled BSDF")
     k = nt.nodes.new("ShaderNodeValue")
@@ -810,7 +845,7 @@ def embers(obj, start, end, count=260):
     sp = bpy.context.active_object
     sp.name = "ember"
     sp.hide_render = False
-    m = material("ember", "#ff7a1a", "emission")
+    m = material("ember", "#ff7a1a", "emission", vivid=False)
     _inp(m.node_tree.nodes.get("Principled BSDF"), "Emission Strength", 18.0)
     assign(sp, m)
     ps_mod = obj.modifiers.new("embers", "PARTICLE_SYSTEM")
@@ -846,10 +881,10 @@ def liquid_material(name):
     if look == "lava":
         return lava_material(name)
     if look == "choc":
-        m = material(f"liq_{name}", col, "glossy", rough=0.22)
+        m = material(f"liq_{name}", col, "glossy", rough=0.22, vivid=False)
         _inp(m.node_tree.nodes.get("Principled BSDF"), ["Coat Weight", "Clearcoat"], 0.35)
         return m
-    return material(f"liq_{name}", col, "glossy", rough=0.12)
+    return material(f"liq_{name}", col, "glossy", rough=0.12, vivid=False)
 
 
 def fluid_domain(size, loc, frames, res=80, viscosity=None, mesh_scale=1, open_borders=True):
@@ -928,7 +963,20 @@ def glass_material(name="glass", tint="#f3fbf7", edge="#5fb894", density=22.0, r
     """Physically based float glass: refraction (IOR 1.52), clear faces and the green tint
     real soda-lime glass shows along its edges (volume absorption over the edge length)."""
     liquid_render_setup()
-    return _refractive(name, tint, edge, density, ior, rough=rough)
+    return _refractive(name, _vivid_hex(tint), edge, density, ior, rough=rough)
+
+
+def _vivid_hex(h):
+    """Coloured glass (tinted marbles) gets full saturation too, but keeps its brightness so the
+    glass stays see-through (only 15 % darker). Clear and pale tints (s < 0.22) are unchanged."""
+    if not isinstance(h, str):
+        return h
+    r, g, b = [int(h.lstrip("#")[i: i + 2], 16) / 255 for i in (0, 2, 4)]
+    hh, ss, vv = colorsys.rgb_to_hsv(r, g, b)
+    if ss < 0.22 or vv < 0.3:
+        return h
+    r, g, b = colorsys.hsv_to_rgb(hh, 1 - (1 - ss) * VIVID_SAT, vv * 0.85)
+    return "#%02x%02x%02x" % (int(round(r * 255)), int(round(g * 255)), int(round(b * 255)))
 
 
 def shatter_pane(name, X, width, height, z0, thick, impact, mat, seed=0, density=2500,
@@ -1039,7 +1087,7 @@ def swap_on_break(intact, shards, records, f0, step=0.0015):
 
 def wood_material(name, light="#d9b48a", dark="#9c6b43", scale=3.0, rough=0.42, rot=0.0):
     """Procedural wood grain (stretched noise rings) with a light clear-coat."""
-    m = material(name, light, "plastic", rough=rough)
+    m = material(name, light, "plastic", rough=rough, vivid=False)
     nt = m.node_tree
     b = nt.nodes.get("Principled BSDF")
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -1089,3 +1137,77 @@ def prism(name, outline, z0, height, bevel=0.006, loc=(0, 0, 0)):
         wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
         wn.keep_sharp = True
     return o
+
+
+def stone_material(name, base="#f1efe9", vein="#6b6863", kind="marble", scale=2.5, rough=0.18, tint_by_object=False,
+                   vein_width=0.035, detail=12.0, distortion=1.8):
+    """Polished stone with object-space texture (copies of one mesh share the same pattern).
+    kind: marble (soft distorted veins), terrazzo/terracotta (speckled clay), slate (fine grain).
+    tint_by_object: multiply the colour by the object's colour (for per-object colour drifts)."""
+    m = material(name, base, "stone", rough=rough, vivid=False)
+    nt = m.node_tree
+    b = nt.nodes.get("Principled BSDF")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (scale, scale, scale)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    if kind == "marble":
+        # thin veins where a distorted noise crosses 0.5, plus a soft cloudy layer
+        ns = nt.nodes.new("ShaderNodeTexNoise")
+        ns.inputs["Scale"].default_value = 1.3
+        ns.inputs["Detail"].default_value = detail
+        ns.inputs["Roughness"].default_value = 0.62
+        ns.inputs["Distortion"].default_value = distortion
+        nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        sub.inputs[1].default_value = 0.5
+        nt.links.new(ns.outputs["Fac"], sub.inputs[0])
+        ab = nt.nodes.new("ShaderNodeMath")
+        ab.operation = "ABSOLUTE"
+        nt.links.new(sub.outputs[0], ab.inputs[0])
+        rp.color_ramp.elements[0].position = 0.0
+        rp.color_ramp.elements[0].color = hex_rgba(vein)
+        rp.color_ramp.elements[1].position = vein_width
+        rp.color_ramp.elements[1].color = hex_rgba(base)
+        nt.links.new(ab.outputs[0], rp.inputs["Fac"])
+        cloud = nt.nodes.new("ShaderNodeTexNoise")
+        cloud.inputs["Scale"].default_value = 0.8
+        cloud.inputs["Detail"].default_value = 4.0
+        nt.links.new(mp.outputs["Vector"], cloud.inputs["Vector"])
+        soft = nt.nodes.new("ShaderNodeMix")
+        soft.data_type = "RGBA"
+        soft.blend_type = "MULTIPLY"
+        nt.links.new(cloud.outputs["Fac"], soft.inputs["Factor"])
+        soft.inputs["Factor"].default_value = 0.25
+        nt.links.new(rp.outputs["Color"], soft.inputs[6])
+        soft.inputs[7].default_value = (0.86, 0.85, 0.83, 1.0)
+        rp_out = soft.outputs[2]
+    else:
+        ns = nt.nodes.new("ShaderNodeTexNoise")
+        ns.inputs["Scale"].default_value = 40.0 if kind == "terracotta" else 18.0
+        ns.inputs["Detail"].default_value = 10.0
+        ns.inputs["Roughness"].default_value = 0.7
+        nt.links.new(mp.outputs["Vector"], ns.inputs["Vector"])
+        rp.color_ramp.elements[0].position = 0.45
+        rp.color_ramp.elements[0].color = hex_rgba(vein)
+        rp.color_ramp.elements[1].position = 0.6
+        rp.color_ramp.elements[1].color = hex_rgba(base)
+        nt.links.new(ns.outputs["Fac"], rp.inputs["Fac"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.12
+        nt.links.new(ns.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    out = rp_out if kind == "marble" else rp.outputs["Color"]
+    if tint_by_object:
+        info = nt.nodes.new("ShaderNodeObjectInfo")
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, mul.inputs[6])
+        nt.links.new(info.outputs["Color"], mul.inputs[7])
+        out = mul.outputs[2]
+    nt.links.new(out, b.inputs["Base Color"])
+    return m
