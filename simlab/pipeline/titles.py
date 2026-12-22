@@ -345,7 +345,6 @@ META = {
     "wrecking_ball": ("wrecking ball destruction", ["#destruction", "#3danimation"], "level"),
     "plinko3d": ("plinko probability", ["#plinko", "#probability"], "guess"),
     "tower_hit": ("tower destruction physics", ["#destruction", "#3danimation"], "level"),
-    "blast": ("explosion physics", ["#destruction", "#3danimation"], "level"),
     "panels": ("glass breaking simulation", ["#glassbreaking", "#destruction"], "level"),
     "liquid_types": ("liquid simulation", ["#fluidsimulation", "#liquid"], "level"),
     "liquid_pour": ("pouring liquids", ["#fluidsimulation", "#asmr"], "level"),

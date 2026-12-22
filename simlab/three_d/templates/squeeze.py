@@ -1,6 +1,10 @@
 """0% vs 100% soft: a gold/chrome/glass capsule drops onto a marble ring or a
 concrete block with a hole. Rigid stays stuck; softer ones squeeze through.
-Studio look: grey backdrop, concrete pedestal, marble, polished metal."""
+Studio look: grey backdrop, concrete pedestal, marble, polished metal.
+
+Rigged outcome (owner rule, like the trend videos): below 75 % it can never get through
+(hidden plug in each ring), 75 % is the sweet spot that squeezes through every ring, and
+100 % is too soft - it bursts on the first ring."""
 NAME = "squeeze"
 STAGE_FRAMES = 96
 
@@ -19,7 +23,8 @@ def sample_params(rng):
 
 
 def plan(P):
-    return [{"frames": STAGE_FRAMES, "label": f"{lv}% Soft", "sub": "", "level": lv}
+    # the 75 % stage gets extra time to squeeze through every ring
+    return [{"frames": STAGE_FRAMES + (12 if lv == 75 else 0), "label": f"{lv}% Soft", "sub": "", "level": lv}
             for lv in P["levels"]]
 
 
@@ -63,6 +68,14 @@ def build(P, shot, quality):
             bl.smooth(ring)
             bl.assign(ring, rmat)
             colliders.append(ring)
+            if lv < 0.749:
+                # the rig: an invisible plug in the hole, so nothing below 75 % ever gets through
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.27 + 0.03 * (n_rings - 1 - i) - 0.6 * P.get("ring_t", 0.1),
+                                                    depth=0.02, location=(0, 0, z), vertices=48)
+                plug = bpy.context.active_object
+                plug.hide_render = True
+                colliders.append(plug)
+        top_z = ped_top + 0.55 + (n_rings - 1) * 0.42
         drop_z = ped_top + 1.35 + (n_rings - 1) * 0.42 + P.get("drop_extra", 0.0)
     bl.smooth(ped)
     colliders.append(ped)
@@ -120,14 +133,27 @@ def build(P, shot, quality):
         cs = cl.collision_settings
         cs.distance_min = 0.006
         cs.use_self_collision = False
+        if abs(lv - 0.75) < 0.01:
+            # the sweet spot: extra pull so it reliably squeezes all the way through every ring
+            s.effector_weights.gravity = 2.6
         cl.point_cache.frame_start = 1
         cl.point_cache.frame_end = frames
         sub = obj.modifiers.new("smooth", "SUBSURF")
         sub.levels = 1
         sub.render_levels = 1
         sound, deform, th = "squish", True, 0.9
+    events = []
+    if lv >= 0.999 and P["obstacle"] != "hole":
+        # too soft: it bursts the moment it lands on the first ring
+        half = r + (0.16 if P["shape"] == "capsule" else 0.0)
+        fall = max(0.05, drop_z - (top_z + P.get("ring_t", 0.1)) - half)
+        t_hit = (2 * fall / 9.81) ** 0.5
+        f_b = int((t_hit + 0.06) * 30) + 1
+        bl.burst(obj, f_b, (0, 0, top_z + half * 0.6), r * 0.9, obj.active_material, count=900, speed=2.6,
+                 shard=P["material"] == "glass")
+        events += bl.burst_events((f_b - 1) / 30, kind="shatter" if P["material"] == "glass" else "squish")
     if P["obstacle"] in ("rings2", "rings3"):
-        bl.camera((P["cam_x"], -4.8, ped_top + 1.0), (0, 0, ped_top + 0.7), lens=50)
+        bl.camera((P["cam_x"], -5.3, ped_top + 1.15), (0, 0, ped_top + 0.8), lens=50)   # headroom: object on top ring clears the label
     else:
         bl.camera((P["cam_x"], -3.9, ped_top + 0.75), (0, 0, ped_top + 0.35), lens=50)
-    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": []}
+    return {"track": [obj], "sound": sound, "deform": deform, "threshold": th, "events": events}
