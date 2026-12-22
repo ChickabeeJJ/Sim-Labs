@@ -879,6 +879,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797902723662_5f441a308b7b98f8_video.mp4",
    "asset": "2d-20261223T11.mp4"
+  },
+  {
+   "slot": "2026-12-23T22:00:00+08:00",
+   "when": "2026-12-23T22:00:53+08:00",
+   "template": "escape_rings",
+   "seed": 458967505,
+   "sig": "7db11c420e6a921e",
+   "title": "Which ball breaks the most rings? (wait for it)",
+   "yt_title": "Which ball breaks the most rings? (wait for it) #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 46.25,
+   "created": "2026-12-22T12:27:23Z",
+   "tt_post_id": "6b2a6cbab467c265e103391f",
+   "post_id": "6b2a6cb845d71ff091d26b1b",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797942443177_6833ec70031a8929_video.mp4",
+   "asset": "2d-20261223T22.mp4"
   }
  ]
 }
