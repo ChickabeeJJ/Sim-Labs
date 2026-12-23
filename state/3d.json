@@ -876,6 +876,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1797956452958_8d937de4beb83923_video.mp4",
    "asset": "3d-20261224T01.mp4"
+  },
+  {
+   "slot": "2026-12-24T11:00:00+08:00",
+   "when": "2026-12-24T10:59:07+08:00",
+   "template": "merge_3d",
+   "seed": 1232824398,
+   "sig": "059872740539600f",
+   "title": "Merging materials until the glowing core",
+   "yt_title": "Merging materials until the glowing core #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 25.23,
+   "created": "2026-12-23T01:53:22Z",
+   "post_id": "6b2b2994f4431f69799d7614",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1797990802697_ae20a20802046221_video.mp4",
+   "asset": "3d-20261224T11.mp4"
   }
  ]
 }
