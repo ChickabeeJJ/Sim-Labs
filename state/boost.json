@@ -1,47 +1,49 @@
 {
- "updated": "2026-12-23T20:58:33Z",
+ "updated": "2026-12-24T19:14:48Z",
  "window_days": 28,
  "median_views": {
-  "youtube": 1170,
-  "tiktok": 155
+  "youtube": 1171.5,
+  "tiktok": 154.5
  },
  "boost": {
-  "chaos_balls": 1.39,
-  "escape_rings": 2.51,
-  "paint_ball": 1.85,
+  "chaos_balls": 1.4,
+  "escape_rings": 2.1,
+  "paint_ball": 1.86,
   "grow_ball": 1.65,
-  "ellipse_foci": 1.64,
-  "double_pendulum": 1.52,
+  "ellipse_foci": 1.65,
+  "double_pendulum": 1.53,
   "pendulum_wave": 0.96,
   "multiply_race": 1.07,
   "orbit_string": 0.78,
   "gate_multiplier": 1.02,
   "coin_vortex": 0.92,
   "color_war": 0.69,
-  "pixel_reveal": 1.09,
+  "pixel_reveal": 0.99,
   "shape_fill": 1.71,
-  "marble_music": 0.91,
+  "marble_music": 0.84,
   "plinko_chain": 1.03,
   "panels": 1.38,
-  "squeeze": 1.83,
+  "squeeze": 1.86,
   "marbles": 1.92,
   "liquid_types": 1.18,
   "bowling": 1.01,
-  "domino": 1.58,
+  "domino": 1.59,
   "cloth_res": 1.44,
   "gravity_planets": 0.87,
-  "blast": 0.87,
-  "bounce_stairs": 0.98,
-  "chain": 0.93,
-  "cuts": 1.61,
+  "blast": 0.88,
+  "bounce_stairs": 0.99,
+  "chain": 0.94,
+  "cuts": 1.65,
   "softness": 0.91,
   "color_sort": 0.81,
-  "hourglass": 1.32,
+  "hourglass": 1.33,
   "perfect_fit": 4.0,
   "plinko3d": 0.91,
-  "merge_3d": 1.27,
-  "helix_run": 1.03,
-  "ball_pit": 0.89
+  "merge_3d": 1.28,
+  "helix_run": 1.04,
+  "ball_pit": 0.89,
+  "glass_drop": 1.03,
+  "bubble_wrap": 0.91
  },
  "retired": [
   "color_war",
@@ -53,32 +55,32 @@
   "perfect_fit": {
    "n": 2,
    "rel_views": 3.87,
-   "score": 2.91,
+   "score": 2.92,
    "best": 6.0
   },
   "escape_rings": {
-   "n": 5,
+   "n": 7,
    "rel_views": 1.12,
-   "score": 1.85,
+   "score": 1.64,
    "best": 6.0
   },
   "marbles": {
    "n": 3,
    "rel_views": 1.86,
-   "score": 1.54,
-   "best": 2.33
+   "score": 1.55,
+   "best": 2.34
   },
   "paint_ball": {
    "n": 9,
    "rel_views": 1.52,
    "score": 1.51,
-   "best": 2.66
+   "best": 2.67
   },
   "squeeze": {
    "n": 3,
-   "rel_views": 1.23,
-   "score": 1.5,
-   "best": 2.75
+   "rel_views": 1.27,
+   "score": 1.51,
+   "best": 2.76
   },
   "shape_fill": {
    "n": 2,
@@ -90,19 +92,19 @@
    "n": 3,
    "rel_views": 1.01,
    "score": 1.4,
-   "best": 2.61
+   "best": 2.62
+  },
+  "cuts": {
+   "n": 4,
+   "rel_views": 1.16,
+   "score": 1.4,
+   "best": 2.78
   },
   "ellipse_foci": {
    "n": 3,
    "rel_views": 1.2,
    "score": 1.39,
-   "best": 2.41
-  },
-  "cuts": {
-   "n": 4,
-   "rel_views": 1.15,
-   "score": 1.37,
-   "best": 2.67
+   "best": 2.42
   },
   "domino": {
    "n": 2,
@@ -113,14 +115,14 @@
   "double_pendulum": {
    "n": 5,
    "rel_views": 0.95,
-   "score": 1.32,
-   "best": 3.17
+   "score": 1.33,
+   "best": 3.18
   },
   "cloth_res": {
    "n": 4,
    "rel_views": 1.15,
    "score": 1.27,
-   "best": 2.28
+   "best": 2.29
   },
   "chaos_balls": {
    "n": 4,
@@ -132,13 +134,13 @@
    "n": 4,
    "rel_views": 1.03,
    "score": 1.24,
-   "best": 2.26
+   "best": 2.27
   },
   "hourglass": {
    "n": 2,
    "rel_views": 1.31,
-   "score": 1.2,
-   "best": 1.61
+   "score": 1.21,
+   "best": 1.62
   },
   "merge_3d": {
    "n": 2,
@@ -149,14 +151,8 @@
   "liquid_types": {
    "n": 1,
    "rel_views": 1.23,
-   "score": 1.11,
+   "score": 1.12,
    "best": 1.23
-  },
-  "pixel_reveal": {
-   "n": 2,
-   "rel_views": 1.09,
-   "score": 1.06,
-   "best": 1.12
   },
   "multiply_race": {
    "n": 5,
@@ -172,21 +168,33 @@
   },
   "helix_run": {
    "n": 2,
+   "rel_views": 1.04,
+   "score": 1.02,
+   "best": 1.15
+  },
+  "glass_drop": {
+   "n": 2,
    "rel_views": 1.03,
    "score": 1.02,
-   "best": 1.14
+   "best": 1.07
   },
   "gate_multiplier": {
    "n": 4,
    "rel_views": 1.05,
    "score": 1.01,
-   "best": 1.12
+   "best": 1.13
   },
   "bowling": {
    "n": 1,
    "rel_views": 1.01,
    "score": 1.01,
    "best": 1.01
+  },
+  "pixel_reveal": {
+   "n": 4,
+   "rel_views": 0.99,
+   "score": 0.99,
+   "best": 1.12
   },
   "bounce_stairs": {
    "n": 4,
@@ -209,18 +217,12 @@
   "coin_vortex": {
    "n": 4,
    "rel_views": 0.91,
-   "score": 0.94,
-   "best": 1.03
-  },
-  "marble_music": {
-   "n": 1,
-   "rel_views": 0.88,
-   "score": 0.94,
-   "best": 0.88
+   "score": 0.95,
+   "best": 1.05
   },
   "softness": {
    "n": 2,
-   "rel_views": 0.9,
+   "rel_views": 0.91,
    "score": 0.94,
    "best": 0.96
   },
@@ -230,11 +232,23 @@
    "score": 0.94,
    "best": 0.96
   },
+  "bubble_wrap": {
+   "n": 2,
+   "rel_views": 0.91,
+   "score": 0.94,
+   "best": 0.94
+  },
   "ball_pit": {
    "n": 2,
    "rel_views": 0.89,
-   "score": 0.92,
+   "score": 0.93,
    "best": 0.93
+  },
+  "blast": {
+   "n": 4,
+   "rel_views": 0.86,
+   "score": 0.92,
+   "best": 1.01
   },
   "gravity_planets": {
    "n": 4,
@@ -242,11 +256,11 @@
    "score": 0.91,
    "best": 1.0
   },
-  "blast": {
-   "n": 4,
-   "rel_views": 0.86,
-   "score": 0.91,
-   "best": 0.99
+  "marble_music": {
+   "n": 3,
+   "rel_views": 0.84,
+   "score": 0.89,
+   "best": 0.89
   },
   "color_sort": {
    "n": 4,
