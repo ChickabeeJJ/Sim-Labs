@@ -933,6 +933,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798061058793_39d132c3c7b8d539_video.mp4",
    "asset": "3d-20261225T07.mp4"
+  },
+  {
+   "slot": "2026-12-25T19:00:00+08:00",
+   "when": "2026-12-25T18:56:10+08:00",
+   "template": "cuts",
+   "seed": 421553012,
+   "sig": "1837a8b7c8767aad",
+   "title": "63 wire cuts, then it drops (watch till the end)",
+   "yt_title": "63 wire cuts, then it drops (watch till the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 20.07,
+   "created": "2026-12-24T09:48:19Z",
+   "post_id": "6b2cea663399047d9b262ebd",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798105699982_888fc669e0f87c80_video.mp4",
+   "asset": "3d-20261225T19.mp4"
   }
  ]
 }
