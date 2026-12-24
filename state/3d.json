@@ -952,6 +952,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798105699982_888fc669e0f87c80_video.mp4",
    "asset": "3d-20261225T19.mp4"
+  },
+  {
+   "slot": "2026-12-26T01:00:00+08:00",
+   "when": "2026-12-26T00:55:12+08:00",
+   "template": "softness",
+   "seed": 63388278,
+   "sig": "64a01c38b1e84802",
+   "title": "0% softness vs 100% softness (wait for the end)",
+   "yt_title": "0% softness vs 100% softness (wait for the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 14.0,
+   "created": "2026-12-24T15:44:16Z",
+   "post_id": "6b2d3dd38913bca6034e5b79",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798127056648_ea3909534948a830_video.mp4",
+   "asset": "3d-20261226T01.mp4"
   }
  ]
 }
