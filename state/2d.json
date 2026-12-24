@@ -997,6 +997,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798114645916_bf564f59a09e82ba_video.mp4",
    "asset": "2d-20261225T22.mp4"
+  },
+  {
+   "slot": "2026-12-26T07:00:00+08:00",
+   "when": "2026-12-26T06:59:11+08:00",
+   "template": "marble_music",
+   "seed": 1767977708,
+   "sig": "cf13aef5c192b3ca",
+   "title": "This ball plays a famous song (wait for the end)",
+   "yt_title": "This ball plays a famous song (wait for the end) #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 23.97,
+   "created": "2026-12-24T21:10:19Z",
+   "post_id": "6b2d8a3e6e6724b8d29b41d7",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798146619283_c61fa112ca6e8469_video.mp4",
+   "asset": "2d-20261226T07.mp4"
   }
  ]
 }
