@@ -1,8 +1,9 @@
 {
- "count": 3,
+ "count": 4,
  "done": [
   "2026-W50",
-  "2026-W51"
+  "2026-W51",
+  "2026-W52"
  ],
  "posts": [
   {
@@ -141,6 +142,43 @@
    "key": "2026-W51",
    "post_id": "6b257c513ea7f47e079987b6",
    "status": "published"
+  },
+  {
+   "n": 4,
+   "week": "2026-W52",
+   "when": "2026-12-27T08:00:00+08:00",
+   "title": "The 23 Most Satisfying Physics Simulations This Week #4",
+   "description": "Compilation #4: the 23 best physics simulations from this week in one video - rigid bodies, soft bodies, liquids, glass and bouncing-ball experiments.\n\n00:00 #1 Wire-cutting a cube, then dropping it\n00:16 #2 1 bounce = 2 balls: can they fill the \ud83d\udc7b?\n00:35 #3 Merging materials until the glowing core\n01:00 #4 Can the ball escape 18 layers?\n01:50 #5 Can a gold capsule squeeze through the hole?\n02:06 #6 One ball duplicates every hit... watch\n02:33 #7 Shattering 31 glass balls (wait for the end)\n02:47 #8 What happens when every slot drops more balls?\n03:15 #9 1 pin vs 105 pins... wait for it\n03:32 #10 It took 51 bounces to fill the circle\n04:07 #11 0% vs 100% bounce (wait for the last one)\n04:34 #12 The most satisfying spiral funnel\n05:06 #13 Bubble wrap ASMR: wait for the roller\n05:29 #14 Wait for the picture to appear\n05:58 #15 20 balls vs 1,600 balls... wait for it\n06:14 #16 The butterfly effect, visualised\n06:45 #17 This machine sorts 36 marbles by color\n07:17 #18 9,000 particles bouncing inside an ellipse\n07:47 #19 A marble xylophone tower (guess the song)\n08:08 #20 This ball plays a famous song\n08:32 #21 What changes from 1 ball to 160 balls? (wait for it)\n08:55 #22 0% softness vs 100% softness (wait for the end)\n09:09 #23 The most satisfying perfect fit (24 pieces)\n09:27 Outro\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying",
+   "clips": [
+    "6b2a4a12d7d2fa9a11da2f3c",
+    "6b2b8fdaa4319f4eb9a7edff",
+    "6b2b2994f4431f69799d7614",
+    "6b2845def187059eda4e2196",
+    "6b26f6b88f9a3e447f3fda2b",
+    "6b272b25429cffc4c47f834f",
+    "6b28848323f1b5d3b697aa93",
+    "6b264c4ed8321da521135157",
+    "6b2aa36665efb1c18d8d3398",
+    "6b26a00d1425ae72fca887e7",
+    "6b26570b0a1d2cae0233b85a",
+    "6b27c908b986fe31bd1f4c9f",
+    "6b291fbdf2f3e36b567f8737",
+    "6b2943a714612eea9be94eed",
+    "6b27f6e8104064faf2b73ae6",
+    "6b29d192603e1716e395b9f4",
+    "6b27a72394ee42af69a24c09",
+    "6b2be3262d08d611002d5f44",
+    "6b299bd3eb5a4afd16d5285a",
+    "6b28edcf16583908d149cfb0",
+    "6b2c3c0699a39323207f683f",
+    "6b2d3dd38913bca6034e5b79",
+    "6b2bbe4ca3985af00dd0aa2c"
+   ],
+   "duration": 567.4,
+   "clips_until": "2026-12-27T08:00:00+08:00",
+   "key": "2026-W52",
+   "post_id": "6b2eb4b01e77a22a7c9e43ab",
+   "status": "scheduled"
   }
  ]
 }
