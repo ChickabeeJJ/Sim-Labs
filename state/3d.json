@@ -1009,6 +1009,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798202193942_0c50451733a9058c_video.mp4",
    "asset": "3d-20261226T22.mp4"
+  },
+  {
+   "slot": "2026-12-27T07:00:00+08:00",
+   "when": "2026-12-27T07:04:36+08:00",
+   "template": "tower_hit",
+   "seed": 1131869364,
+   "sig": "92ef23d2552108de",
+   "title": "What changes from 2 levels to 28 levels?",
+   "yt_title": "What changes from 2 levels to 28 levels? #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 18.33,
+   "created": "2026-12-25T21:39:07Z",
+   "post_id": "6b2ee27f6346e67eef84571c",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798234748095_1d3ede257b6d3478_video.mp4",
+   "asset": "3d-20261227T07.mp4"
   }
  ]
 }
