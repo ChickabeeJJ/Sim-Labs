@@ -1036,6 +1036,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798190808753_0429fd48cd75c32d_video.mp4",
    "asset": "2d-20261226T19.mp4"
+  },
+  {
+   "slot": "2026-12-27T01:00:00+08:00",
+   "when": "2026-12-27T01:01:04+08:00",
+   "template": "pendulum_wave",
+   "seed": 1933646778,
+   "sig": "8bf874eb4d101e3e",
+   "title": "Watch 18 pendulums fall in and out of sync",
+   "yt_title": "Watch 18 pendulums fall in and out of sync #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 40.43,
+   "created": "2026-12-25T15:21:54Z",
+   "tt_post_id": "6b2e8a27068fe5bc9f355139",
+   "post_id": "6b2e8a2550eeb942a1a3074b",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798212115070_cf26bf5a8fe9733d_video.mp4",
+   "asset": "2d-20261227T01.mp4"
   }
  ]
 }
