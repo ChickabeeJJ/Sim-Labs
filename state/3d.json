@@ -971,6 +971,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798127056648_ea3909534948a830_video.mp4",
    "asset": "3d-20261226T01.mp4"
+  },
+  {
+   "slot": "2026-12-26T11:00:00+08:00",
+   "when": "2026-12-26T11:02:41+08:00",
+   "template": "dragon",
+   "seed": 377772657,
+   "sig": "87c7e00b6022c016",
+   "title": "Folding a line 11 times (wait for it)",
+   "yt_title": "Folding a line 11 times (wait for it) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 14.87,
+   "created": "2026-12-25T01:36:59Z",
+   "post_id": "6b2dc8bfcbe68798abe7e703",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798162619397_a193228579ca9fe6_video.mp4",
+   "asset": "3d-20261226T11.mp4"
   }
  ]
 }
