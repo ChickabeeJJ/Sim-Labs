@@ -990,6 +990,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798162619397_a193228579ca9fe6_video.mp4",
    "asset": "3d-20261226T11.mp4"
+  },
+  {
+   "slot": "2026-12-26T22:00:00+08:00",
+   "when": "2026-12-26T22:04:26+08:00",
+   "template": "bowling",
+   "seed": 1875354621,
+   "sig": "319d997ec3297354",
+   "title": "1 pin vs 105 pins",
+   "yt_title": "1 pin vs 105 pins #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 17.5,
+   "created": "2026-12-25T12:36:33Z",
+   "post_id": "6b2e635483a6571dbb9bd3c4",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798202193942_0c50451733a9058c_video.mp4",
+   "asset": "3d-20261226T22.mp4"
   }
  ]
 }
