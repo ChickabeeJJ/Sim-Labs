@@ -1016,6 +1016,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798146619283_c61fa112ca6e8469_video.mp4",
    "asset": "2d-20261226T07.mp4"
+  },
+  {
+   "slot": "2026-12-26T19:00:00+08:00",
+   "when": "2026-12-26T19:01:36+08:00",
+   "template": "merge_drop",
+   "seed": 965820735,
+   "sig": "0221194fef36cf68",
+   "title": "Can they make the SUN? \u2600\ufe0f",
+   "yt_title": "Can they make the SUN? \u2600\ufe0f #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 32.65,
+   "created": "2026-12-25T09:26:48Z",
+   "tt_post_id": "6b2e36e7cb47147dfaa1c3ff",
+   "post_id": "6b2e36e55ddbee45b6b3ac2b",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798190808753_0429fd48cd75c32d_video.mp4",
+   "asset": "2d-20261226T19.mp4"
   }
  ]
 }
