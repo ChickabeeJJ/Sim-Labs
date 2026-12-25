@@ -143,5 +143,14 @@
   "pixel_reveal_pictures": "mine",
   "retired_templates": [
     "blast"
-  ]
+  ],
+  "guess_image": {
+    "enabled": true,
+    "_note": "Daily guess-the-image video (ball drop that forms a Pokémon) to YouTube and TikTok at local_hour, separate from the 2D/3D slots. Order and posted days: state/guess_image.json. Day 1 = start_date.",
+    "local_hour": 18,
+    "start_date": "2026-12-26",
+    "lookahead_hours": 30,
+    "title": "Guess the Image #{day} 🤔",
+    "caption": "Can you guess this image before the balls finish? 🤔 Comment your answer! New one every day. #guesstheimage #quiz #satisfying #shorts"
+  }
 }

@@ -1,0 +1,66 @@
+name: guess-image
+# Daily "Guess the Image" video (ball drop that forms a Pokemon from PokeAPI), posted once a day
+# at guess_image.local_hour (18:00 Singapore time) to YouTube and TikTok. Separate from the 2D/3D
+# slots. heartbeat.yml starts this when a day inside the lookahead window has no post yet; the cron
+# below is a backup. State (shuffled order of all 1025 Pokemon, days posted): state/guess_image.json.
+# Manual run: workflow_dispatch with dry_run=true renders without scheduling (video in the artifact).
+on:
+  schedule:
+    - cron: "41 5,9 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Render only, do not schedule"
+        type: boolean
+        default: false
+      day:
+        description: "Series day to render (empty = next open day)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: guess-image
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API || secrets.ZERNIO_API_KEY || secrets.ZERNIO_KEY || secrets.ZERNIO || secrets.ZERNIO_SECRET || secrets.API_KEY }}
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Open days
+        id: open
+        run: |
+          n=$(python -m simlab.guess_image.job open | tail -1)
+          echo "open=$n"
+          if [ "${n:-0}" -gt 0 ] || [ "${{ inputs.dry_run }}" = "true" ] || [ -n "${{ inputs.day }}" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Install
+        if: steps.open.outputs.go == 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q numpy pillow pymunk
+      - name: Render and schedule
+        if: steps.open.outputs.go == 'true'
+        run: |
+          args=""
+          [ "${{ inputs.dry_run }}" = "true" ] && args="$args --dry-run"
+          [ -n "${{ inputs.day }}" ] && args="$args --day ${{ inputs.day }}"
+          python -m simlab.guess_image.job run --out out/guess $args
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.open.outputs.go == 'true'
+        with:
+          name: guess-image-${{ github.run_id }}
+          path: out/guess/
+          retention-days: 7
+      - name: Save state
+        if: steps.open.outputs.go == 'true' && inputs.dry_run != true
+        run: ./scripts/commit_state.sh "guess-image scheduled post"
