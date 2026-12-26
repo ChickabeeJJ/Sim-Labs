@@ -1047,6 +1047,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798276958156_986e583cde8c291a_video.mp4",
    "asset": "3d-20261227T19.mp4"
+  },
+  {
+   "slot": "2026-12-28T01:00:00+08:00",
+   "when": "2026-12-28T01:04:41+08:00",
+   "template": "turntable",
+   "seed": 1042028958,
+   "sig": "dbd0090a8d85f345",
+   "title": "6 levels of spin",
+   "yt_title": "6 levels of spin #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 21.0,
+   "created": "2026-12-26T15:47:52Z",
+   "post_id": "6b2fe1ab4d356c1bff0adf3c",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798300072583_53a782f07e0b98d4_video.mp4",
+   "asset": "3d-20261228T01.mp4"
   }
  ]
 }
