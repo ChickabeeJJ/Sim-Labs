@@ -1066,6 +1066,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798300072583_53a782f07e0b98d4_video.mp4",
    "asset": "3d-20261228T01.mp4"
+  },
+  {
+   "slot": "2026-12-28T11:00:00+08:00",
+   "when": "2026-12-28T10:59:22+08:00",
+   "template": "merge_3d",
+   "seed": 510687188,
+   "sig": "280d397899c2847c",
+   "title": "Rubber + rubber = wood... can they make the CORE?",
+   "yt_title": "Rubber + rubber = wood... can they make the CORE? #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 24.23,
+   "created": "2026-12-27T03:14:52Z",
+   "post_id": "6b3082af5496d19c3f9d2ece",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798341292725_e6cf6ab71525b3e8_video.mp4",
+   "asset": "3d-20261228T11.mp4"
   }
  ]
 }
