@@ -1085,6 +1085,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798341292725_e6cf6ab71525b3e8_video.mp4",
    "asset": "3d-20261228T11.mp4"
+  },
+  {
+   "slot": "2026-12-28T22:00:00+08:00",
+   "when": "2026-12-28T22:01:01+08:00",
+   "template": "hourglass",
+   "seed": 273448432,
+   "sig": "db888a71bb9e7af0",
+   "title": "6 hourglass necks, one amount of sand (watch till the end)",
+   "yt_title": "6 hourglass necks, one amount of sand (watch till the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 27.87,
+   "created": "2026-12-27T12:36:58Z",
+   "post_id": "6b31066ef1de0102d2fdbda1",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798375018385_20b8e245f66492ca_video.mp4",
+   "asset": "3d-20261228T22.mp4"
   }
  ]
 }
