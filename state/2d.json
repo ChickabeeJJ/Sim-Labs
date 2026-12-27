@@ -1135,6 +1135,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798363208612_3ace7812e69c31b1_video.mp4",
    "asset": "2d-20261228T19.mp4"
+  },
+  {
+   "slot": "2026-12-29T01:00:00+08:00",
+   "when": "2026-12-29T00:59:39+08:00",
+   "template": "pixel_reveal",
+   "seed": 998183281,
+   "sig": "832abeadf3d6bad5",
+   "title": "Wait for the picture to appear",
+   "yt_title": "Wait for the picture to appear #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 25.78,
+   "created": "2026-12-27T15:07:06Z",
+   "post_id": "6b31299d37190c9990fe24fa",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798384027008_a40b5f15022545f9_video.mp4",
+   "asset": "2d-20261229T01.mp4"
   }
  ]
 }
