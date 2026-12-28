@@ -1123,6 +1123,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798408044256_5d5c3f46bddce82e_video.mp4",
    "asset": "3d-20261229T07.mp4"
+  },
+  {
+   "slot": "2026-12-29T19:00:00+08:00",
+   "when": "2026-12-29T19:03:31+08:00",
+   "template": "cuts",
+   "seed": 324392154,
+   "sig": "aed39477c934362c",
+   "title": "1 cut vs 63 cuts (wait for the end)",
+   "yt_title": "1 cut vs 63 cuts (wait for the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 24.23,
+   "created": "2026-12-28T09:49:26Z",
+   "post_id": "6b3230aad419596b41531c72",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798451366592_005edbf39a818790_video.mp4",
+   "asset": "3d-20261229T19.mp4"
   }
  ]
 }
