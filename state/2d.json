@@ -1173,6 +1173,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798420399874_7e1f9b99a0e207be_video.mp4",
    "asset": "2d-20261229T11.mp4"
+  },
+  {
+   "slot": "2026-12-29T22:00:00+08:00",
+   "when": "2026-12-29T21:57:16+08:00",
+   "template": "escape_rings",
+   "seed": 86725289,
+   "sig": "c59bfb50c8abdadc",
+   "title": "3 balls race through 25 spinning rings",
+   "yt_title": "3 balls race through 25 spinning rings #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 46.78,
+   "created": "2026-12-28T12:14:43Z",
+   "tt_post_id": "6b3252c0e3afe7aa53d99921",
+   "post_id": "6b3252be917f6e6c45ac6f74",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798460083741_6c3488fea75d2e3d_video.mp4",
+   "asset": "2d-20261229T22.mp4"
   }
  ]
 }
