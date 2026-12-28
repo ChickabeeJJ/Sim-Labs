@@ -1142,6 +1142,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798451366592_005edbf39a818790_video.mp4",
    "asset": "3d-20261229T19.mp4"
+  },
+  {
+   "slot": "2026-12-30T01:00:00+08:00",
+   "when": "2026-12-30T01:04:10+08:00",
+   "template": "squeeze",
+   "seed": 1048282091,
+   "sig": "ffe9373c1ed0dcc0",
+   "title": "How soft does it need to be to fit through the ring?",
+   "yt_title": "How soft does it need to be to fit through the ring? #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.4,
+   "created": "2026-12-28T15:28:59Z",
+   "post_id": "6b32803d6958d6ffcf10063d",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798471739413_9bc7e2b538624153_video.mp4",
+   "asset": "3d-20261230T01.mp4"
   }
  ]
 }
