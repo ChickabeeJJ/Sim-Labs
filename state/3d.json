@@ -1180,6 +1180,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798513867732_d537ffd30a4ba6ce_video.mp4",
    "asset": "3d-20261230T11.mp4"
+  },
+  {
+   "slot": "2026-12-30T22:00:00+08:00",
+   "when": "2026-12-30T22:00:18+08:00",
+   "template": "wrecking_ball",
+   "seed": 249659107,
+   "sig": "5ab099cc55772a8f",
+   "title": "10 bricks vs 2,000 bricks... wait for it",
+   "yt_title": "10 bricks vs 2,000 bricks... wait for it #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 18.33,
+   "created": "2026-12-29T12:28:43Z",
+   "post_id": "6b33a77ed386b170af6dbfcb",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798547324081_a9162004e8858c66_video.mp4",
+   "asset": "3d-20261230T22.mp4"
   }
  ]
 }
