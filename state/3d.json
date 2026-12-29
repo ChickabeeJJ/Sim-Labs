@@ -1161,6 +1161,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798471739413_9bc7e2b538624153_video.mp4",
    "asset": "3d-20261230T01.mp4"
+  },
+  {
+   "slot": "2026-12-30T11:00:00+08:00",
+   "when": "2026-12-30T10:55:56+08:00",
+   "template": "perfect_fit",
+   "seed": 113895988,
+   "sig": "3065b9430212478e",
+   "title": "24 wooden pieces, one perfect fit",
+   "yt_title": "24 wooden pieces, one perfect fit #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 17.9,
+   "created": "2026-12-29T03:11:07Z",
+   "post_id": "6b3324cdccff465525f46717",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798513867732_d537ffd30a4ba6ce_video.mp4",
+   "asset": "3d-20261230T11.mp4"
   }
  ]
 }
