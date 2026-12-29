@@ -1213,6 +1213,26 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798492410562_c075b253bafb46af_video.mp4",
    "asset": "2d-20261230T07.mp4"
+  },
+  {
+   "slot": "2026-12-30T19:00:00+08:00",
+   "when": "2026-12-30T19:02:01+08:00",
+   "template": "merge_drop",
+   "seed": 1069632773,
+   "sig": "ffbc5cdf28946c61",
+   "title": "Planet merge: watch until the SUN \u2600\ufe0f",
+   "yt_title": "Planet merge: watch until the SUN \u2600\ufe0f #oddlysatisfying #physics #simulation",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 35.6,
+   "created": "2026-12-29T09:09:31Z",
+   "tt_post_id": "6b3378d9d9330c2e8726feb2",
+   "post_id": "6b3378d7a5e46a60ea991f5a",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798535371719_c59020c140b921ea_video.mp4",
+   "asset": "2d-20261230T19.mp4"
   }
  ]
 }
