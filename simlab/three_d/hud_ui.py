@@ -46,6 +46,14 @@ def tracked_width(draw: ImageDraw.ImageDraw, text: str, fnt, tracking: float) ->
     return total + tracking * max(0, len(text) - 1)
 
 
+def _composite(dst: Image.Image, src: Image.Image, pos: tuple[int, int]):
+    """Alpha-composite RGBA `src` onto either RGB or RGBA `dst` at `pos`."""
+    if dst.mode == "RGBA":
+        dst.alpha_composite(src, pos)
+    else:
+        dst.paste(src, pos, src)
+
+
 def draw_tracked_text(
     img: Image.Image,
     cx: float,
@@ -77,7 +85,7 @@ def draw_tracked_text(
             sd.text((x, h_box / 2 + shadow_dy), ch, font=fnt, fill=(0, 0, 0, shadow_alpha), anchor="lm")
             x += tmp_d.textlength(ch, font=fnt) + tracking
         sh = sh.filter(ImageFilter.GaussianBlur(radius=shadow_blur))
-        img.alpha_composite(sh, (x_orig, y_orig))
+        _composite(img, sh, (x_orig, y_orig))
 
     d = ImageDraw.Draw(img, "RGBA")
     x = cx - tw / 2
@@ -114,7 +122,7 @@ def draw_soft_text(
         sd = ImageDraw.Draw(sh, "RGBA")
         sd.text((w_box / 2, h_box / 2 + shadow_dy), text, font=fnt, fill=(0, 0, 0, shadow_alpha), anchor="mm")
         sh = sh.filter(ImageFilter.GaussianBlur(radius=shadow_blur))
-        img.alpha_composite(sh, (x_orig, y_orig))
+        _composite(img, sh, (x_orig, y_orig))
 
     d = ImageDraw.Draw(img, "RGBA")
     if outline:
@@ -181,7 +189,6 @@ def draw_glass_pill(
         r_dot = 7
         dx = pad + pad_x + r_dot
         dy = pad + ph / 2
-        # Subtle glow halo around accent dot
         gd.ellipse((dx - r_dot - 3, dy - r_dot - 3, dx + r_dot + 3, dy + r_dot + 3),
                    fill=(accent[0], accent[1], accent[2], int(75 * alpha)))
         gd.ellipse((dx - r_dot, dy - r_dot, dx + r_dot, dy + r_dot),
@@ -197,7 +204,7 @@ def draw_glass_pill(
         gd.text((tx_start, pad + ph / 2), txt, font=fnt, fill=txt_col, anchor="lm")
 
     layer.alpha_composite(glass)
-    img.alpha_composite(layer, (int(cx - (pw + pad * 2) / 2), int(cy - (ph + pad * 2) / 2)))
+    _composite(img, layer, (int(cx - (pw + pad * 2) / 2), int(cy - (ph + pad * 2) / 2)))
 
 
 def draw_segmented_progress(
