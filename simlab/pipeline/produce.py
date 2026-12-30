@@ -56,7 +56,8 @@ def slot_time(slot_hour_local: dt.datetime, kind):
 
 def slot_kind(cand):
     """Which kind ('2d'/'3d') a local slot hour gets, or None if no video is posted then.
-    With post_slots_local the daily slots alternate 2D, 3D, 2D, ... continuing across days."""
+    Supports `post_slots_pattern` (e.g. ['3d','3d','3d','2d','3d','3d'] for 3D-heavy schedules)
+    and falls back to strict 2D/3D alternation when no pattern is configured."""
     hours = CFG.get("post_slots_local")
     if hours:
         hours = sorted(hours)
@@ -64,24 +65,36 @@ def slot_kind(cand):
         if since:
             anchor = dt.datetime.fromisoformat(since).astimezone(cand.tzinfo)
             if cand < anchor:
-                # before the switch the old slot list applies (its kinds are already scheduled)
+                # before the switch the previous slot list applies (already scheduled)
                 old = sorted(CFG.get("post_slots_prev") or hours)
                 if cand.hour not in old:
                     return None
+                prev_since = CFG.get("post_slots_prev_since")
+                if prev_since:
+                    p_anchor = dt.datetime.fromisoformat(prev_since).astimezone(cand.tzinfo)
+                    idx = ((cand.date() - p_anchor.date()).days * len(old) + old.index(cand.hour)
+                           - old.index(p_anchor.hour))
+                    first = CFG.get("post_slots_prev_anchor_kind", "3d")
+                    other = "2d" if first == "3d" else "3d"
+                    return first if idx % 2 == 0 else other
                 idx = cand.date().toordinal() * len(old) + old.index(cand.hour)
                 return "3d" if idx % 2 == 0 else "2d"
             if cand.hour not in hours:
                 return None
-            # count slots from the anchor so the feed alternates 2D/3D strictly, also across midnight
-            # and with an odd number of slots a day
             idx = ((cand.date() - anchor.date()).days * len(hours) + hours.index(cand.hour)
                    - hours.index(anchor.hour))
+            pat = CFG.get("post_slots_pattern")
+            if pat:
+                return pat[idx % len(pat)]
             first = CFG.get("post_slots_anchor_kind", "3d")
             other = "2d" if first == "3d" else "3d"
             return first if idx % 2 == 0 else other
         if cand.hour not in hours:
             return None
+        pat = CFG.get("post_slots_pattern")
         idx = cand.date().toordinal() * len(hours) + hours.index(cand.hour)
+        if pat:
+            return pat[idx % len(pat)]
         return "3d" if idx % 2 == 0 else "2d"
     kh = CFG.get("kind_local_hours")
     if kh:
@@ -136,16 +149,22 @@ COSMETIC = {"palette", "bg", "hue0", "hue_span", "color", "timbre", "scale", "ro
             "color_by", "hue_step", "spin", "twist"}
 
 
-def signature(template, params):
+def signature(template, params, mod=None):
     """Structural fingerprint of a video: everything except colours/camera/sound.
+    Templates may define `fingerprint(params)` to pin exact structural dimensions (ignoring random seeds).
     Numbers are bucketed (2 significant figures) so near-identical variations count as repeats."""
     def q(v):
         if isinstance(v, float):
             return float(f"{v:.2g}")
         if isinstance(v, list):
             return [q(x) for x in v]
+        if isinstance(v, dict):
+            return {k: q(val) for k, val in sorted(v.items())}
         return v
-    core = {k: q(v) for k, v in sorted(params.items()) if k not in COSMETIC}
+    if mod is not None and hasattr(mod, "fingerprint"):
+        core = q(mod.fingerprint(params))
+    else:
+        core = {k: q(v) for k, v in sorted(params.items()) if k not in COSMETIC}
     return hashlib.sha256(json.dumps([template, core], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
@@ -181,22 +200,27 @@ def boosts():
         b = json.loads(p.read_text()).get("boost", {})
     except Exception:
         b = {}
-    return {k: max(0.4, min(4.0, float(v))) for k, v in b.items()}
+    return {k: max(0.3, min(5.0, float(v))) for k, v in b.items()}
 
 
 def retired():
-    """Templates retired by scripts/perf_boost.py after repeated weak videos (state/retired.json).
+    """Templates retired by scripts/perf_boost.py after repeated weak videos (state/retired.json)
+    or explicitly listed in config.json retired_templates.
     An entry with "keep": true is ignored (owner override)."""
+    out = set(CFG.get("retired_templates") or [])
     try:
         r = json.loads((STATE / "retired.json").read_text())
     except Exception:
-        return set()
-    return {t for t, v in r.items() if not (isinstance(v, dict) and v.get("keep"))}
+        r = {}
+    out |= {t for t, v in r.items() if not (isinstance(v, dict) and v.get("keep"))}
+    return out
 
 
 def blocked_templates(slot, b, base_hours=NO_REPEAT_HOURS):
     """Templates that ran too recently for this slot. Proven winners may come back sooner:
-    a boost of 2 or more halves the gap (48 h -> 24 h)."""
+    boost >= 2.0 halves the gap (48 h -> 24 h), boost >= 3.0 allows 16 h, and config
+    `template_repeat_hours` lets flagship series (e.g. pokemon_press) run daily."""
+    overrides = CFG.get("template_repeat_hours") or {}
     out = set()
     for k in ("2d", "3d"):
         for p in load_state(k)["posts"]:
@@ -205,7 +229,9 @@ def blocked_templates(slot, b, base_hours=NO_REPEAT_HOURS):
                 d = abs((dt.datetime.fromisoformat(p["slot"]) - slot).total_seconds()) / 3600
             except Exception:
                 continue
-            if d < base_hours / min(2.0, max(1.0, b.get(t, 1.0))):
+            bh = min(base_hours, float(overrides.get(t, base_hours)))
+            div = min(3.0, max(1.0, b.get(t, 1.0)))
+            if d < max(10.0, bh / div):
                 out.add(t)
     return out
 
@@ -267,7 +293,7 @@ def cmd_next(a):
     for k in range(60):
         s_k = (seed + k * 1_000_003) % (2 ** 31)
         cand = mod.sample_params(np.random.default_rng(s_k))
-        if signature(template, cand) in used and k < 59:
+        if signature(template, cand, mod) in used and k < 59:
             continue
         if kind == "2d":
             ok, f = base.preflight(template, cand, s_k)
@@ -282,7 +308,7 @@ def cmd_next(a):
     youtube, tiktok = platforms_for(slot.hour)
     job = {"kind": kind, "slot": slot.isoformat(), "when": when.isoformat(timespec="seconds"),
            "template": template, "seed": int(seed2), "params": params, "preflight": facts, "tiktok": tiktok, "youtube": youtube,
-           "sig": signature(template, params)}
+           "sig": signature(template, params, mod)}
     Path(a.job).write_text(json.dumps(job, indent=1, default=str))
     print(json.dumps({k: job[k] for k in ("kind", "slot", "when", "template", "tiktok")}))
     gh = os.environ.get("GITHUB_OUTPUT")

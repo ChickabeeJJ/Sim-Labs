@@ -3,6 +3,29 @@
 Each bi-weekly review reads this first, judges the open experiments against the metric named,
 keeps what worked and reverts what did not, then adds its own entries. Newest at the top.
 
+## 2026-12-30 (owner request) - 3D-first 6/day schedule, kill pixel_reveal, Pokemon vs Hydraulic Press, 3 new viral 3D templates
+
+Data (YouTube `@Sim-labz` + `state/boost.json`, 30 Dec): 67 subs, 121 videos, 149K total views, median 1,132 views YT / 150 TT.
+Top Shorts: `merge_drop` 12K; `perfect_fit` 7K, 6.2K, 4.1K; `cuts` 3.8K, 3.2K, 2.9K; `double_pendulum` 3.7K;
+`merge_3d` 2.8K; `shape_fill` 2.6K; `softness` 2.4K; `dragon` 2.3K; `gravity_planets` 2.2K; `marbles` 2.1K.
+Weakest: `brick_breaker` (77-91 views, score 0.68), `marble_music` (score 0.89 despite weight 5),
+`pixel_reveal` (887-1.3K, non-Pokemon ball picture), `marble_xylophone` (score 0.94 despite weight 4).
+
+14. **3D-first 6 main slots/day (5 3D + 1 elite 2D)** from 31 Dec 22:00 SGT (`[1, 6, 10, 15, 19, 22]` SGT,
+    pattern `["3d","3d","3d","2d","3d","3d"]`), plus daily Pokemon `guess_image` at 18:00 SGT (7 uploads/day).
+    Retires `pixel_reveal` (keeps Pokemon `guess_image`) and `brick_breaker`; boosts winners up to 5.0x.
+15. **New flagship 3D template `pokemon_press`** (`simlab/three_d/templates/pokemon_press.py` + `poke_models.py` + `assets/pokemon_3d_index.json`):
+    inspired by 17M-21M-view 3DCG Pokemon vs Hydraulic Press Shorts — imports real 3D `.glb` Pokemon models
+    from `Pokemon-3D-api/assets` (971 direct GLBs across Gen 1-9 + 56 Mega Evolution swaps, with PokeAPI
+    metadata & artwork fallback covering all 1,025 Pokemon) using lore-accurate species/type abilities
+    (Dig, Transform counter-press, Self-Destruct/Explosion, Phantom Force, Thunderbolt, Inflate, Flamethrower,
+    Ice Beam, Hydro Pump, Solar Beam, Teleport, Magnet Rise, Counter, Iron Defense, Psychic, Rest, Mega Evolution)
+    with 8 new procedural SFX voices in `audio.py` and custom Shorts overlays in `assemble.py`.
+16. **Three new high-variety viral 3D templates** (`weight_drop`, `shape_sorter`, `crusher_mill`) + enabled
+    previously idle viral 3D templates (`multiply_shape`, `step_climber`, `coil_posts`, `soft_pipe`,
+    `oval_notes`, `zoom_steps`, `zoom_rings`) + structural `fingerprint()` uniqueness in `produce.py`.
+    Metric: channel median views and share of Shorts hitting 5K-10K+ views over the next 14 days.
+
 ## 2026-12-19 (owner request) - post winners more, retire losers, vivid colours, hourglass fix
 
 Data (YouTube, Zernio, 19 Dec 01:30 UTC, 56 videos): median ~1,100 views for regularly scheduled

@@ -27,5 +27,23 @@
    0.05
   ],
   "views": "YouTube 56 after a day (others had 800+ by then), TikTok 133"
+ },
+ "pixel_reveal": {
+  "since": "2026-12-30",
+  "kind": "2d",
+  "reason": "owner request: kill non-Pokemon image-with-balls format (keep Pokemon guess_image)",
+  "rel_views": [
+   0.93
+  ],
+  "views": "YouTube 887-1.3K (score 0.97, n=6); replaced by 3D-first viral lineup"
+ },
+ "brick_breaker": {
+  "since": "2026-12-30",
+  "kind": "2d",
+  "reason": "channel audit: lowest-scoring active template (score 0.68)",
+  "rel_views": [
+   0.51
+  ],
+  "views": "YouTube 77 and 91 views"
  }
 }

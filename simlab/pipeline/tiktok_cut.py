@@ -14,7 +14,7 @@ from pathlib import Path
 HEAD, TAIL = 4.0, 7.0          # seconds kept at 1x at the start and the end
 TARGET = 26.0                  # aim for this total length
 MAX_SPEED = 2.5
-NO_RAMP = {"marble_music", "marble_xylophone"}     # music plays at its true tempo
+NO_RAMP = {"marble_music", "marble_xylophone", "pokemon_press", "shape_sorter"}     # preserve comedic/musical timing
 
 
 def _dur(p):

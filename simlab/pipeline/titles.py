@@ -231,6 +231,35 @@ def offline(template, f, rng):
         T += [f"Same sand: {nk[0]} mm neck vs {nk[-1]} mm neck", f"{nk[0]} mm neck: {ts[0]}. {nk[-1]} mm: {ts[-1]}",
               "How long does an hourglass take? Watch the neck", f"From {ts[0]} to {ts[-1]}: only the neck changes",
               f"{len(nk)} hourglass necks, one amount of sand"]
+    elif template == "pokemon_press":
+        fin = f.get("finale", "Mewtwo")
+        tons = f.get("tonnage", 500)
+        pks = f.get("pokemon") or ["Diglett", fin]
+        T += [f"Pokémon vs {tons}-Ton Hydraulic Press (wait for {fin})",
+              f"Can {pks[0]} & {fin} stop a {tons}-Ton Press?",
+              f"Pokémon vs Hydraulic Press — wait for {fin} 💥",
+              f"{len(pks)} Pokémon vs {tons}-Ton Hydraulic Press",
+              f"Who survives the {tons}-Ton Press? ({fin} finale)"]
+    elif template == "weight_drop":
+        ws = f.get("weights") or ["100 g", "100 Tons"]
+        st = f.get("structure", "glass bridge")
+        art = "" if st.endswith("s") else "a "
+        T += [f"{ws[0]} vs {ws[-1]} on {art}{st}",
+              f"{ws[0]} to {ws[-1]} vs {art}{st} (wait for the end)",
+              f"Can {art}{st} survive {ws[-1]}?",
+              f"Dropping {ws[0]} vs {ws[-1]} onto {art}{st}"]
+    elif template == "shape_sorter":
+        n, sh = f.get("pieces", 12), f.get("shape", "blocks")
+        T += [f"{n} {sh} lock in until zero gap is left",
+              f"Every piece clicks flush (wait for the GOLD one)",
+              f"{n} {sh}, one perfect fit",
+              f"Watch {n} {sh} seal the slot shut"]
+    elif template == "crusher_mill":
+        fin = f.get("finale", "DIAMOND")
+        T += [f"Industrial Shredder vs Everything (wait for {fin})",
+              f"Can {fin} jam a steel shredder?",
+              f"Shredder vs 4 materials — {fin} broke it",
+              f"What happens when {fin} hits the shredder?"]
     elif template == "harmonograph":
         T += [f"Two pendulums drawing at a {f['ratio']} ratio", "A pendulum drew this", "Harmonograph art from pure physics",
               "What two swinging pendulums can draw"]
@@ -387,6 +416,10 @@ META = {
     "zoom_marble": ("infinite zoom", ["#infinitezoom", "#fractal"], "loop"),
     "zoom_steps": ("infinite zoom", ["#infinitezoom", "#blocks"], "loop"),
     "zoom_rings": ("infinite zoom", ["#infinitezoom", "#loop"], "loop"),
+    "pokemon_press": ("pokemon vs hydraulic press", ["#pokemon", "#hydraulicpress", "#3danimation"], "pokemon"),
+    "weight_drop": ("weight test physics", ["#weighttest", "#destruction", "#3danimation"], "level"),
+    "shape_sorter": ("perfect fit 3d", ["#perfectfit", "#oddlysatisfying", "#3danimation"], "loop"),
+    "crusher_mill": ("shredder simulation", ["#shredder", "#crusher", "#asmr"], "guess"),
 }
 CTA = {
     "race": ["Which side were you rooting for?", "Did you pick the winner?", "Which rule would you bet on?"],
@@ -394,6 +427,9 @@ CTA = {
     "level": ["Which level was the most satisfying?", "Which one would you watch again?", "Which stage got you?"],
     "cut": ["What should we cut next?", "Which cut was the most satisfying?"],
     "loop": ["How many times did you watch it?", "Which moment was the most satisfying?"],
+    "pokemon": ["Which Pokémon should face the hydraulic press next? Comment below!",
+                "Who could stop a 1,000-ton press? Comment your pick!",
+                "Did your favorite Pokémon survive? Comment who's next!"],
 }
 CORE_TAGS = ["#physics", "#simulation", "#satisfying"]
 

@@ -45,18 +45,18 @@ DAYS = 28
 # medians and the scores. Added 2026-12-15 (docs/experiments.md).
 MIN_VIEWS = 20
 THROTTLED_FRAC = 0.15
-REL_CAP = 6.0
-PRIOR = 1.0
-EXPONENT = 1.5
-BOOST_MIN, BOOST_MAX = 0.4, 4.0
+REL_CAP = 8.0
+PRIOR = 0.8
+EXPONENT = 1.7
+BOOST_MIN, BOOST_MAX = 0.3, 5.0
 # retirement
 MATURE_H = 48
 BURST_MIN = 90
-UNDER = 0.5          # under 50 % of the median = underperforming
+UNDER = 0.55         # under 55 % of the median = underperforming
 STREAK = 3           # ... this many judged videos in a row
-UNDER_HARD = 0.3     # or 2 in a row under 30 %
+UNDER_HARD = 0.35    # or 2 in a row under 35 %
 STREAK_HARD = 2
-MIN_ACTIVE = 8
+MIN_ACTIVE = 5
 DIP_WINDOW_H = 12
 
 

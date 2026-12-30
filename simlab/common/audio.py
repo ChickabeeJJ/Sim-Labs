@@ -274,16 +274,132 @@ def v_pour(rng, pitch=None, intensity=1.0):
     return y * (0.3 + 0.7 * intensity)
 
 
+def v_zap(rng, pitch=None, intensity=1.0):
+    """Electric arc / Thunderbolt crackle: buzz + rapid snapping sparks."""
+    dur = 0.55 + 0.35 * intensity
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or rng.uniform(110, 180)
+    buzz = np.tanh(3.5 * np.sin(2 * np.pi * f0 * t + 4.0 * np.sin(2 * np.pi * 38 * t)))
+    crackle = _bp(_noise(n, rng), 1800, 9500)
+    gate = (rng.random(n) > 0.985).astype(np.float64)
+    sparks = np.convolve(gate, np.exp(-np.arange(int(0.012 * SR)) / (0.002 * SR)), mode="same")
+    env = np.clip(t / 0.008, 0, 1) * np.exp(-t / (0.22 + 0.2 * intensity))
+    y = (0.38 * _bp(buzz, 140, 3200) + 0.9 * crackle * (0.25 + 1.8 * sparks)) * env
+    return y * (0.4 + 0.6 * intensity)
+
+
+def v_flame(rng, pitch=None, intensity=1.0):
+    """Flamethrower / magma roar: sweeping resonant noise with crackle."""
+    dur = 0.85 + 0.35 * intensity
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    roar = _swept_bp(_noise(n, rng), 260, 1100, q=1.4, segs=12)
+    sub = _lp(_noise(n, rng), 220) * (0.7 + 0.3 * np.sin(2 * np.pi * 11 * t))
+    env = np.clip(t / 0.06, 0, 1) * np.clip((dur - t) / 0.25, 0, 1)
+    y = (roar * 0.9 + sub * 0.7) * env
+    return y * (0.4 + 0.6 * intensity)
+
+
+def v_psychic(rng, pitch=None, intensity=1.0):
+    """Telekinetic barrier / Psychic pulse: shimmering detuned harmonics + sub hum."""
+    dur = 0.9 + 0.3 * intensity
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or 220.0
+    vib = 1.0 + 0.025 * np.sin(2 * np.pi * 7.5 * t)
+    ph = np.cumsum(2 * np.pi * f0 * vib / SR)
+    y = 0.5 * np.sin(ph) + 0.35 * np.sin(ph * 1.502) + 0.28 * np.sin(ph * 2.005) + 0.2 * np.sin(ph * 3.01)
+    y += 0.3 * np.sin(2 * np.pi * (f0 * 0.5) * t)
+    env = np.clip(t / 0.08, 0, 1) * np.clip((dur - t) / 0.28, 0, 1)
+    return y * env * (0.4 + 0.6 * intensity)
+
+
+def v_freeze(rng, pitch=None, intensity=1.0):
+    """Ice crystallisation: high crystalline shimmer cascade + crisp frost crack."""
+    dur = 0.8
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    f0 = pitch or 1800.0
+    for k in range(10):
+        s0 = int(k * 0.045 * SR)
+        m = min(n - s0, int(0.32 * SR))
+        if m <= 0:
+            continue
+        tt = np.arange(m) / SR
+        fk = f0 * (1.0 + 0.14 * k) * rng.uniform(0.98, 1.02)
+        y[s0:s0 + m] += (np.sin(2 * np.pi * fk * tt) + 0.4 * np.sin(2 * np.pi * fk * 2.71 * tt)) * np.exp(-tt / 0.09)
+    frost = _hp(_noise(n, rng), 4500) * np.exp(-t / 0.18) * 0.35
+    return (y * 0.45 + frost) * (0.35 + 0.65 * intensity)
+
+
+def v_boom(rng, pitch=None, intensity=1.0):
+    """Heavy explosion / hydraulic overload impact: sub drop + transient punch."""
+    dur = 0.95
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or 115.0
+    freq = f0 * np.exp(-t / 0.14) + 28.0
+    sub = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t / 0.28)
+    blast = _lp(_noise(n, rng), 1400) * np.exp(-t / 0.16)
+    snap = _bp(_noise(int(0.03 * SR), rng), 800, 4500) * _env(int(0.03 * SR), 0.001, 0.01)
+    y = np.tanh((sub * 1.4 + blast * 0.9) * 1.6)
+    y[:len(snap)] += snap * 0.9
+    return y * (0.45 + 0.55 * intensity)
+
+
+def v_teleport(rng, pitch=None, intensity=1.0):
+    """Fast psychic/ghost warp blink: sweeping sine chirp + airy shimmer."""
+    dur = 0.38
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or 340.0
+    f = f0 * (1.0 + 4.5 * (t / dur) ** 1.6)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / dur)
+    y += 0.35 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / SR) * np.sin(np.pi * t / dur)
+    return y * (0.4 + 0.6 * intensity)
+
+
+def v_hydraulic(rng, pitch=None, intensity=1.0):
+    """Industrial hydraulic press descent servo hum + subtle pneumatic hiss."""
+    dur = 0.95
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or 68.0
+    hum = 0.55 * np.sin(2 * np.pi * f0 * t) + 0.3 * np.sin(2 * np.pi * f0 * 2.0 * t) + 0.15 * np.sin(2 * np.pi * f0 * 3.0 * t)
+    hiss = _bp(_noise(n, rng), 1200, 4200) * 0.22
+    env = np.clip(t / 0.08, 0, 1) * np.clip((dur - t) / 0.14, 0, 1)
+    return (hum + hiss) * env * (0.3 + 0.7 * intensity)
+
+
+def v_crunch(rng, pitch=None, intensity=1.0):
+    """Satisfying layered mechanical crunch / crush (rollers, wood, brittle stone)."""
+    dur = 0.42
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = _bp(_noise(n, rng), 350, 3800) * np.exp(-t / 0.09)
+    for _ in range(int(6 + 10 * intensity)):
+        s0 = int(rng.uniform(0, 0.22) * SR)
+        m = min(n - s0, int(0.025 * SR))
+        if m > 4:
+            y[s0:s0 + m] += _bp(_noise(m, rng), 900, 6000) * _env(m, 0.0005, 0.006) * 1.4
+    return y * (0.35 + 0.65 * intensity)
+
+
 VOICES = {
     "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
     "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "bubble": v_bubble, "shatter": v_shatter,
     "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick, "splash": v_splash, "pour": v_pour,
+    "zap": v_zap, "flame": v_flame, "psychic": v_psychic, "freeze": v_freeze, "boom": v_boom,
+    "teleport": v_teleport, "hydraulic": v_hydraulic, "crunch": v_crunch,
 }
 
 
 LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "bubble": .75, "shatter": .6, "whoosh": .4, "glass": .45,
         "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6,
-        "splash": .8, "pour": .45}
+        "splash": .8, "pour": .45, "zap": .75, "flame": .7, "psychic": .7, "freeze": .75,
+        "boom": .9, "teleport": .75, "hydraulic": .45, "crunch": .75}
 
 
 # --------------------------------------------------------------------------- beds

@@ -20,7 +20,8 @@ TEMPLATES_3D = ["cuts", "softness", "dragon", "domino", "marbles", "cloth_res", 
                 "gravity_planets", "bounce_stairs", "friction_ramp", "bowling", "ball_pit", "wrecking_ball", "plinko3d", "tower_hit", "panels", "liquid_types", "liquid_pour", "liquid_sieve", "dam_break", "vortex_bowl", "wind_flag", "balloon", "trampoline", "hourglass", "drop_height", "chain", "cradle", "pendulum_wave3d", "turntable", "catapult", "stairs_cascade", "shape_race", "ski_jump", "perfect_fit", "glass_drop",
                 "merge_3d", "gear_chain", "domino_grow", "marble_xylophone", "helix_run", "bubble_wrap", "marble_fill",
                 "multiply_shape", "coil_posts", "oval_notes", "step_climber", "soft_pipe",
-                "zoom_marble", "zoom_steps", "zoom_rings"]
+                "zoom_marble", "zoom_steps", "zoom_rings",
+                "pokemon_press", "weight_drop", "shape_sorter", "crusher_mill"]
 FPS = 30
 
 
@@ -125,6 +126,8 @@ def assemble(name, P, work_dir, out_dir, seed=0):
     vw = video.VideoWriter(silent, 1080, 1920, FPS, crf=17)
     events = []
     t_shot = 0.0
+    mod = load(name)
+    overlay_fn = getattr(mod, "overlay", None)
     for i, s in enumerate(shots):
         n_vis = s["frames"] - s.get("skip", 0)
         # a seamless loop renders one period and plays it `repeat` times
@@ -134,7 +137,10 @@ def assemble(name, P, work_dir, out_dir, seed=0):
                 if fi >= n_vis:
                     break
                 img = Image.fromarray(np.array(arr))
-                for text, y, size in hud_for(name, P, s, (r * n_vis + fi) / FPS):
+                t_in = (r * n_vis + fi) / FPS
+                if overlay_fn is not None:
+                    img = overlay_fn(img, P, s, t_in) or img
+                for text, y, size in hud_for(name, P, s, t_in):
                     _draw_text(img, text, y, size, s.get("dark") if s.get("dark") is not None else dark)
                 vw.write(np.asarray(img))
         for r in range(rep):
