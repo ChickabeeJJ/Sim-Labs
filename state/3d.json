@@ -1218,6 +1218,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798582634850_74b8b89213bc194d_video.mp4",
    "asset": "3d-20261231T07.mp4"
+  },
+  {
+   "slot": "2026-12-31T19:00:00+08:00",
+   "when": "2026-12-31T19:01:21+08:00",
+   "template": "perfect_fit",
+   "seed": 598126060,
+   "sig": "c39fe3a3d23f4001",
+   "title": "21 rose-wood pieces drop until the hole is gone",
+   "yt_title": "21 rose-wood pieces drop until the hole is gone #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.0,
+   "created": "2026-12-30T10:39:08Z",
+   "post_id": "6b34df508b7ede45714e4666",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798627148872_b25ddec1979b34bb_video.mp4",
+   "asset": "3d-20261231T19.mp4"
   }
  ]
 }
