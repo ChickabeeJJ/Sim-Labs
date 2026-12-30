@@ -1,0 +1,39 @@
+{
+  "template": "pokemon_press",
+  "kind": "3d",
+  "params": {
+    "lineup": [
+      76,
+      25,
+      6,
+      376
+    ],
+    "studio": 0,
+    "bg": "#7b9eb0",
+    "seed": 30804588,
+    "cam_side": -0.09858069631831234,
+    "tonnage": 500
+  },
+  "seed": 11,
+  "facts": {
+    "pokemon": [
+      "Golem",
+      "Pikachu",
+      "Charizard",
+      "Metagross"
+    ],
+    "stages": [
+      "Golem",
+      "Pikachu",
+      "Charizard",
+      "Metagross"
+    ],
+    "finale": "Metagross",
+    "tonnage": 500,
+    "topic": "Pokemon vs Hydraulic Press",
+    "duration": 21.6,
+    "events": 28,
+    "render_seconds": 15970.2,
+    "per_frame_s": 24.7
+  }
+}

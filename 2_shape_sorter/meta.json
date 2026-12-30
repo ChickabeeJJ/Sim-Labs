@@ -1,0 +1,52 @@
+{
+  "template": "shape_sorter",
+  "kind": "3d",
+  "params": {
+    "boards": [
+      {
+        "mode": "ring_pit",
+        "theme": "rosewood_brass",
+        "count": 10
+      },
+      {
+        "mode": "zipper_slot",
+        "theme": "marble_gold",
+        "count": 10
+      },
+      {
+        "mode": "hex_hive",
+        "theme": "terracotta_oak",
+        "count": 12
+      }
+    ],
+    "mode": "hex_hive",
+    "theme": "obsidian_neon",
+    "count": 15,
+    "gap_s": 0.393459010323901,
+    "cam_side": -0.2651108686981456,
+    "root": 293.66,
+    "seed": 856463463
+  },
+  "seed": 9,
+  "facts": {
+    "mode": "ring_pit",
+    "boards": [
+      "Ring Pit",
+      "Zipper Slot",
+      "Hex Hive"
+    ],
+    "stages": [
+      "Ring Pit",
+      "Zipper Slot",
+      "Hex Hive"
+    ],
+    "pieces": 32,
+    "look": "rosewood brass",
+    "shape": "ring wedges",
+    "topic": "3-board perfect fit geometry",
+    "duration": 18.4,
+    "events": 66,
+    "render_seconds": 13942.7,
+    "per_frame_s": 25.42
+  }
+}

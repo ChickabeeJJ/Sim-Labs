@@ -1,0 +1,47 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "pokemon_press",
+  "seed": 11,
+  "params": {
+   "lineup": [
+    76,
+    25,
+    6,
+    376
+   ],
+   "studio": 0,
+   "bg": "#7b9eb0",
+   "seed": 30804588,
+   "cam_side": -0.09858069631831234,
+   "tonnage": 500
+  },
+  "quality": "final",
+  "idx": 0,
+  "chunk": 45
+ },
+ "ok": true,
+ "facts": {
+  "pokemon": [
+   "Golem",
+   "Pikachu",
+   "Charizard",
+   "Metagross"
+  ],
+  "stages": [
+   "Golem",
+   "Pikachu",
+   "Charizard",
+   "Metagross"
+  ],
+  "finale": "Metagross",
+  "tonnage": 500,
+  "topic": "Pokemon vs Hydraulic Press",
+  "duration": 21.6,
+  "events": 28,
+  "render_seconds": 15970.2,
+  "per_frame_s": 24.7
+ },
+ "title": "4 Pok\u00e9mon vs 500-Ton Hydraulic Press #3d #blender #satisfying",
+ "title_source": "offline"
+}

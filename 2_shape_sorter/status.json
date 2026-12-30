@@ -1,0 +1,60 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "shape_sorter",
+  "seed": 9,
+  "params": {
+   "boards": [
+    {
+     "mode": "ring_pit",
+     "theme": "rosewood_brass",
+     "count": 10
+    },
+    {
+     "mode": "zipper_slot",
+     "theme": "marble_gold",
+     "count": 10
+    },
+    {
+     "mode": "hex_hive",
+     "theme": "terracotta_oak",
+     "count": 12
+    }
+   ],
+   "mode": "hex_hive",
+   "theme": "obsidian_neon",
+   "count": 15,
+   "gap_s": 0.393459010323901,
+   "cam_side": -0.2651108686981456,
+   "root": 293.66,
+   "seed": 856463463
+  },
+  "quality": "final",
+  "idx": 2,
+  "chunk": 45
+ },
+ "ok": true,
+ "facts": {
+  "mode": "ring_pit",
+  "boards": [
+   "Ring Pit",
+   "Zipper Slot",
+   "Hex Hive"
+  ],
+  "stages": [
+   "Ring Pit",
+   "Zipper Slot",
+   "Hex Hive"
+  ],
+  "pieces": 32,
+  "look": "rosewood brass",
+  "shape": "ring wedges",
+  "topic": "3-board perfect fit geometry",
+  "duration": 18.4,
+  "events": 66,
+  "render_seconds": 13942.7,
+  "per_frame_s": 25.42
+ },
+ "title": "Watch 32 ring wedges seal the slot shut #3d #blender #satisfying",
+ "title_source": "offline"
+}

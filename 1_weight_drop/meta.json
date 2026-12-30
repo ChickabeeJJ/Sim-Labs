@@ -1,0 +1,44 @@
+{
+  "template": "weight_drop",
+  "kind": "3d",
+  "params": {
+    "scale_idx": 2,
+    "weights": [
+      "50 g",
+      "5 kg",
+      "250 kg",
+      "5 Tons",
+      "NEUTRON STAR"
+    ],
+    "structure": "glass_bridge",
+    "dropper": "sphere",
+    "bg": "#191b22",
+    "seed": 503425904,
+    "cam_side": -0.11995122715064072,
+    "layers": 5
+  },
+  "seed": 5,
+  "facts": {
+    "weights": [
+      "50 g",
+      "5 kg",
+      "250 kg",
+      "5 Tons",
+      "NEUTRON STAR"
+    ],
+    "stages": [
+      "50 g",
+      "5 kg",
+      "250 kg",
+      "5 Tons",
+      "NEUTRON STAR"
+    ],
+    "structure": "glass bridge",
+    "dropper": "sphere",
+    "topic": "weight test on glass bridge",
+    "duration": 16.07,
+    "events": 107,
+    "render_seconds": 10431.7,
+    "per_frame_s": 16.12
+  }
+}

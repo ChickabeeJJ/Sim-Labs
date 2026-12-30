@@ -1,0 +1,46 @@
+{
+ "item": {
+  "kind": "3d",
+  "template": "crusher_mill",
+  "seed": 3,
+  "params": {
+   "items": [
+    "jelly_cube",
+    "wood_block",
+    "glass_orb",
+    "diamond_gem"
+   ],
+   "roller_style": "sawtooth",
+   "bg": "#1c1e26",
+   "seed": 933331401,
+   "cam_side": -0.17858339741422435
+  },
+  "quality": "final",
+  "idx": 3,
+  "chunk": 45
+ },
+ "ok": true,
+ "facts": {
+  "items": [
+   "Jelly Cube",
+   "Oak Crate",
+   "Glass Orb",
+   "DIAMOND"
+  ],
+  "stages": [
+   "Jelly Cube",
+   "Oak Crate",
+   "Glass Orb",
+   "DIAMOND"
+  ],
+  "roller_style": "sawtooth",
+  "finale": "DIAMOND",
+  "topic": "shredder vs materials",
+  "duration": 12.13,
+  "events": 42,
+  "render_seconds": 7823.9,
+  "per_frame_s": 21.38
+ },
+ "title": "Can DIAMOND jam a steel shredder? #3d #blender #satisfying",
+ "title_source": "offline"
+}
