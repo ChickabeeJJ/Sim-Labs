@@ -12,7 +12,7 @@ fi
 echo "downloading $V"
 ok=0
 for m in https://download.blender.org/release https://mirror.clarkson.edu/blender/release https://ftp.halifax.rwth-aachen.de/blender/release; do
-  if curl -fsSL --retry 3 --retry-delay 10 -A "Mozilla/5.0 sim-labs" "$m/Blender4.5/$V" -o /tmp/blender.tar.xz; then ok=1; break; fi
+  if curl -fsSL --connect-timeout 20 --max-time 180 --retry 2 --retry-delay 5 -A "Mozilla/5.0 sim-labs" "$m/Blender4.5/$V" -o /tmp/blender.tar.xz; then ok=1; break; fi
 done
 [ "$ok" = 1 ] || { echo "blender download failed"; exit 1; }
 mkdir -p "$HOME/blender"
