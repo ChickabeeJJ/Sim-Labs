@@ -1,24 +1,20 @@
-"""Weight drop test: escalating weights (e.g. 100 g -> 10 kg -> 500 kg -> 10 Tons -> 100 Tons)
-drop onto a destructible 3D structure (glass bridge, wood tower, spring pad, or stacked ice layers).
-Light weights bounce harmlessly; heavier ones flex, crack, punch through layers, and the ultra-heavy
-finale obliterates the entire structure in a shower of flying debris.
+"""Weight drop test with REAL Blender Bullet Rigid Body physics (`DIRECT = False`) and cinema-grade
+layered sound effects.
 
-Procedural/kinematic (DIRECT = True) for deterministic, fast Cycles renders across parallel CI chunks.
-Massive variety across structures, weight scales, dropped shapes, and studio palettes so no two
-videos look identical."""
+Escalating weights (e.g. 50 g -> 5 kg -> 250 kg -> 5 Tons -> NEUTRON STAR) drop under true gravity
+onto physically simulated destructible 3D structures (`glass_bridge`, `wood_tower`, `ice_layers`,
+`spring_pad`) held together by calibrated breakable Bullet `FIXED` rigid-body constraints.
+Light weights genuinely bounce and settle; heavier ones crack and punch through; the ultra-heavy
+finale obliterates the entire structure in a real colliding avalanche of shards and debris."""
 from __future__ import annotations
 
 import math
 import random
-from pathlib import Path
 
 NAME = "weight_drop"
-DIRECT = True
+DIRECT = False   # REAL Blender Bullet Rigid Body simulation (baked via sim3d -> parallel chunk3d)
 FPS = 30
-STAGE_FRAMES = 84
-
-FONT_BLACK = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "InterDisplay-Black.otf"
-FONT_BOLD = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "Inter-Bold.otf"
+STAGE_FRAMES = 92
 
 SCALES = [
     ["100 g", "10 kg", "500 kg", "10 Tons", "100 Tons"],
@@ -28,15 +24,27 @@ SCALES = [
 ]
 STRUCTURES = ["glass_bridge", "wood_tower", "ice_layers", "spring_pad"]
 DROPPERS = ["sphere", "cube", "anvil"]
-BGS = ["#d8d9de", "#191b22", "#e6dfd4", "#1d222b"]
+BGS = ["#191b22", "#1d222b", "#d8d9de", "#e6dfd4"]
 
 STAGE_MATS = [
-    ("plastic", "#4cc9f0"),
-    ("ceramic", "#7ee08a"),
-    ("brushed", "#cfd4dc"),
-    ("gold", "#e8b04a"),
-    ("lava", "#ff5e1a"),
+    ("plastic", "#38bdf8"),
+    ("ceramic", "#34d399"),
+    ("brushed", "#cbd5e1"),
+    ("gold", "#f5b82e"),
+    ("lava", "#ff4d24"),
 ]
+
+STAGE_ACCENTS = [
+    (56, 189, 248),
+    (52, 211, 153),
+    (186, 198, 214),
+    (245, 184, 46),
+    (244, 63, 62),
+]
+
+# Calibrated Bullet physics masses (kg) — keeps mass ratios inside Bullet's stable non-tunneling regime
+STAGE_MASS = [0.6, 3.2, 18.0, 58.0, 145.0]
+STAGE_BOUNCE = [0.65, 0.26, 0.14, 0.08, 0.05]
 
 
 def sample_params(rng):
@@ -48,7 +56,7 @@ def sample_params(rng):
         "dropper": str(rng.choice(DROPPERS)),
         "bg": str(rng.choice(BGS)),
         "seed": int(rng.integers(1 << 30)),
-        "cam_side": float(rng.uniform(-0.35, 0.35)),
+        "cam_side": float(rng.uniform(-0.28, 0.28)),
         "layers": int(rng.choice([4, 5])),
     }
 
@@ -57,7 +65,7 @@ def plan(P):
     ws = P["weights"]
     out = []
     for i, w in enumerate(ws):
-        extra = 24 if i == len(ws) - 1 else 0
+        extra = 22 if i == len(ws) - 1 else 0
         out.append({
             "frames": STAGE_FRAMES + extra,
             "label": "",
@@ -95,94 +103,101 @@ def hud(P, shot, t):
 
 
 def overlay(img, P, shot, t):
-    """Crisp Shorts HUD: top challenge header, bold weight pill, and impact verdict."""
-    from PIL import ImageDraw, ImageFont
+    """Minimalist studio-grade editorial HUD via hud_ui."""
+    from simlab.three_d import hud_ui
 
-    d = ImageDraw.Draw(img, "RGBA")
     dark = P["bg"].lstrip("#") < "6"
-    W = img.width
     ws = P["weights"]
     i = shot["stage"]
     n = shot["total"]
     wtxt = shot["weight"]
+    accent = STAGE_ACCENTS[min(i, len(STAGE_ACCENTS) - 1)]
 
-    f_sub = ImageFont.truetype(str(FONT_BOLD), 42)
-    f_big = ImageFont.truetype(str(FONT_BLACK), 84)
-    f_tag = ImageFont.truetype(str(FONT_BLACK), 48)
+    snames = {
+        "glass_bridge": "GLASS BRIDGE",
+        "wood_tower": "OAK TOWER",
+        "ice_layers": "GLACIER ICE",
+        "spring_pad": "STEEL PLATFORM",
+    }
+    sname = snames.get(P["structure"], P["structure"].upper())
 
-    # Top title
-    title = f"{ws[0]} vs {ws[-1]}"
-    fg = (248, 248, 252, 255) if dark else (22, 24, 30, 255)
-    sh = (0, 0, 0, 140) if dark else (255, 255, 255, 160)
-    d.text((W // 2 + 2, 168 + 3), title, font=f_sub, fill=sh, anchor="mm")
-    d.text((W // 2, 168), title, font=f_sub, fill=fg, anchor="mm")
+    hud_ui.draw_studio_header(
+        img,
+        eyebrow=f"{ws[0]}  VS  {ws[-1]}",
+        title=wtxt,
+        meta_text=sname,
+        accent=accent,
+        light_text=dark,
+        step=i,
+        total=n,
+        y_top=160,
+        title_size=90,
+    )
 
-    # Colour-coded weight pill (escalates from cyan -> green -> silver -> gold -> fiery red)
-    pill_cols = [
-        (36, 160, 220, 235),
-        (42, 185, 105, 235),
-        (90, 104, 128, 235),
-        (225, 162, 28, 240),
-        (232, 48, 42, 245),
-    ]
-    pcol = pill_cols[min(i, len(pill_cols) - 1)]
-    tw = d.textlength(wtxt, font=f_big)
-    pw = max(340, int(tw + 96))
-    x0, y0, x1, y1 = (W - pw) // 2, 220, (W + pw) // 2, 344
-    d.rounded_rectangle((x0, y0 + 6, x1, y1 + 6), radius=34, fill=(0, 0, 0, 95))
-    d.rounded_rectangle((x0, y0, x1, y1), radius=34, fill=pcol, outline=(255, 255, 255, 210), width=4)
-    d.text((W // 2, (y0 + y1) // 2 - 2), wtxt, font=f_big, fill=(255, 255, 255, 255), anchor="mm")
-
-    # Stage progress dots
-    dot_y = 378
-    gap = 34
-    sx = W // 2 - (n - 1) * gap // 2
-    for k in range(n):
-        cx = sx + k * gap
-        r = 10 if k == i else 7
-        col = pcol if k <= i else ((120, 124, 136, 140) if dark else (150, 154, 166, 160))
-        d.ellipse((cx - r, dot_y - r, cx + r, dot_y + r), fill=col)
-
-    # Impact verdict stamp after impact
-    t_imp = 0.72
-    if t > t_imp + 0.35:
+    # Impact verdict toast (clean slide-up frosted glass)
+    t_imp = 0.62
+    if t >= t_imp + 0.42:
         verdicts = {
-            0: ("BOUNCED", (46, 185, 120, 235)),
-            1: ("FLEXED", (55, 158, 225, 235)),
-            2: ("CRACKED!", (235, 148, 24, 240)),
-            3: ("SMASHED!", (235, 78, 35, 245)),
-            4: ("OBLITERATED!", (215, 26, 46, 250)),
+            0: ("BOUNCED", (52, 211, 153)),
+            1: ("HELD STRONG", (56, 189, 248)),
+            2: ("SHATTERED CENTER", (245, 166, 35)),
+            3: ("SMASHED THROUGH", (244, 96, 54)),
+            4: ("OBLITERATED", (244, 63, 62)),
         }
         vtxt, vcol = verdicts[min(i, 4)]
-        pop = min(1.0, (t - (t_imp + 0.35)) / 0.14)
-        vw = int(d.textlength(vtxt, font=f_tag) + 72)
-        vx0, vy0, vx1, vy1 = (W - vw) // 2, 1580, (W + vw) // 2, 1660
-        alpha = int(pop * 240)
-        d.rounded_rectangle((vx0, vy0, vx1, vy1), radius=24, fill=(vcol[0], vcol[1], vcol[2], alpha),
-                            outline=(255, 255, 255, int(pop * 220)), width=3)
-        d.text((W // 2, (vy0 + vy1) // 2), vtxt, font=f_tag, fill=(255, 255, 255, int(pop * 255)), anchor="mm")
+        pop = min(1.0, (t - (t_imp + 0.42)) / 0.18)
+        hud_ui.draw_verdict_toast(img, vtxt, accent=vcol, pop=pop, dark_bg=True, y=1588)
+
+    hud_ui.draw_watermark(img, "@Sim-labz", light_text=dark, y=1726)
     return img
 
 
-def _build_dropper(P, stage, r, bl):
+def _add_fixed_joint(obj1, obj2, break_th: float | None = None):
+    """Attach a real Bullet FIXED rigid-body constraint between obj1 and obj2."""
+    import bpy
+    mid = (
+        (obj1.location.x + obj2.location.x) * 0.5,
+        (obj1.location.y + obj2.location.y) * 0.5,
+        (obj1.location.z + obj2.location.z) * 0.5,
+    )
+    emp = bpy.data.objects.new(f"j_{obj1.name}_{obj2.name}", None)
+    emp.location = mid
+    bpy.context.scene.collection.objects.link(emp)
+    bpy.ops.object.select_all(action="DESELECT")
+    emp.select_set(True)
+    bpy.context.view_layer.objects.active = emp
+    bpy.ops.rigidbody.constraint_add(type="FIXED")
+    c = emp.rigid_body_constraint
+    c.object1 = obj1
+    c.object2 = obj2
+    c.disable_collisions = True
+    if break_th is not None:
+        c.use_breaking = True
+        c.breaking_threshold = float(break_th)
+    return emp
+
+
+def _build_dropper(P, stage, r, start_z, bl):
     import bpy
     kind = P["dropper"]
     if kind == "cube":
-        o = bl.box("weight", (r * 1.75, r * 1.75, r * 1.75), (0, 0, 2.0), bevel=r * 0.14)
+        o = bl.box("weight", (r * 1.72, r * 1.72, r * 1.72), (0, 0, start_z), bevel=r * 0.14)
+        cshape = "BOX"
     elif kind == "anvil":
-        # Stylized heavy weight / kettlebell-anvil silhouette
-        bpy.ops.mesh.primitive_cylinder_add(radius=r * 1.05, depth=r * 1.5, vertices=48, location=(0, 0, 2.0))
+        bpy.ops.mesh.primitive_cylinder_add(radius=r * 1.05, depth=r * 1.48, vertices=48, location=(0, 0, start_z))
         o = bpy.context.active_object
         o.name = "weight"
         bv = o.modifiers.new("bev", "BEVEL")
-        bv.width = r * 0.16
+        bv.width = r * 0.15
         bv.segments = 3
         bl.smooth(o)
+        cshape = "CYLINDER"
     else:
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=28, location=(0, 0, 2.0))
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=28, location=(0, 0, start_z))
         o = bpy.context.active_object
         o.name = "weight"
         bl.smooth(o)
+        cshape = "SPHERE"
 
     mkind, mcol = STAGE_MATS[min(stage, len(STAGE_MATS) - 1)]
     if mkind == "lava":
@@ -192,17 +207,21 @@ def _build_dropper(P, stage, r, bl):
     else:
         mat = bl.material(f"w_{stage}", mcol, mkind)
     bl.assign(o, mat)
+
+    mass = STAGE_MASS[min(stage, len(STAGE_MASS) - 1)]
+    bounce = STAGE_BOUNCE[min(stage, len(STAGE_BOUNCE) - 1)]
+    bl.rb_add(o, "ACTIVE", cshape, mass=mass, friction=0.38, bounce=bounce, margin=0.002, damping=(0.02, 0.04))
     return o
 
 
 def build(P, shot, quality):
     import bpy
-    from simlab.three_d import bl
+    from simlab.three_d import bl, kit
 
     F = shot["frames"]
     stage = shot["stage"]
     n_stages = shot["total"]
-    frac = stage / max(1, n_stages - 1)  # 0.0 -> 1.0
+    frac = stage / max(1, n_stages - 1)
     struct = P["structure"]
     rng = random.Random(P["seed"] + stage * 997)
 
@@ -210,26 +229,50 @@ def build(P, shot, quality):
     dark = P["bg"].lstrip("#") < "6"
     bl.studio(P["bg"], light="dramatic" if (dark or stage == n_stages - 1) else "soft", world_strength=0.45)
 
-    # Weight grows subtly in visual authority and mass feel
-    r = 0.21 + 0.045 * frac
-    weight = _build_dropper(P, stage, r, bl)
+    # Real Bullet Rigid Body World + passive studio floor (high substeps prevents fast-drop tunneling!)
+    bl.rb_world(F, substeps=30, iterations=24)
+    floor = kit.floor_col()
+    if floor and floor.rigid_body:
+        floor.rigid_body.restitution = 0.22 if stage < 2 else 0.05
+        floor.rigid_body.friction = 0.72
 
-    # Build target structure & pieces with deterministic fracture trajectories
-    pieces = []      # (obj, base_loc, base_rot, vel, ang_vel, break_t, flex_k)
-    static_objs = []
+    # Weight sphere/cube/anvil starts above the structure and falls under true -9.81 m/s^2 gravity!
+    r = 0.20 + 0.042 * frac
+    drop_h = 1.45 if stage < 4 else 1.85
     pier_m = bl.textured("pier", "concrete")
-    top_z = 1.05
-    t_hit = 0.72     # impact time (seconds)
+    debris = []
+    sound_kind = "glass"
+    top_z = 1.02
 
     if struct == "glass_bridge":
-        for sx in (-0.78, 0.78):
-            p = bl.box(f"pier_{sx}", (0.34, 0.76, top_z), (sx, 0, top_z / 2), bevel=0.015)
-            bl.assign(p, pier_m)
-            static_objs.append(p)
+        sound_kind = "glass"
+        top_z = 1.04
+        piers = {}
+        for side_i, sx in enumerate((-0.78, 0.78)):
+            if stage >= 4:
+                base_h = top_z * 0.60
+                p_low = bl.box(f"pier_lo_{side_i}", (0.34, 0.76, base_h), (sx, 0, base_h / 2), bevel=0.015)
+                bl.assign(p_low, pier_m)
+                bl.rb_add(p_low, "PASSIVE", "BOX", friction=0.7, bounce=0.1)
+                cap_h = top_z - base_h
+                p_cap = bl.box(f"pier_cap_{side_i}", (0.34, 0.76, cap_h), (sx, 0, base_h + cap_h / 2), bevel=0.015)
+                bl.assign(p_cap, pier_m)
+                bl.rb_add(p_cap, "ACTIVE", "BOX", mass=6.5, friction=0.7, bounce=0.08)
+                _add_fixed_joint(p_low, p_cap, break_th=8.0)
+                piers[side_i] = p_cap
+                debris.append(p_cap)
+            else:
+                p = bl.box(f"pier_{side_i}", (0.34, 0.76, top_z), (sx, 0, top_z / 2), bevel=0.015)
+                bl.assign(p, pier_m)
+                bl.rb_add(p, "PASSIVE", "BOX", friction=0.7, bounce=0.15)
+                piers[side_i] = p
+
+        # Tempered glass panes bridged across piers with calibrated breakable FIXED constraints!
         glass_m = bl.glass_material("bridge_glass", tint="#dff5ff", edge="#5db7e8", density=8.0)
         nx, ny = 6, 3
-        span_x, span_y = 1.24, 0.66
-        bw, bd, bh = span_x / nx, span_y / ny, 0.07
+        span_x, span_y = 1.24, 0.68
+        bw, bd, bh = span_x / nx, span_y / ny, 0.082
+        grid = {}
         for ix in range(nx):
             for iy in range(ny):
                 bx = (ix - (nx - 1) / 2) * bw
@@ -237,268 +280,208 @@ def build(P, shot, quality):
                 bz = top_z + bh / 2
                 o = bl.box(f"gp_{ix}_{iy}", (bw * 0.96, bd * 0.96, bh), (bx, by, bz), bevel=0.004)
                 bl.assign(o, glass_m)
-                dist = math.hypot(bx, by)
-                # Break threshold by stage
-                breaks = (stage >= 2 and dist < 0.36) or (stage >= 3 and dist < 0.56) or stage >= 4
-                ang = math.atan2(by + rng.uniform(-0.1, 0.1), bx + rng.uniform(-0.1, 0.1))
-                sp = (1.1 + 3.2 * frac) * rng.uniform(0.65, 1.35)
-                vx = math.cos(ang) * sp * (0.4 + dist)
-                vy = math.sin(ang) * sp * (0.5 + dist)
-                vz = (-0.9 - 2.4 * frac + rng.uniform(0.4, 2.2) * (1 if dist > 0.3 else -0.4))
-                av = (rng.uniform(-9, 9), rng.uniform(-9, 9), rng.uniform(-9, 9))
-                bt = (t_hit + dist * 0.06) if breaks else None
-                pieces.append((o, (bx, by, bz), (0.0, 0.0, 0.0), (vx, vy, vz), av, bt, 1.0 - dist / 0.8))
-        surface_z = top_z + bh
+                bl.rb_add(o, "ACTIVE", "BOX", mass=1.2, friction=0.4, bounce=0.25, margin=0.002, damping=(0.02, 0.04))
+                grid[(ix, iy)] = o
+                debris.append(o)
+
+        # Bullet breaking_threshold is impulse/step: 0.6kg & 3.2kg bounce intact; 18kg cracks center; 58kg & 145kg shatter full span!
+        center_th = 2.6
+        edge_th = 6.2
+        for ix in range(nx):
+            for iy in range(ny):
+                o = grid[(ix, iy)]
+                if ix == 0:
+                    _add_fixed_joint(piers[0], o, break_th=edge_th * 1.45)
+                if ix == nx - 1:
+                    _add_fixed_joint(piers[1], o, break_th=edge_th * 1.45)
+                if ix + 1 < nx:
+                    is_mid = (1 <= ix <= nx - 3)
+                    _add_fixed_joint(o, grid[(ix + 1, iy)], break_th=center_th if is_mid else edge_th)
+                if iy + 1 < ny:
+                    is_mid = (1 <= ix <= nx - 2)
+                    _add_fixed_joint(o, grid[(ix, iy + 1)], break_th=center_th * 0.85 if is_mid else edge_th)
 
     elif struct == "wood_tower":
-        wood_a = bl.wood_material("wood_a", "#dfb586", "#9d683b", scale=2.2, rough=0.4)
-        wood_b = bl.wood_material("wood_b", "#c5905b", "#7a4a24", scale=2.2, rough=0.45)
-        n_rows = 7
-        bh = 0.13
-        bw = 0.24
-        blen = 0.78
-        for row in range(n_rows):
-            cz = (row + 0.5) * bh
-            along_y = (row % 2 == 1)
-            for j in (-1, 0, 1):
-                if along_y:
-                    loc = (j * (bw + 0.01), 0.0, cz)
-                    sz = (bw, blen, bh * 0.96)
+        sound_kind = "wood"
+        wood_a = bl.wood_material("oak_a", "#d9a66b", "#8a5228", scale=2.2, rough=0.44)
+        wood_b = bl.wood_material("oak_b", "#c58e52", "#75411c", scale=2.5, rough=0.48)
+        n_tiers = 7
+        bh = 0.145
+        bw = 0.25
+        blen = 0.84
+        top_z = n_tiers * bh
+        tier_objs = []
+        for tier in range(n_tiers):
+            z = bh / 2 + tier * bh
+            along_x = (tier % 2 == 0)
+            row = []
+            for k in (-1, 0, 1):
+                if along_x:
+                    loc = (0.0, k * (bw + 0.014), z)
+                    sz = (blen, bw, bh * 0.97)
                 else:
-                    loc = (0.0, j * (bw + 0.01), cz)
-                    sz = (blen, bw, bh * 0.96)
-                o = bl.box(f"wt_{row}_{j}", sz, loc, bevel=0.006)
-                bl.assign(o, wood_a if (row + j) % 2 == 0 else wood_b)
-                top_dist = (n_rows - 1 - row)
-                breaks = (stage == 2 and top_dist <= 1) or (stage == 3 and top_dist <= 4) or stage >= 4
-                ang = math.atan2(loc[1] + rng.uniform(-0.25, 0.25), loc[0] + rng.uniform(-0.25, 0.25))
-                sp = (1.2 + 3.8 * frac) * rng.uniform(0.7, 1.35)
-                vx = math.cos(ang) * sp
-                vy = math.sin(ang) * sp
-                vz = rng.uniform(0.6, 2.8) * (0.4 + frac)
-                av = (rng.uniform(-10, 10), rng.uniform(-10, 10), rng.uniform(-8, 8))
-                bt = (t_hit + top_dist * 0.045) if breaks else None
-                pieces.append((o, loc, (0.0, 0.0, 0.0), (vx, vy, vz), av, bt, 1.0 / (1 + top_dist)))
-        surface_z = n_rows * bh
+                    loc = (k * (bw + 0.014), 0.0, z)
+                    sz = (bw, blen, bh * 0.97)
+                o = bl.box(f"wk_{tier}_{k}", sz, loc, bevel=0.006)
+                bl.assign(o, wood_a if (tier + k) % 2 == 0 else wood_b)
+                bl.rb_add(o, "ACTIVE", "BOX", mass=1.2, friction=0.72, bounce=0.10, margin=0.002, damping=(0.04, 0.06))
+                row.append(o)
+                debris.append(o)
+            tier_objs.append(row)
+        for tier in range(n_tiers - 1):
+            for a in tier_objs[tier]:
+                for b in tier_objs[tier + 1]:
+                    _add_fixed_joint(a, b, break_th=2.2 + (n_tiers - 1 - tier) * 1.1)
 
     elif struct == "ice_layers":
-        n_lay = P.get("layers", 5)
-        ice_m = bl.glass_material("ice", tint="#e8f8ff", edge="#6bc5f2", density=6.0, rough=0.06, ior=1.31)
-        for sx in (-0.68, 0.68):
-            p = bl.box(f"post_{sx}", (0.18, 0.68, n_lay * 0.27 + 0.1), (sx, 0, (n_lay * 0.27 + 0.1) / 2), bevel=0.01)
-            bl.assign(p, pier_m)
-            static_objs.append(p)
-        layers_broken = [0, 1, 2, 4, n_lay][min(stage, 4)]
-        for li in range(n_lay):
-            lz = 0.24 + li * 0.26
-            from_top = n_lay - 1 - li
-            layer_breaks = from_top < layers_broken
+        sound_kind = "glass"
+        ice_m = bl.glass_material("ice_slab", tint="#e4f8ff", edge="#6bc8f5", density=4.5, rough=0.06, ior=1.31)
+        n_lay = P.get("layers", 4)
+        gap_z = 0.26
+        top_z = 0.16 + (n_lay - 1) * gap_z + 0.06
+        for sx in (-0.64, 0.64):
+            post = bl.box(f"ipost_{sx}", (0.16, 0.66, top_z + 0.04), (sx, 0, (top_z + 0.04) / 2), bevel=0.01)
+            bl.assign(post, pier_m)
+            bl.rb_add(post, "PASSIVE", "BOX", friction=0.5, bounce=0.1)
+            if sx < 0:
+                p_left = post
+            else:
+                p_right = post
+
+        for L in range(n_lay):
+            lz = 0.16 + L * gap_z
             nx, ny = 4, 2
-            bw, bd, bh = 1.12 / nx, 0.56 / ny, 0.065
+            bw, bd, bh = 1.12 / nx, 0.62 / ny, 0.065
+            lgrid = {}
             for ix in range(nx):
                 for iy in range(ny):
                     bx = (ix - (nx - 1) / 2) * bw
                     by = (iy - (ny - 1) / 2) * bd
-                    o = bl.box(f"ice_{li}_{ix}_{iy}", (bw * 0.96, bd * 0.96, bh), (bx, by, lz), bevel=0.005)
+                    o = bl.box(f"ice_{L}_{ix}_{iy}", (bw * 0.96, bd * 0.96, bh), (bx, by, lz), bevel=0.004)
                     bl.assign(o, ice_m)
-                    ang = math.atan2(by + rng.uniform(-0.15, 0.15), bx + rng.uniform(-0.15, 0.15))
-                    sp = (1.4 + 2.8 * frac) * rng.uniform(0.7, 1.3)
-                    vx = math.cos(ang) * sp
-                    vy = math.sin(ang) * sp
-                    vz = rng.uniform(-0.8, 1.5)
-                    av = (rng.uniform(-11, 11), rng.uniform(-11, 11), rng.uniform(-11, 11))
-                    bt = (t_hit + from_top * 0.11) if layer_breaks else None
-                    pieces.append((o, (bx, by, lz), (0.0, 0.0, 0.0), (vx, vy, vz), av, bt, 1.0 if from_top == 0 else 0.3))
-        surface_z = 0.24 + (n_lay - 1) * 0.26 + 0.032
+                    bl.rb_add(o, "ACTIVE", "BOX", mass=1.0, friction=0.15, bounce=0.18, margin=0.002)
+                    lgrid[(ix, iy)] = o
+                    debris.append(o)
+            th_lay = 2.0 + (n_lay - 1 - L) * 2.2
+            for ix in range(nx):
+                for iy in range(ny):
+                    o = lgrid[(ix, iy)]
+                    if ix == 0:
+                        _add_fixed_joint(p_left, o, break_th=th_lay * 1.4)
+                    if ix == nx - 1:
+                        _add_fixed_joint(p_right, o, break_th=th_lay * 1.4)
+                    if ix + 1 < nx:
+                        _add_fixed_joint(o, lgrid[(ix + 1, iy)], break_th=th_lay)
+                    if iy + 1 < ny:
+                        _add_fixed_joint(o, lgrid[(ix, iy + 1)], break_th=th_lay * 0.85)
 
-    else:  # spring_pad
-        chrome_m = bl.textured("spring_chrome", "chrome")
-        pad_m = bl.material("pad_top", "#e74c3c", "glossy")
-        base_p = bl.box("sp_base", (0.95, 0.95, 0.12), (0, 0, 0.06), bevel=0.012)
-        bl.assign(base_p, pier_m)
-        static_objs.append(base_p)
-        n_coils = 6
-        coil_objs = []
-        for ci in range(n_coils):
-            z_c = 0.18 + ci * 0.14
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.042, major_segments=48,
-                                             minor_segments=16, location=(0, 0, z_c))
-            c = bpy.context.active_object
-            c.name = f"coil_{ci}"
-            bl.smooth(c)
-            bl.assign(c, chrome_m)
-            coil_objs.append((c, z_c))
-        pad = bl.box("sp_pad", (0.86, 0.86, 0.09), (0, 0, 1.04), bevel=0.015)
-        bl.assign(pad, pad_m)
-        surface_z = 1.085
-        if stage >= 4:
-            # Finale: spring snaps and coils burst outward!
-            for idx, (c, z_c) in enumerate(coil_objs):
-                ang = idx * 1.05 + 0.4
-                pieces.append((c, (0.0, 0.0, z_c), (0.0, 0.0, 0.0),
-                               (math.cos(ang) * 3.2, math.sin(ang) * 3.2, 1.8 + idx * 0.2),
-                               (8.0, -7.0, 5.0), t_hit + 0.18, 0.0))
-            pieces.append((pad, (0.0, 0.0, 1.04), (0.0, 0.0, 0.0), (0.8, -1.2, 2.4), (5.0, 7.0, 3.0), t_hit + 0.18, 0.0))
+    else:  # spring_pad -> industrial steel shock platform on breakable truss struts
+        sound_kind = "metal"
+        steel_m = bl.textured("sp_steel", "brushed", color="#9fa6b2")
+        chrome_m = bl.textured("sp_chrome", "chrome")
+        top_z = 0.86
+        base = bl.box("sp_base", (1.28, 0.96, 0.10), (0, 0, 0.05), bevel=0.01)
+        bl.assign(base, pier_m)
+        bl.rb_add(base, "PASSIVE", "BOX", friction=0.6, bounce=0.2)
 
-    # Impact crater ring on floor for stage 4 finale
-    crater_objs = []
-    if stage >= 4:
-        cr_m = bl.material("crater", "#22242a", "stone", rough=0.85, vivid=False)
-        for k in range(10):
-            a = 2 * math.pi * k / 10 + 0.15
-            cr = bl.box(f"cr_{k}", (0.28, 0.09, 0.05), (math.cos(a) * 0.36, math.sin(a) * 0.36, -0.04), bevel=0.008)
-            cr.rotation_euler = (0, 0, a)
-            bl.assign(cr, cr_m)
-            crater_objs.append((cr, math.cos(a) * 0.36, math.sin(a) * 0.36, a))
+        struts = []
+        for idx, (sx, sy) in enumerate([(-0.46, -0.32), (0.46, -0.32), (-0.46, 0.32), (0.46, 0.32)]):
+            st = bl.box(f"strut_{idx}", (0.11, 0.11, top_z - 0.14), (sx, sy, 0.10 + (top_z - 0.14) / 2), bevel=0.008)
+            bl.assign(st, chrome_m)
+            bl.rb_add(st, "ACTIVE", "BOX", mass=2.0, friction=0.5, bounce=0.25)
+            _add_fixed_joint(base, st, break_th=5.5)
+            struts.append(st)
+            debris.append(st)
 
-    # Compute weight vertical trajectory z(t)
-    drop_z = surface_z + r + 1.55
-    hit_z = surface_z + r
-    g = 9.81
-    # Adjust fall acceleration so weight always hits exactly at t = t_hit
-    a_fall = 2.0 * (drop_z - hit_z) / (t_hit * t_hit)
-
-    def weight_z(t):
-        if t < t_hit:
-            return drop_z - 0.5 * a_fall * t * t
-        tc = t - t_hit
-        if struct == "spring_pad" and stage < 4:
-            # Oscillating damped spring bounce! Deeper compression for heavier stages
-            comp = 0.08 + 0.62 * (stage / 3.0)
-            freq = 11.5 - 3.2 * (stage / 3.0)
-            damp = 2.4 + 0.8 * (stage / 3.0)
-            disp = -comp * math.exp(-damp * tc) * math.sin(freq * tc)
-            # Launch slightly above surface on rebound for light/medium weights
-            return max(r + 0.14, hit_z + disp)
-        if struct == "ice_layers":
-            layers_broken = [0, 1, 2, 4, P.get("layers", 5)][min(stage, 4)]
-            if layers_broken == 0:
-                return hit_z + abs(math.sin(tc * 9.5)) * 0.28 * math.exp(-tc * 3.5)
-            target_z = max(r, surface_z - layers_broken * 0.26 + r)
-            if layers_broken >= P.get("layers", 5):
-                target_z = r * 0.92
-            v0 = a_fall * t_hit * (0.48 + 0.42 * frac)
-            z = hit_z - v0 * tc - 0.5 * g * tc * tc * 0.45
-            if z <= target_z:
-                t_land = max(0.05, (hit_z - target_z) / max(0.5, v0))
-                tl = max(0.0, tc - t_land)
-                return target_z + abs(math.sin(tl * 12)) * 0.06 * math.exp(-tl * 6)
-            return z
-        # glass_bridge / wood_tower / finale
-        if stage == 0:
-            # Light bounce
-            return hit_z + abs(math.sin(tc * 10.0)) * 0.32 * math.exp(-tc * 3.2)
-        if stage == 1:
-            # Dents/flexes slightly and settles
-            return hit_z - 0.05 * math.exp(-tc * 4.0) * math.sin(tc * 14) + abs(math.sin(tc * 8)) * 0.12 * math.exp(-tc * 4.5)
-        # Punches through!
-        depth = {2: 0.42, 3: surface_z - r, 4: surface_z - r * 0.9}[min(stage, 4)]
-        target_z = max(r * 0.92, hit_z - depth)
-        v0 = a_fall * t_hit * (0.45 + 0.5 * frac)
-        z = hit_z - v0 * tc - 0.5 * g * tc * tc * 0.5
-        if z <= target_z:
-            t_land = max(0.05, (hit_z - target_z) / max(0.5, v0))
-            tl = max(0.0, tc - t_land)
-            return target_z + abs(math.sin(tl * 14)) * (0.04 if stage >= 4 else 0.08) * math.exp(-tl * 7)
-        return z
-
-    # Camera with subtle impact shake on heavy stages
-    cam_base = (P["cam_side"] * 2.2, -4.3, 1.35)
-    cam = bl.camera(cam_base, (0, 0, 0.95), lens=44)
-
-    def apply(scene, *a):
-        f = scene.frame_current + scene.frame_subframe - 1
-        t = f / FPS
-        wz = weight_z(t)
-        weight.location = (0.0, 0.0, wz)
-        if P["dropper"] != "anvil":
-            weight.rotation_euler = (0.0, 0.0, t * (0.4 if stage < 4 else 0.9))
-
-        # Animate spring coils when unbroken
-        if struct == "spring_pad" and stage < 4:
-            pad_z = min(1.04, wz - r - 0.045)
-            pad.location = (0.0, 0.0, max(0.24, pad_z))
-            top_c = max(0.22, pad_z - 0.05)
-            for idx, (c, _) in enumerate(coil_objs):
-                u = (idx + 0.5) / len(coil_objs)
-                c.location = (0.0, 0.0, 0.14 + u * (top_c - 0.14))
-
-        # Animate destructible pieces
-        for (o, base, rot0, vel, av, bt, fk) in pieces:
-            if bt is not None and t >= bt:
-                dt = t - bt
-                px = base[0] + vel[0] * dt
-                py = base[1] + vel[1] * dt
-                pz = base[2] + vel[2] * dt - 0.5 * g * dt * dt
-                if pz < 0.04:
-                    # Simple ground bounce
-                    pz = 0.04 + abs(pz - 0.04) * 0.25 * math.exp(-dt * 2.5)
-                    px = base[0] + vel[0] * (dt * 0.72)
-                    py = base[1] + vel[1] * (dt * 0.72)
-                o.location = (px, py, pz)
-                o.rotation_euler = (rot0[0] + av[0] * dt, rot0[1] + av[1] * dt, rot0[2] + av[2] * dt)
-            elif t >= t_hit and fk > 0:
-                tc = t - t_hit
-                dip = -0.05 * (0.4 + 0.8 * frac) * fk * math.exp(-tc * 6.0) * math.sin(tc * 22.0)
-                o.location = (base[0], base[1], base[2] + dip)
-                o.rotation_euler = rot0
-            else:
-                o.location = base
-                o.rotation_euler = rot0
-
-        # Pop floor crater shards on stage 4 floor smash
-        if crater_objs:
-            t_cr = t_hit + 0.22
-            for cr, cx, cy, a in crater_objs:
-                if t >= t_cr:
-                    u = min(1.0, (t - t_cr) / 0.12)
-                    cr.location = (cx * (0.8 + 0.35 * u), cy * (0.8 + 0.35 * u), 0.025 * u)
-                    cr.rotation_euler = (0.0, -0.45 * u, a)
-                else:
-                    cr.location = (cx, cy, -0.15)
-
-        # Camera shake on heavy impact
-        if stage >= 2 and t >= t_hit:
-            tc = t - t_hit
-            amp = (0.03 + 0.09 * frac) * math.exp(-tc * 6.5)
-            cam.location = (
-                cam_base[0] + math.sin(tc * 55) * amp,
-                cam_base[1],
-                cam_base[2] + math.cos(tc * 48) * amp,
+        for k in range(5):
+            bpy.ops.mesh.primitive_torus_add(
+                major_radius=0.24, minor_radius=0.032, major_segments=32, minor_segments=12,
+                location=(0, 0, 0.16 + k * 0.14),
             )
-        else:
-            cam.location = cam_base
+            coil = bpy.context.active_object
+            coil.name = f"coil_{k}"
+            bl.smooth(coil)
+            bl.assign(coil, chrome_m)
+            bl.rb_add(coil, "ACTIVE", "CONVEX_HULL", mass=0.9, friction=0.4, bounce=0.45)
+            _add_fixed_joint(base, coil, break_th=4.0)
+            debris.append(coil)
 
-    bpy.app.handlers.frame_change_pre.clear()
-    bpy.app.handlers.frame_change_pre.append(apply)
-    apply(bpy.context.scene)
+        dgrid = {}
+        for ix in range(3):
+            for iy in range(2):
+                dx = (ix - 1) * 0.38
+                dy = (iy - 0.5) * 0.42
+                pl = bl.box(f"deck_{ix}_{iy}", (0.37, 0.40, 0.085), (dx, dy, top_z), bevel=0.008)
+                bl.assign(pl, steel_m)
+                bl.rb_add(pl, "ACTIVE", "BOX", mass=1.6, friction=0.45, bounce=0.75 if stage == 0 else 0.25)
+                dgrid[(ix, iy)] = pl
+                debris.append(pl)
+        for ix in range(3):
+            for iy in range(2):
+                o = dgrid[(ix, iy)]
+                if ix + 1 < 3:
+                    _add_fixed_joint(o, dgrid[(ix + 1, iy)], break_th=4.2)
+                if iy + 1 < 2:
+                    _add_fixed_joint(o, dgrid[(ix, iy + 1)], break_th=4.2)
+        _add_fixed_joint(struts[0], dgrid[(0, 0)], break_th=5.0)
+        _add_fixed_joint(struts[1], dgrid[(2, 0)], break_th=5.0)
+        _add_fixed_joint(struts[2], dgrid[(0, 1)], break_th=5.0)
+        _add_fixed_joint(struts[3], dgrid[(2, 1)], break_th=5.0)
 
-    # Physics-synced sound events
-    ev = [{"t": 0.12, "kind": "whoosh", "intensity": 0.25 + 0.4 * frac}]
-    if struct == "glass_bridge":
-        ev.append({"t": t_hit, "kind": "glass" if stage < 2 else "shatter", "intensity": 0.4 + 0.6 * frac})
-        if stage >= 2:
-            ev.append({"t": t_hit + 0.04, "kind": "crack", "intensity": 0.85})
-    elif struct == "wood_tower":
-        ev.append({"t": t_hit, "kind": "wood" if stage < 2 else "crunch", "intensity": 0.45 + 0.55 * frac})
-        if stage >= 3:
-            ev.append({"t": t_hit + 0.08, "kind": "wood", "intensity": 0.8, "pan": -0.4})
-            ev.append({"t": t_hit + 0.14, "kind": "wood", "intensity": 0.75, "pan": 0.4})
-    elif struct == "ice_layers":
-        n_brk = [0, 1, 2, 4, P.get("layers", 5)][min(stage, 4)]
-        if n_brk == 0:
-            ev.append({"t": t_hit, "kind": "glass", "intensity": 0.45, "pitch": 2200})
-        for k in range(n_brk):
-            ev.append({"t": t_hit + k * 0.11, "kind": "shatter", "intensity": 0.55 + 0.1 * k})
-            ev.append({"t": t_hit + k * 0.11 + 0.02, "kind": "freeze", "intensity": 0.35})
-    else:
-        ev.append({"t": t_hit, "kind": "metal", "intensity": 0.45 + 0.5 * frac, "pitch": 260 - 60 * frac})
-        if stage >= 4:
-            ev.append({"t": t_hit + 0.18, "kind": "shatter", "intensity": 0.85})
+    # Create the real physics dropped weight above the structure
+    start_z = top_z + r + drop_h
+    weight = _build_dropper(P, stage, r, start_z, bl)
 
-    if stage >= 3:
-        ev.append({"t": t_hit + 0.16, "kind": "boom", "intensity": 0.65 if stage == 3 else 1.0})
-    else:
-        ev.append({"t": t_hit, "kind": "thud", "intensity": 0.35 + 0.35 * frac})
+    # Slight horizontal micro-offset/spin on release so collapses look 100% organic and never sterile
+    if stage >= 2:
+        weight.location.x = rng.uniform(-0.025, 0.025)
+        weight.location.y = rng.uniform(-0.02, 0.02)
 
-    return {"track": [], "events": ev}
+    # Frame camera cleanly showing drop path, structure, and floor debris landing zone
+    bl.camera((P["cam_side"] * 2.0, -3.95, 1.38), (0.0, 0.0, 0.72), lens=40)
+
+    # Exact physics fall time to first contact: t = sqrt(2 * drop_h / g)
+    t_hit = math.sqrt(2.0 * drop_h / 9.81)  # ~0.562 s
+
+    # Cinema-grade layered sound design synced to physics impact + real bl.Tracker debris impacts!
+    ev = [
+        {"t": max(0.05, t_hit - 0.36), "kind": "heavy_whoosh", "intensity": 0.35 + 0.65 * frac},
+    ]
+    if stage == 0:
+        ev += [
+            {"t": t_hit, "kind": "rubber" if sound_kind != "glass" else "glass", "intensity": 0.55, "pitch": 2600 if sound_kind == "glass" else 180},
+            {"t": t_hit + 0.01, "kind": "thud", "intensity": 0.35, "pitch": 95},
+        ]
+    elif stage == 1:
+        ev += [
+            {"t": t_hit, "kind": "thud", "intensity": 0.72, "pitch": 78},
+            {"t": t_hit + 0.02, "kind": "glass_stress" if sound_kind == "glass" else ("wood" if sound_kind == "wood" else "metal_clang"), "intensity": 0.70},
+        ]
+    elif stage == 2:
+        ev += [
+            {"t": t_hit, "kind": "sub_boom", "intensity": 0.68, "pitch": 58},
+            {"t": t_hit + 0.01, "kind": "glass_crash" if sound_kind == "glass" else ("wood_crash" if sound_kind == "wood" else "metal_clang"), "intensity": 0.85},
+        ]
+    elif stage == 3:
+        ev += [
+            {"t": t_hit, "kind": "sub_boom", "intensity": 0.90, "pitch": 48},
+            {"t": t_hit + 0.01, "kind": "glass_crash" if sound_kind == "glass" else ("wood_crash" if sound_kind == "wood" else "metal_clang"), "intensity": 1.0},
+            {"t": t_hit + 0.42, "kind": "sub_boom", "intensity": 0.72, "pitch": 44},
+        ]
+    else:  # Finale (100 Tons / NEUTRON STAR)
+        ev += [
+            {"t": t_hit, "kind": "sub_boom", "intensity": 1.0, "pitch": 36},
+            {"t": t_hit + 0.01, "kind": "glass_crash" if sound_kind == "glass" else ("wood_crash" if sound_kind == "wood" else "metal_clang"), "intensity": 1.0},
+            {"t": t_hit + 0.03, "kind": "boom", "intensity": 1.0},
+            {"t": t_hit + 0.40, "kind": "sub_boom", "intensity": 0.92, "pitch": 34},
+            {"t": t_hit + 0.44, "kind": "metal_clang", "intensity": 0.85, "pitch": 180},
+        ]
+
+    return {
+        "track": [weight] + debris[:48],
+        "sound": sound_kind,
+        "threshold": 1.0,
+        "max_per_frame": 8,
+        "impact_gain": 0.55,
+        "events": ev,
+    }

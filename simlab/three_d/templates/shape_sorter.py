@@ -44,49 +44,130 @@ THEMES = {
 }
 
 
+MODE_TITLES = {
+    "ring_pit": "Ring Pit",
+    "zipper_slot": "Zipper Slot",
+    "hex_hive": "Hex Hive",
+    "cube_roll": "Cube Roll",
+}
+MODE_ACCENTS = {
+    "ring_pit": (235, 168, 72),
+    "zipper_slot": (78, 178, 245),
+    "hex_hive": (228, 128, 92),
+    "cube_roll": (168, 132, 248),
+}
+
+
+def _boards_for(P):
+    """Return the 3-board specification list for a shape_sorter job (handles legacy single-mode params too)."""
+    if "boards" in P and len(P["boards"]) == 3:
+        return P["boards"]
+    # Backward compatibility if caller passed single mode/theme override
+    first_mode = P.get("mode", "ring_pit")
+    first_theme = P.get("theme", "rosewood_brass")
+    other_modes = [m for m in MODES if m != first_mode]
+    theme_names = sorted(THEMES)
+    other_themes = [t for t in theme_names if t != first_theme]
+    n_map = {"ring_pit": 10, "zipper_slot": 10, "hex_hive": 12, "cube_roll": 9}
+    modes = [first_mode, other_modes[0], other_modes[1]]
+    themes = [first_theme, other_themes[0], other_themes[1]]
+    return [
+        {"mode": m, "theme": th, "count": int(P.get("count", n_map[m]) if idx == 0 else n_map[m])}
+        for idx, (m, th) in enumerate(zip(modes, themes))
+    ]
+
+
 def sample_params(rng):
-    mode = str(rng.choice(MODES))
-    theme = str(rng.choice(sorted(THEMES)))
-    n_map = {"ring_pit": [10, 12], "zipper_slot": [10, 12, 14], "hex_hive": [12, 15], "cube_roll": [9, 12]}
+    modes = list(rng.choice(MODES, size=3, replace=False))
+    theme_names = sorted(THEMES)
+    themes = list(rng.choice(theme_names, size=3, replace=False))
+    n_map = {"ring_pit": [10, 12], "zipper_slot": [10, 12], "hex_hive": [12, 15], "cube_roll": [9, 12]}
+    boards = [
+        {"mode": str(m), "theme": str(th), "count": int(rng.choice(n_map[str(m)]))}
+        for m, th in zip(modes, themes)
+    ]
     return {
-        "mode": mode,
-        "theme": theme,
-        "count": int(rng.choice(n_map[mode])),
-        "gap_s": float(rng.uniform(0.36, 0.46)),
-        "cam_side": float(rng.uniform(-0.32, 0.32)),
+        "boards": boards,
+        "mode": boards[0]["mode"],
+        "theme": boards[0]["theme"],
+        "count": boards[0]["count"],
+        "gap_s": float(rng.uniform(0.32, 0.40)),
+        "cam_side": float(rng.uniform(-0.28, 0.28)),
         "root": float(rng.choice([220.0, 261.63, 293.66])),
         "seed": int(rng.integers(1 << 30)),
     }
 
 
-def _total_seconds(P):
-    return 0.45 + P["count"] * P["gap_s"] + 2.2
+def _board_seconds(b, gap_s):
+    return 0.40 + b["count"] * gap_s + 1.55
 
 
 def plan(P):
-    T = _total_seconds(P)
-    dark = THEMES[P["theme"]]["dark"]
-    return [{"frames": int(T * FPS), "label": "", "sub": "", "single": True, "dark": dark}]
+    boards = _boards_for(P)
+    gap_s = float(P.get("gap_s", 0.36))
+    shots = []
+    for idx, b in enumerate(boards):
+        T = _board_seconds(b, gap_s)
+        dark = THEMES[b["theme"]]["dark"]
+        shots.append({
+            "frames": int(T * FPS),
+            "label": "",
+            "sub": "",
+            "stage": idx,
+            "total": len(boards),
+            "mode": b["mode"],
+            "theme": b["theme"],
+            "count": int(b["count"]),
+            "dark": dark,
+        })
+    return shots
 
 
 def hud(P, shot, t):
-    titles = {
-        "ring_pit": "Closing the pit — zero gap left",
-        "zipper_slot": "Zipping the slot shut",
-        "hex_hive": "Every hex locks in flush",
-        "cube_roll": "Every cube rolls into its spot",
-    }
-    n = P["count"]
-    k = min(n, max(0, int((t - 0.55) / P["gap_s"]) + 1))
-    sub = "PERFECT FIT" if k >= n and t > 0.55 + n * P["gap_s"] else f"{k} / {n} pieces"
-    return [(titles[P["mode"]], 210, 62), (sub, 300, 50)]
+    return []
+
+
+def overlay(img, P, shot, t):
+    """Studio-grade minimalist HUD showing Board 1..3 of 3, live fit counter, and hairline progress."""
+    from simlab.three_d import hud_ui
+
+    mode = shot["mode"]
+    dark = shot.get("dark", THEMES[shot["theme"]]["dark"])
+    n = shot["count"]
+    gap = float(P.get("gap_s", 0.36))
+    k = min(n, max(0, int((t - 0.50) / gap) + 1))
+    sealed = (k >= n and t >= 0.40 + n * gap + 0.35)
+    accent = (242, 188, 52) if sealed else MODE_ACCENTS.get(mode, (235, 168, 72))
+
+    hud_ui.draw_studio_header(
+        img,
+        eyebrow=f"PERFECT FIT  ·  BOARD {shot['stage'] + 1} OF {shot['total']}",
+        title=MODE_TITLES.get(mode, mode.replace("_", " ").title()),
+        meta_text="PERFECT FIT" if sealed else f"{k} / {n} PIECES",
+        accent=accent,
+        light_text=dark,
+        fill_frac=min(1.0, k / max(1, n)),
+        y_top=160,
+        title_size=86,
+    )
+
+    if sealed:
+        t_seal = 0.40 + n * gap + 0.35
+        pop = min(1.0, (t - t_seal) / 0.18)
+        msg = "ALL 3 BOARDS SEALED" if shot["stage"] == shot["total"] - 1 else f"BOARD {shot['stage'] + 1} SEALED"
+        hud_ui.draw_verdict_toast(img, msg, accent=(242, 188, 52), pop=pop, dark_bg=True, y=1588)
+
+    hud_ui.draw_watermark(img, "@Sim-labz", light_text=dark, y=1726)
+    return img
 
 
 def fingerprint(P):
-    return {"mode": P["mode"], "theme": P["theme"], "count": P["count"]}
+    bs = _boards_for(P)
+    return {"boards": [(b["mode"], b["theme"]) for b in bs]}
 
 
 def facts(P):
+    bs = _boards_for(P)
     desc = {
         "ring_pit": "ring wedges",
         "zipper_slot": "chevron blocks",
@@ -94,11 +175,13 @@ def facts(P):
         "cube_roll": "rolling cubes",
     }
     return {
-        "mode": P["mode"],
-        "pieces": P["count"],
-        "look": P["theme"].replace("_", " "),
-        "shape": desc[P["mode"]],
-        "topic": "perfect fit geometry",
+        "mode": bs[0]["mode"],
+        "boards": [MODE_TITLES.get(b["mode"], b["mode"]) for b in bs],
+        "stages": [MODE_TITLES.get(b["mode"], b["mode"]) for b in bs],
+        "pieces": sum(b["count"] for b in bs),
+        "look": bs[0]["theme"].replace("_", " "),
+        "shape": desc[bs[0]["mode"]],
+        "topic": "3-board perfect fit geometry",
     }
 
 
@@ -129,12 +212,12 @@ def build(P, shot, quality):
     from simlab.three_d import bl
 
     F = shot["frames"]
-    mode = P["mode"]
-    th = THEMES[P["theme"]]
-    n = P["count"]
-    gap = P["gap_s"]
+    mode = shot["mode"]
+    th = THEMES[shot["theme"]]
+    n = int(shot["count"])
+    gap = float(P.get("gap_s", 0.36))
 
-    bl.reset(frames=F, samples=20, quality=quality)
+    bl.reset(frames=F, samples=18, quality=quality)
     bl.studio(th["bg"], light="dramatic" if th["dark"] else "soft", world_strength=0.55)
 
     board_m = _make_mat(th["board"], "board_m", bl)
@@ -143,7 +226,7 @@ def build(P, shot, quality):
 
     animated = []   # list of callables(t)
     events = []
-    t0 = 0.45
+    t0 = 0.40
 
     if mode == "ring_pit":
         # Recessed circular pit in a thick square slab; outer ring wedges + inner ring + GOLD center plug

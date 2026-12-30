@@ -387,19 +387,129 @@ def v_crunch(rng, pitch=None, intensity=1.0):
     return y * (0.35 + 0.65 * intensity)
 
 
+def v_heavy_whoosh(rng, pitch=None, intensity=1.0):
+    """Descending heavy air-rush right before a massive weight slams down."""
+    dur = 0.42
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f_hi = 1400 + 800 * intensity
+    y = _swept_bp(_noise(n, rng), f_hi, 180.0, q=1.4)
+    env = (t / dur) ** 1.8 * np.clip((dur - t) / 0.04, 0, 1)
+    y = y * env * 1.6
+    # Subtle low pressure rumble under the wind rush
+    y += _lp(_noise(n, rng), 260) * env * 0.7
+    return y * (0.35 + 0.65 * intensity)
+
+
+def v_sub_boom(rng, pitch=None, intensity=1.0):
+    """Deep cinematic sub-bass impact drop (32-80 Hz) + concrete transient punch + rumble tail."""
+    dur = 1.15
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or (42.0 if intensity > 0.75 else 56.0)
+    f = f0 * (1.0 + 3.2 * np.exp(-t / 0.022)) * np.exp(-t * 0.35)
+    sub = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(n, 0.001, 0.38)
+    # Tight punch transient + stone impact noise
+    punch = _lp(_noise(n, rng), 1100) * _env(n, 0.0004, 0.025) * 1.4
+    rumble = _bp(_noise(n, rng), 45, 240) * _env(n, 0.004, 0.42) * 0.85
+    y = sub * 1.45 + punch + rumble
+    y = np.tanh(y * 1.25)
+    return y * (0.35 + 0.65 * intensity)
+
+
+def v_glass_stress(rng, pitch=None, intensity=1.0):
+    """High-tension tempered-glass creak & hairline fracture ticks under heavy load."""
+    dur = 0.45
+    n = int(dur * SR)
+    out = np.zeros(n)
+    k = int(6 + 10 * intensity)
+    for i in range(k):
+        s0 = int((i / k) * 0.30 * SR + rng.uniform(0, 0.03) * SR)
+        m = min(n - s0, int(0.06 * SR))
+        if m > 16:
+            f = rng.uniform(2800, 6800)
+            tt = np.arange(m) / SR
+            tick = np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.012) * 0.55
+            tick += _hp(_noise(m, rng), 3200) * _env(m, 0.0002, 0.004) * 1.2
+            out[s0:s0 + m] += tick * rng.uniform(0.5, 1.0)
+    return out * (0.35 + 0.65 * intensity)
+
+
+def v_glass_crash(rng, pitch=None, intensity=1.0):
+    """Full cinematic tempered-glass shatter: sharp initial snap + 38 sparkling raining shards + low body."""
+    dur = 1.25
+    n = int(dur * SR)
+    out = np.zeros(n)
+    # Initial sharp snap + low thump body
+    n0 = int(0.08 * SR)
+    out[:n0] += _bp(_noise(n0, rng), 900, 9500) * _env(n0, 0.0003, 0.018) * 1.7
+    th = v_thud(rng, rng.uniform(65, 95), intensity * 0.85)
+    out[: len(th)] += th * 0.8
+    # Dense cascading high-frequency crystalline shards raining onto concrete
+    n_shards = int(20 + 26 * intensity)
+    for i in range(n_shards):
+        t0 = rng.exponential(0.18) if i > 6 else rng.uniform(0.0, 0.04)
+        s0 = int(t0 * SR)
+        if s0 >= n - 200:
+            continue
+        f0 = rng.uniform(2400, 7800)
+        d = rng.uniform(0.04, 0.22)
+        m = min(n - s0, int(d * SR))
+        tt = np.arange(m) / SR
+        g = (np.sin(2 * np.pi * f0 * tt) + 0.45 * np.sin(2 * np.pi * f0 * 1.63 * tt)) * np.exp(-tt / (d * 0.35))
+        out[s0:s0 + m] += g * rng.uniform(0.12, 0.38)
+    return out * (0.35 + 0.65 * intensity)
+
+
+def v_wood_crash(rng, pitch=None, intensity=1.0):
+    """Splintering oak timber crack + cascading hollow wooden plank clatter."""
+    dur = 0.95
+    n = int(dur * SR)
+    out = np.zeros(n)
+    # Initial structural snap + deep woody thud
+    n0 = int(0.07 * SR)
+    out[:n0] += _bp(_noise(n0, rng), 350, 4200) * _env(n0, 0.0004, 0.016) * 1.6
+    th = v_thud(rng, rng.uniform(75, 115), intensity * 0.9)
+    out[: len(th)] += th * 0.95
+    # Clattering planks
+    for i in range(int(8 + 14 * intensity)):
+        s0 = int(rng.exponential(0.16) * SR)
+        w = v_wood(rng, rng.uniform(190, 620), rng.uniform(0.35, 0.9))
+        end = min(n, s0 + len(w))
+        if end > s0:
+            out[s0:end] += w[: end - s0] * 0.42
+    return out * (0.35 + 0.65 * intensity)
+
+
+def v_metal_clang(rng, pitch=None, intensity=1.0):
+    """Heavy industrial steel-on-steel anvil impact + ringing overtones."""
+    f0 = pitch or rng.uniform(210, 420)
+    m = v_metal(rng, pitch=f0, intensity=intensity)
+    th = v_thud(rng, pitch=f0 * 0.28, intensity=intensity)
+    n = max(len(m), len(th))
+    out = np.zeros(n)
+    out[: len(m)] += m * 1.25
+    out[: len(th)] += th * 0.95
+    return out * (0.35 + 0.65 * intensity)
+
+
 VOICES = {
     "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
     "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "bubble": v_bubble, "shatter": v_shatter,
     "crack": v_crack, "slice": v_slice, "whoosh": v_whoosh, "tick": v_tick, "splash": v_splash, "pour": v_pour,
     "zap": v_zap, "flame": v_flame, "psychic": v_psychic, "freeze": v_freeze, "boom": v_boom,
     "teleport": v_teleport, "hydraulic": v_hydraulic, "crunch": v_crunch,
+    "heavy_whoosh": v_heavy_whoosh, "sub_boom": v_sub_boom, "glass_stress": v_glass_stress,
+    "glass_crash": v_glass_crash, "wood_crash": v_wood_crash, "metal_clang": v_metal_clang,
 }
 
 
-LOUD = {"note": .8, "tick": .35, "wood": .4, "pop": .7, "bubble": .75, "shatter": .6, "whoosh": .4, "glass": .45,
-        "metal": .55, "thud": .6, "squish": .8, "rubber": .7, "slice": .7, "crack": .6,
+LOUD = {"note": .8, "tick": .35, "wood": .45, "pop": .7, "bubble": .75, "shatter": .65, "whoosh": .45, "glass": .5,
+        "metal": .6, "thud": .65, "squish": .8, "rubber": .7, "slice": .7, "crack": .65,
         "splash": .8, "pour": .45, "zap": .75, "flame": .7, "psychic": .7, "freeze": .75,
-        "boom": .9, "teleport": .75, "hydraulic": .45, "crunch": .75}
+        "boom": .92, "teleport": .75, "hydraulic": .45, "crunch": .75,
+        "heavy_whoosh": .55, "sub_boom": .98, "glass_stress": .65, "glass_crash": .92,
+        "wood_crash": .85, "metal_clang": .85}
 
 
 # --------------------------------------------------------------------------- beds

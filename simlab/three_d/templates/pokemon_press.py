@@ -50,7 +50,7 @@ SPECIES_OVERRIDES = {
     # Iconic self-destruct / explosion comedy
     74: ("SELF-DESTRUCT!", "explode", "BOOM!"),
     75: ("SELF-DESTRUCT!", "explode", "BOOM!"),
-    76: ("EXPLOSION!", "explode", "BOOM!"),
+    76: ("ROCK BRACE!", "counter_launch", "LAUNCHED PRESS!"),
     100: ("SELF-DESTRUCT!", "explode", "EXPLODED!"),
     101: ("EXPLOSION!", "explode", "EXPLODED!"),
     204: ("EXPLOSION!", "explode", "BOOM!"),
@@ -286,70 +286,46 @@ def _hex2rgba(hx, a=255):
 
 
 def overlay(img, P, shot, t):
-    """Clean, punchy Kawaken + Shorts hybrid HUD with Pokémon name, Dex #, type badge, move callout & verdict."""
-    from PIL import ImageDraw, ImageFont
-
-    d = ImageDraw.Draw(img, "RGBA")
-    W = img.width
-    dark = shot.get("dark", False)
-
-    f_hdr = ImageFont.truetype(str(FONT_BOLD), 38)
-    f_name = ImageFont.truetype(str(FONT_BLACK), 76)
-    f_type = ImageFont.truetype(str(FONT_BOLD), 32)
-    f_move = ImageFont.truetype(str(FONT_BLACK), 52)
-    f_verd = ImageFont.truetype(str(FONT_BLACK), 50)
-    f_wm = ImageFont.truetype(str(FONT_BOLD), 30)
+    """Minimalist studio-grade Shorts HUD (Blendy Craft / Kawaken editorial aesthetic)."""
+    from simlab.three_d import hud_ui
 
     tons = P.get("tonnage", 500)
-    hdr = f"POKÉMON vs {tons}-TON PRESS"
-    sh = (12, 16, 26, 175)
-    d.text((W // 2 + 2, 148 + 3), hdr, font=f_hdr, fill=sh, anchor="mm")
-    d.text((W // 2, 148), hdr, font=f_hdr, fill=(250, 250, 255, 255), anchor="mm")
-
-    name = shot["name"].upper()
+    name = shot["name"]
     if shot.get("use_mega") and t >= 2.15:
-        name = f"MEGA {name}"
-    tcol = _hex2rgba(TYPE_COLORS.get(shot["ptype"], "#5588dd"), 242)
-    d.text((W // 2 + 3, 228 + 4), name, font=f_name, fill=sh, anchor="mm")
-    d.text((W // 2, 228), name, font=f_name, fill=(255, 255, 255, 255), anchor="mm")
-
+        name = f"Mega {name}"
+    type_rgb = hud_ui.hex_rgb(TYPE_COLORS.get(shot["ptype"], "#5588dd"))
     types_str = " / ".join(x.upper() for x in shot.get("types", [shot["ptype"]]))
-    ttxt = f"#{shot['pid']:04d}  •  {types_str}  •  {shot['stage'] + 1}/{shot['total']}"
-    tw = int(d.textlength(ttxt, font=f_type) + 56)
-    tx0, ty0, tx1, ty1 = (W - tw) // 2, 288, (W + tw) // 2, 340
-    d.rounded_rectangle((tx0, ty0 + 4, tx1, ty1 + 4), radius=24, fill=(0, 0, 0, 90))
-    d.rounded_rectangle((tx0, ty0, tx1, ty1), radius=24, fill=tcol, outline=(255, 255, 255, 210), width=3)
-    d.text((W // 2, (ty0 + ty1) // 2 - 1), ttxt, font=f_type, fill=(255, 255, 255, 255), anchor="mm")
 
-    # Ability callout banner right when the Pokémon counters the press
-    t_act = 1.60
-    if t_act <= t <= 3.65:
-        pop = min(1.0, (t - t_act) / 0.12)
-        fade = min(1.0, (3.65 - t) / 0.25)
-        a = int(pop * fade * 245)
-        mtxt = shot["move"]
-        mw = int(d.textlength(mtxt, font=f_move) + 84)
-        mx0, my0, mx1, my1 = (W - mw) // 2, 1475, (W + mw) // 2, 1565
-        d.rounded_rectangle((mx0, my0 + 5, mx1, my1 + 5), radius=28, fill=(0, 0, 0, int(a * 0.45)))
-        d.rounded_rectangle((mx0, my0, mx1, my1), radius=28, fill=(20, 24, 36, int(a * 0.88)),
-                            outline=(tcol[0], tcol[1], tcol[2], a), width=5)
-        d.text((W // 2, (my0 + my1) // 2 - 1), mtxt, font=f_move, fill=(255, 255, 255, a), anchor="mm")
+    hud_ui.draw_studio_header(
+        img,
+        eyebrow=f"POKÉMON VS {tons}-TON PRESS",
+        title=name,
+        meta_text=f"#{shot['pid']:04d}  ·  {types_str}",
+        accent=type_rgb,
+        light_text=True,
+        step=shot["stage"],
+        total=shot["total"],
+        y_top=158,
+        title_size=84,
+    )
 
-    # Verdict stamp at the payoff
-    t_verd = 3.25
-    if t >= t_verd:
-        pop = min(1.0, (t - t_verd) / 0.14)
-        vtxt = shot["verdict"]
-        vw = int(d.textlength(vtxt, font=f_verd) + 80)
-        vx0, vy0, vx1, vy1 = (W - vw) // 2, 1585, (W + vw) // 2, 1672
-        vbg = (232, 168, 22, int(pop * 245)) if shot.get("is_finale") else (38, 178, 108, int(pop * 242))
-        if shot["behavior"] == "explode":
-            vbg = (232, 62, 36, int(pop * 245))
-        d.rounded_rectangle((vx0, vy0 + 5, vx1, vy1 + 5), radius=26, fill=(0, 0, 0, int(pop * 110)))
-        d.rounded_rectangle((vx0, vy0, vx1, vy1), radius=26, fill=vbg, outline=(255, 255, 255, int(pop * 230)), width=4)
-        d.text((W // 2, (vy0 + vy1) // 2 - 1), vtxt, font=f_verd, fill=(255, 255, 255, int(pop * 255)), anchor="mm")
+    # Clean single-slot frosted toast (move callout -> hands off cleanly to verdict, zero overlap!)
+    t_move_in, t_move_out = 1.62, 3.18
+    t_verd_in = 3.26
+    if t_move_in <= t < t_move_out:
+        pop = min(1.0, (t - t_move_in) / 0.16) * min(1.0, (t_move_out - t) / 0.18)
+        hud_ui.draw_verdict_toast(img, shot["move"].rstrip("!"), accent=type_rgb, pop=pop, dark_bg=True, y=1588)
+    elif t >= t_verd_in:
+        pop = min(1.0, (t - t_verd_in) / 0.18)
+        if shot.get("is_finale"):
+            v_accent = (245, 190, 48)
+        elif shot["behavior"] == "explode":
+            v_accent = (242, 82, 54)
+        else:
+            v_accent = (52, 211, 134)
+        hud_ui.draw_verdict_toast(img, shot["verdict"].rstrip("!"), accent=v_accent, pop=pop, dark_bg=True, y=1588)
 
-    d.text((W // 2, 1735), "@Sim-labz", font=f_wm, fill=(255, 255, 255, 130 if dark else 155), anchor="mm")
+    hud_ui.draw_watermark(img, "@Sim-labz", light_text=True, y=1726)
     return img
 
 
@@ -438,11 +414,14 @@ def build(P, shot, quality):
     # IMPORT REAL 3D POKÉMON MODEL (.glb) normalized cleanly to sit on z = ped_top!
     poke, pinfo = poke_models.import_pokemon(pid, loc=(0, 0, ped_top), target_h=0.66, max_w=0.86, mega=False)
     ph = max(0.32, min(0.75, pinfo["height"]))
+    prig = pinfo.get("rig")
 
     # Optional real Mega Evolution `.glb` model for Mega Finale swaps!
     mega_poke = None
+    mrig = None
     if use_mega:
         mega_poke, minfo = poke_models.import_pokemon(pid, loc=(0, 0, -20.0), target_h=0.76, max_w=0.96, mega=True, name_prefix="mega")
+        mrig = minfo.get("rig")
 
     # Ability-specific 3D VFX objects
     vfx_objs = []
@@ -511,9 +490,9 @@ def build(P, shot, quality):
 
     elif beh in ("melt_press", "water_blast", "solar_blast"):
         jet_col = {"melt_press": "#ff5e12", "water_blast": "#28b8ff", "solar_blast": "#4eff66"}[beh]
-        flm_m = _make_translucent_glow("beam_jet", jet_col, 11.0, 0.70, bl)
+        flm_m = _make_translucent_glow("beam_jet", jet_col, 12.0, 0.58, bl)
         for k in range(6):
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09 + 0.04 * k, segments=20, ring_count=12, location=(0, 0, -20))
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055 + 0.024 * k, segments=20, ring_count=12, location=(0, 0, -20))
             fb = bpy.context.active_object
             bl.smooth(fb); bl.assign(fb, flm_m)
             vfx_objs.append(fb)
@@ -993,6 +972,45 @@ def build(P, shot, quality):
                 shake = 0.11 * math.exp(-dt * 4.5)
             piston_root.location = (0, 0, pz)
 
+        # Real skeletal bone rigging animation (look up at press, raise arms/brace, roar/attack, celebrate!)
+        poke_models.pose_pokemon_rig(
+            prig, t, beh,
+            {"notice": 0.65, "brace": 1.35, "act": 1.62, "end": 3.35},
+        )
+        if mrig is not None and t >= 2.10:
+            poke_models.pose_pokemon_rig(
+                mrig, t, "mega_shatter",
+                {"notice": 2.00, "brace": 2.15, "act": 2.30, "end": 3.45},
+            )
+
+        # Layer subtle organic anticipation crouch, effort squash, and cheerful victory double-hop
+        # on grounded behaviors without disturbing custom teleport/dig/inflate transforms
+        if beh not in ("dig", "transform_press", "inflate_bounce", "sleep_tank", "explode", "phase_through", "teleport_top"):
+            # Subtle breathing + wind-up crouch (1.25..1.65) + recoil stretch (1.65..2.05)
+            crouch = math.exp(-((t - 1.48) / 0.18) ** 2) * 0.08
+            stretch = math.exp(-((t - 1.76) / 0.16) ** 2) * 0.07
+            idle_b = 0.018 * math.sin(t * 3.4)
+            sx_b = 1.0 + crouch * 0.7 - stretch * 0.5 - idle_b * 0.4
+            sz_b = 1.0 - crouch + stretch + idle_b
+            active_obj = mega_poke if (beh == "mega_shatter" and mega_poke is not None and t >= 2.15) else poke
+            active_obj.scale = (
+                active_obj.scale[0] * sx_b,
+                active_obj.scale[1] * sx_b,
+                active_obj.scale[2] * sz_b,
+            )
+            # Playful victory double-hop once the press is defeated (t > 3.65)
+            if t > 3.65 and active_obj.location[2] > -5.0:
+                tv = t - 3.65
+                hop = 0.0
+                if tv < 0.42:
+                    hop = math.sin(tv / 0.42 * math.pi) * 0.13
+                elif 0.52 < tv < 0.90:
+                    hop = math.sin((tv - 0.52) / 0.38 * math.pi) * 0.10
+                active_obj.location = (active_obj.location[0], active_obj.location[1], active_obj.location[2] + hop)
+
+        # Subtle cinematic camera push-in during the press climax + crisp impact shake
+        zoom_u = math.exp(-((t - 2.35) / 1.05) ** 2)
+        cam.data.lens = 46.0 + 4.5 * zoom_u
         if shake > 0.001:
             cam.location = (
                 cam_base[0] + math.sin(t * 68) * shake,

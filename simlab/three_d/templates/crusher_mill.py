@@ -94,40 +94,36 @@ def hud(P, shot, t):
 
 
 def overlay(img, P, shot, t):
-    from PIL import ImageDraw, ImageFont
+    """Minimalist studio-grade Shorts HUD via hud_ui."""
+    from simlab.three_d import hud_ui
 
-    d = ImageDraw.Draw(img, "RGBA")
-    W = img.width
     dark = P["bg"].lstrip("#") < "6"
-    fg = (248, 248, 252, 255) if dark else (22, 24, 30, 255)
-
-    f_sub = ImageFont.truetype(str(FONT_BOLD), 42)
-    f_big = ImageFont.truetype(str(FONT_BLACK), 76)
-    f_tag = ImageFont.truetype(str(FONT_BLACK), 50)
-
-    d.text((W // 2, 166), "SHREDDER VS EVERYTHING", font=f_sub, fill=fg, anchor="mm")
-
     name = shot["item_name"]
     unb = shot["unbreakable"]
-    pcol = (224, 164, 28, 245) if unb else (52, 128, 232, 235)
-    tw = d.textlength(name, font=f_big)
-    pw = max(380, int(tw + 96))
-    x0, y0, x1, y1 = (W - pw) // 2, 218, (W + pw) // 2, 336
-    d.rounded_rectangle((x0, y0 + 6, x1, y1 + 6), radius=32, fill=(0, 0, 0, 95))
-    d.rounded_rectangle((x0, y0, x1, y1), radius=32, fill=pcol, outline=(255, 255, 255, 210), width=4)
-    d.text((W // 2, (y0 + y1) // 2 - 2), name, font=f_big, fill=(255, 255, 255, 255), anchor="mm")
+    accent = (245, 184, 46) if unb else (56, 189, 248)
+    style_lbl = P.get("roller_style", "sawtooth").replace("_", " ").upper()
 
-    # Verdict stamp
+    hud_ui.draw_studio_header(
+        img,
+        eyebrow="SHREDDER VS EVERYTHING",
+        title=name,
+        meta_text=f"TEST {shot['stage'] + 1} OF {shot['total']}  ·  {style_lbl}",
+        accent=accent,
+        light_text=dark,
+        step=shot["stage"],
+        total=shot["total"],
+        y_top=160,
+        title_size=86,
+    )
+
     t_res = 1.65 if not unb else 2.25
-    if t > t_res:
-        vtxt = "JAMMED THE MILL!" if unb else "SHREDDED!"
-        vcol = (224, 160, 22, 248) if unb else (225, 52, 58, 242)
-        pop = min(1.0, (t - t_res) / 0.14)
-        vw = int(d.textlength(vtxt, font=f_tag) + 74)
-        vx0, vy0, vx1, vy1 = (W - vw) // 2, 1580, (W + vw) // 2, 1664
-        d.rounded_rectangle((vx0, vy0, vx1, vy1), radius=24, fill=(vcol[0], vcol[1], vcol[2], int(pop * 245)),
-                            outline=(255, 255, 255, int(pop * 220)), width=3)
-        d.text((W // 2, (vy0 + vy1) // 2), vtxt, font=f_tag, fill=(255, 255, 255, int(pop * 255)), anchor="mm")
+    if t >= t_res:
+        vtxt = "JAMMED THE MILL" if unb else "SHREDDED"
+        vcol = (245, 184, 46) if unb else (244, 63, 62)
+        pop = min(1.0, (t - t_res) / 0.18)
+        hud_ui.draw_verdict_toast(img, vtxt, accent=vcol, pop=pop, dark_bg=True, y=1588)
+
+    hud_ui.draw_watermark(img, "@Sim-labz", light_text=dark, y=1726)
     return img
 
 
@@ -352,21 +348,23 @@ def build(P, shot, quality):
     apply(bpy.context.scene)
 
     ev = [
-        {"t": 0.05, "kind": "hydraulic", "intensity": 0.45},
-        {"t": 0.95, "kind": "hydraulic", "intensity": 0.45},
-        {"t": t_nip, "kind": sound, "intensity": 0.85},
+        {"t": 0.05, "kind": "hydraulic", "intensity": 0.42},
+        {"t": 0.95, "kind": "hydraulic", "intensity": 0.42},
+        {"t": t_nip, "kind": "glass_crash" if sound == "shatter" else ("wood_crash" if sound == "wood" else sound), "intensity": 0.92},
     ]
     if not unbreakable:
         for k in range(5):
             ev.append({"t": t_nip + 0.14 * (k + 1), "kind": "crunch" if sound != "squish" else "squish",
                        "intensity": 0.72, "pan": (-0.35 if k % 2 else 0.35)})
         if sound in ("shatter", "crack"):
-            ev.append({"t": t_nip + 0.25, "kind": "shatter", "intensity": 0.9})
+            ev.append({"t": t_nip + 0.25, "kind": "glass_crash", "intensity": 0.90})
+        elif sound == "wood":
+            ev.append({"t": t_nip + 0.28, "kind": "wood_crash", "intensity": 0.85})
     else:
         for k in range(4):
-            ev.append({"t": t_nip + 0.25 * (k + 1), "kind": "metal", "intensity": 0.75, "pitch": 420 + k * 80})
+            ev.append({"t": t_nip + 0.25 * (k + 1), "kind": "metal_clang", "intensity": 0.80, "pitch": 360 + k * 70})
             ev.append({"t": t_nip + 0.25 * (k + 1) + 0.05, "kind": "zap", "intensity": 0.55})
-        ev.append({"t": 2.25, "kind": "boom", "intensity": 1.0})
-        ev.append({"t": 2.30, "kind": "metal", "intensity": 0.95, "pitch": 280})
+        ev.append({"t": 2.25, "kind": "sub_boom", "intensity": 1.0, "pitch": 42})
+        ev.append({"t": 2.28, "kind": "metal_clang", "intensity": 0.98, "pitch": 220})
 
     return {"track": [], "events": ev}
