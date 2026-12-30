@@ -1,0 +1,6 @@
+[
+  {"kind": "3d", "template": "pokemon_press", "seed": 11, "quality": "final", "params": {"lineup": [76, 25, 6, 376], "studio": 0, "bg": "#7b9eb0", "tonnage": 500}},
+  {"kind": "3d", "template": "weight_drop", "seed": 5, "quality": "final", "params": {"scale_idx": 2, "weights": ["50 g", "5 kg", "250 kg", "5 Tons", "NEUTRON STAR"], "structure": "glass_bridge", "dropper": "sphere", "bg": "#191b22"}},
+  {"kind": "3d", "template": "shape_sorter", "seed": 9, "quality": "final", "params": {"boards": [{"mode": "ring_pit", "theme": "rosewood_brass", "count": 10}, {"mode": "zipper_slot", "theme": "marble_gold", "count": 10}, {"mode": "hex_hive", "theme": "terracotta_oak", "count": 12}]}},
+  {"kind": "3d", "template": "crusher_mill", "seed": 3, "quality": "final", "params": {"items": ["jelly_cube", "wood_block", "glass_orb", "diamond_gem"], "roller_style": "sawtooth", "bg": "#1c1e26"}}
+]
