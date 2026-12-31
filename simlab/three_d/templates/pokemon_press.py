@@ -207,7 +207,7 @@ def sample_params(rng):
     all_ids = [int(k) for k in sorted(idx.keys(), key=int)]   # ALL 1,025 Pokémon (1..1025)!
     used_ids = _used_pokemon_ids()
     unseen = [p for p in all_ids if p not in used_ids]
-    if len(unseen) < 4:
+    if not unseen:
         # Full 1,025 Pokédex cycle complete — reset pool cleanly!
         unseen = list(all_ids)
     unseen_set = set(unseen)
