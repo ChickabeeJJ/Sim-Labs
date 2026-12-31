@@ -1237,6 +1237,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798627148872_b25ddec1979b34bb_video.mp4",
    "asset": "3d-20261231T19.mp4"
+  },
+  {
+   "slot": "2027-01-01T01:00:00+08:00",
+   "when": "2027-01-01T00:55:42+08:00",
+   "template": "glass_drop",
+   "seed": 1695971491,
+   "sig": "ef489f8e0840c71b",
+   "title": "Glass balls burst one by one... wait for the gold one",
+   "yt_title": "Glass balls burst one by one... wait for the gold one #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 14.13,
+   "created": "2026-12-31T01:39:07Z",
+   "post_id": "6b35b23e6bd169f3be7265ee",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798681147617_6ead577e2880efea_video.mp4",
+   "asset": "3d-20270101T01.mp4"
   }
  ]
 }
