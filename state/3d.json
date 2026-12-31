@@ -1351,6 +1351,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798731808499_4a9df6d032e14469_video.mp4",
    "asset": "3d-20270102T01.mp4"
+  },
+  {
+   "slot": "2027-01-02T06:00:00+08:00",
+   "when": "2027-01-02T05:56:27+08:00",
+   "template": "crusher_mill",
+   "seed": 959765709,
+   "sig": "655468bcb2f00019",
+   "title": "Shredder vs 4 materials \u2014 TUNGSTEN broke it",
+   "yt_title": "Shredder vs 4 materials \u2014 TUNGSTEN broke it #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 12.13,
+   "created": "2026-12-31T20:22:20Z",
+   "post_id": "6b36b97e11ca8b0c00e08e90",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798748540286_4cdd868f3baf1e11_video.mp4",
+   "asset": "3d-20270102T06.mp4"
   }
  ]
 }
