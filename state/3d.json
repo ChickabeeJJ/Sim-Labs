@@ -1294,6 +1294,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798685016690_a791f0d12741a99d_video.mp4",
    "asset": "3d-20270101T10.mp4"
+  },
+  {
+   "slot": "2027-01-01T19:00:00+08:00",
+   "when": "2027-01-01T19:00:07+08:00",
+   "template": "weight_drop",
+   "seed": 1426481463,
+   "sig": "6f68f6c063a77355",
+   "title": "Can a steel spring survive 100 Tons? (wait for it)",
+   "yt_title": "Can a steel spring survive 100 Tons? (wait for it) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 16.07,
+   "created": "2026-12-31T09:59:27Z",
+   "post_id": "6b362781afc5806815822ed1",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798711167489_41c9290f0399ab88_video.mp4",
+   "asset": "3d-20270101T19.mp4"
   }
  ]
 }
