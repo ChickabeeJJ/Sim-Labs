@@ -172,47 +172,80 @@ def resolve_ability(pid: int, is_finale: bool = False):
     return "BOUNCE!", "inflate_bounce", "BOUNCED AWAY!", False
 
 
+def _used_pokemon_ids() -> set[int]:
+    """Read previously posted/scheduled pokemon_press Dex IDs from state/3d.json so the bot
+    cycles cleanly through ALL 1,025 Pokémon before repeating."""
+    import json
+    st_path = Path(__file__).resolve().parents[3] / "state" / "3d.json"
+    used: set[int] = set()
+    if not st_path.exists():
+        return used
+    try:
+        posts = json.loads(st_path.read_text(encoding="utf-8")).get("posts", [])
+        for p in posts:
+            if p.get("template") != NAME:
+                continue
+            for pid in p.get("pokemon_ids") or []:
+                try:
+                    used.add(int(pid))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return used
+
+
 def sample_params(rng):
-    """Sample 4 distinct Pokémon across all 971+ real 3D GLB models:
-    - Round 1: Recognizable fan-favorite hook (instant 1-second retention!)
-    - Rounds 2 & 3: Fresh picks across ALL generations (Gen 1–9, 1..1025!) with varied ability behaviors
+    """Sample 4 distinct Pokémon covering ALL 1,025 National Dex Pokémon (#0001..#1025),
+    prioritizing unseen Pokémon from `state/3d.json` so every single one of the 1,025 Pokémon
+    gets featured before cycling again:
+    - Round 1: Recognizable fan-favorite hook (prefers unseen hooks first for 1-second retention!)
+    - Rounds 2 & 3: Fresh unseen picks across ALL 1,025 Pokémon (Gen 1–9) with varied ability behaviors
     - Round 4 (Finale): High-BST powerhouse (BST >= 520 or Mega Evolution capable!) for a huge climax
     """
     idx = poke_models.load_index()
-    glb_ids = poke_models.all_glb_ids()
-    glb_set = set(glb_ids)
+    all_ids = [int(k) for k in sorted(idx.keys(), key=int)]   # ALL 1,025 Pokémon (1..1025)!
+    used_ids = _used_pokemon_ids()
+    unseen = [p for p in all_ids if p not in used_ids]
+    if len(unseen) < 4:
+        # Full 1,025 Pokédex cycle complete — reset pool cleanly!
+        unseen = list(all_ids)
+    unseen_set = set(unseen)
 
-    hooks = [p for p in ICONIC_HOOKS if p in glb_set]
-    powerhouses = [p for p in glb_ids if idx[str(p)]["bst"] >= 520 or idx[str(p)].get("mega")]
+    hooks_unseen = [p for p in ICONIC_HOOKS if p in unseen_set]
+    hooks_pool = hooks_unseen if hooks_unseen else unseen
+    power_unseen = [p for p in unseen if idx[str(p)]["bst"] >= 520 or idx[str(p)].get("mega")]
+    if power_unseen:
+        power_pool = power_unseen
+    else:
+        # Once all 520+ BST powerhouses have been featured, pick from the strongest remaining unseen Pokémon!
+        power_pool = sorted(unseen, key=lambda p: -idx[str(p)]["bst"])[:max(4, min(24, len(unseen)))]
 
     chosen = []
     used_behs = set()
 
-    # Round 1: strong visual hook
-    p1 = int(rng.choice(hooks))
+    # Round 1: strong visual hook (unseen first)
+    p1 = int(rng.choice(hooks_pool))
     chosen.append(p1)
     used_behs.add(resolve_ability(p1, False)[1])
 
-    # Rounds 2 & 3: draw from the ENTIRE 1..1025 Dex (preferring distinct ability animations!)
+    # Rounds 2 & 3: draw from ALL unseen 1..1025 Pokémon (preferring distinct ability animations!)
     for _ in range(2):
         picked = None
-        for _try in range(40):
-            cand = int(rng.choice(glb_ids))
-            if cand in chosen:
-                continue
+        pool = [p for p in unseen if p not in chosen] or [p for p in all_ids if p not in chosen]
+        for _try in range(45):
+            cand = int(rng.choice(pool))
             beh = resolve_ability(cand, False)[1]
             if beh not in used_behs:
                 picked = cand
                 used_behs.add(beh)
                 break
         if picked is None:
-            cands = [p for p in glb_ids if p not in chosen]
-            picked = int(rng.choice(cands))
+            picked = int(rng.choice(pool))
         chosen.append(picked)
 
-    # Round 4: Climactic powerhouse / Mega Evolution finale!
-    fin_cands = [p for p in powerhouses if p not in chosen]
-    # 55% chance to showcase a real Mega Evolution swap finale if available
+    # Round 4: Climactic powerhouse / Mega Evolution finale (unseen powerhouse first!)
+    fin_cands = [p for p in power_pool if p not in chosen] or [p for p in unseen if p not in chosen] or [p for p in all_ids if p not in chosen]
     mega_cands = [p for p in fin_cands if idx[str(p)].get("mega")]
     if mega_cands and rng.random() < 0.55:
         p4 = int(rng.choice(mega_cands))

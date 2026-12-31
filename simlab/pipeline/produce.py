@@ -71,9 +71,10 @@ def slot_kind(cand):
                     return None
                 prev_since = CFG.get("post_slots_prev_since")
                 if prev_since:
+                    import bisect
                     p_anchor = dt.datetime.fromisoformat(prev_since).astimezone(cand.tzinfo)
-                    idx = ((cand.date() - p_anchor.date()).days * len(old) + old.index(cand.hour)
-                           - old.index(p_anchor.hour))
+                    p_off = bisect.bisect_left(old, p_anchor.hour)
+                    idx = ((cand.date() - p_anchor.date()).days * len(old) + old.index(cand.hour) - p_off)
                     first = CFG.get("post_slots_prev_anchor_kind", "3d")
                     other = "2d" if first == "3d" else "3d"
                     return first if idx % 2 == 0 else other
@@ -81,8 +82,9 @@ def slot_kind(cand):
                 return "3d" if idx % 2 == 0 else "2d"
             if cand.hour not in hours:
                 return None
-            idx = ((cand.date() - anchor.date()).days * len(hours) + hours.index(cand.hour)
-                   - hours.index(anchor.hour))
+            import bisect
+            a_off = bisect.bisect_left(hours, anchor.hour)
+            idx = ((cand.date() - anchor.date()).days * len(hours) + hours.index(cand.hour) - a_off)
             pat = CFG.get("post_slots_pattern")
             if pat:
                 return pat[idx % len(pat)]
@@ -242,7 +244,9 @@ def choose_template(kind, seed, slot=None):
     if not weights:                       # never stall the channel
         weights = {t: w for t, w in CFG[f"templates_{kind}"].items() if w > 0}
     b = boosts()
-    weights = {t: w * b.get(t, 1.0) for t, w in weights.items()}
+    # Give brand-new active templates (0 posts so far) a 2.5x launch boost so they debut promptly
+    posted_before = {p.get("template") for p in load_state(kind)["posts"]}
+    weights = {t: w * b.get(t, 1.0) * (2.5 if t not in posted_before else 1.0) for t, w in weights.items()}
     # no template twice within 48 h (24 h for boosted winners); falls back to shorter gaps if all are used
     if slot is not None:
         blocked = blocked_templates(slot, b)
@@ -401,6 +405,8 @@ def cmd_publish(a):
               "sig": job.get("sig"),
               "title": t.get("hook", t["title"]), "yt_title": t["title"], "title_source": t["source"], "tiktok": job["tiktok"], "youtube": job.get("youtube", True),
               "duration": meta["facts"].get("duration"), "created": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"}
+    if job["template"] == "pokemon_press" and job.get("params", {}).get("lineup"):
+        record["pokemon_ids"] = [int(x) for x in job["params"]["lineup"]]
     if not CFG.get("posting_enabled") and not a.force:
         print("posting disabled: not scheduling")
         (out / "title.json").write_text(json.dumps(t, indent=1))

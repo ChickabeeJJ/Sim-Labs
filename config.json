@@ -37,7 +37,10 @@
   },
   "no_repeat_hours": 48,
   "template_repeat_hours": {
-    "pokemon_press": 20,
+    "pokemon_press": 14,
+    "weight_drop": 24,
+    "shape_sorter": 24,
+    "crusher_mill": 24,
     "perfect_fit": 20,
     "cuts": 24,
     "merge_drop": 24,
@@ -68,13 +71,13 @@
     "three_body": 0
   },
   "templates_3d": {
-    "pokemon_press": 18,
+    "pokemon_press": 24,
+    "weight_drop": 8,
+    "shape_sorter": 8,
+    "crusher_mill": 8,
     "perfect_fit": 7,
     "cuts": 6,
     "merge_3d": 5,
-    "weight_drop": 5,
-    "shape_sorter": 5,
-    "crusher_mill": 5,
     "dragon": 4,
     "softness": 4,
     "marbles": 4,
@@ -131,7 +134,7 @@
   },
   "title_model": "openai/gpt-4.1-mini",
   "render_3d_quality": "final",
-  "_note_platform_hours": "6 main slots/day from 31 Dec 22:00 SGT (5 3D + 1 elite 2D) plus 1 daily Pokemon Guess the Image at 18:00 SGT = 7 uploads/day total (under YouTube ~10/day API cap, 3-5h gaps for TikTok). Prioritises 3D winners, Pokemon vs Hydraulic Press, and high-variety viral 3D templates.",
+  "_note_platform_hours": "6 main slots/day from 1 Jan 01:00 SGT (5 3D + 1 elite 2D) plus 1 daily Pokemon Guess the Image at 18:00 SGT = 7 uploads/day total (under YouTube ~10/day API cap, 3-5h gaps for TikTok). Prioritises 3D winners, Pokemon vs Hydraulic Press (all 1025 Pokemon), and high-variety viral 3D templates.",
   "post_slots_local": [
     1,
     6,
@@ -157,7 +160,7 @@
   ],
   "post_slots_prev_since": "2026-12-16T11:00:00+08:00",
   "post_slots_prev_anchor_kind": "3d",
-  "post_slots_since": "2027-01-01T00:00:00+08:00",
+  "post_slots_since": "2027-01-01T01:00:00+08:00",
   "post_slots_anchor_kind": "3d",
   "compilation": {
     "weekday": 6,
