@@ -1332,6 +1332,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798722022279_48a046dff7f853c2_video.mp4",
    "asset": "3d-20270101T22.mp4"
+  },
+  {
+   "slot": "2027-01-02T01:00:00+08:00",
+   "when": "2027-01-02T00:55:10+08:00",
+   "template": "tower_hit",
+   "seed": 658311420,
+   "sig": "a78cf136dc18757a",
+   "title": "Pyramid tower: 2 levels to 28 levels",
+   "yt_title": "Pyramid tower: 2 levels to 28 levels #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 18.33,
+   "created": "2026-12-31T15:43:28Z",
+   "post_id": "6b367822a6c9ab67ecda22da",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798731808499_4a9df6d032e14469_video.mp4",
+   "asset": "3d-20270102T01.mp4"
   }
  ]
 }
