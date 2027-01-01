@@ -43,7 +43,8 @@ def save_state(st):
 def day_time(day):
     start = dt.date.fromisoformat(GCFG["start_date"])
     d = start + dt.timedelta(days=day - 1)
-    return dt.datetime(d.year, d.month, d.day, int(GCFG.get("local_hour", 18)), tzinfo=TZ)
+    return dt.datetime(d.year, d.month, d.day, int(GCFG.get("local_hour", 18)),
+                       int(GCFG.get("local_minute", 0)), tzinfo=TZ)
 
 
 def open_days(now=None):

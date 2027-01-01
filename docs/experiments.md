@@ -38,6 +38,18 @@ Note: music templates are at weight 0 since 30 Dec, so songs are on standby only
     hashtag, including the videos already queued (day 7 on). TikTok dropped (2-7 views on 5 of 5 posts).
     Metric: YouTube median views of the series (baseline 679). Owner also confirmed perfect_fit's repeat rate is fine.
 
+19. **(owner) Even spacing at exact minutes, from 2 Jan SGT.** 01:37, 04:48 (Guess the Pokémon, YouTube only), 08:11,
+    11:38, 15:22 (2D), 18:47, 22:09; gaps 3h11-3h44 (were 1-4 h, with 18:00 and 19:00 back to back). Minutes live in
+    `post_slot_minutes`. Basis: YouTube viewers GB 23K, ID 14K, IN 12K, US 9K, VN 7K (views by country); TikTok viewers
+    60 % SG, 11 % MY, so TikTok skips the small-hours slot. Own medians favour ~19h and ~11h SGT, but the gaps between
+    hours are mostly inside the noise (n=14-15 each), so treat this as a test. Compilation moved to Sunday 12:00 UTC.
+    Metric: median views per slot, both platforms, after 14 days (baselines: YT 1,080, TikTok 146-154), adjusting for
+    template strength. Move a slot only if it is under 60 % of the median.
+20. **(owner) Guess the Pokémon has no 3-2-1 countdown**; the name lands as soon as the pile settles (~22 s video).
+    Metric: YouTube median views of the series (baseline 679).
+Reliability: state commits now merge instead of losing a post record (caused 2+ failed runs in late Dec), queue lookahead
+26 -> 40 h, `scripts/watchdog.py` retries failed posts from the heartbeat.
+
 ## 2026-12-30 (owner request) - 3D-first 6/day schedule, kill pixel_reveal, Pokemon vs Hydraulic Press, 3 new viral 3D templates
 
 Data (YouTube `@Sim-labz` + `state/boost.json`, 30 Dec): 67 subs, 121 videos, 149K total views, median 1,132 views YT / 150 TT.

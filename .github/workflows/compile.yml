@@ -4,7 +4,7 @@ name: weekly-compilation
 # a backup.
 on:
   schedule:
-    - cron: "23 4 * * 6"
+    - cron: "23 8 * * 6"
   workflow_dispatch:
     inputs:
       preview:

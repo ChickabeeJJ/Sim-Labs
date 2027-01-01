@@ -1,6 +1,6 @@
 name: guess-image
 # Daily "Guess the Pokemon" video (ball drop that forms a Pokemon from PokeAPI), posted once a day
-# at guess_image.local_hour (18:00 Singapore time) to YouTube only (guess_image.platforms). Separate from the 2D/3D
+# at guess_image.local_hour:local_minute (04:48 Singapore time) to YouTube only (guess_image.platforms). Separate from the 2D/3D
 # slots. heartbeat.yml starts this when a day inside the lookahead window has no post yet; the cron
 # below is a backup. State (shuffled order of all 1025 Pokemon, days posted): state/guess_image.json.
 # Manual run: workflow_dispatch with dry_run=true renders without scheduling (video in the artifact).

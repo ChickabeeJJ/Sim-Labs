@@ -51,6 +51,10 @@ def slot_time(slot_hour_local: dt.datetime, kind):
     j = CFG["jitter_minutes"][kind]
     r = random.Random(_h(slot_hour_local.isoformat()))
     off = r.uniform(-j, j)
+    # from post_slots_since on, a slot may publish at an exact minute inside its hour
+    since = CFG.get("post_slots_since")
+    if since and slot_hour_local >= dt.datetime.fromisoformat(since):
+        off += (CFG.get("post_slot_minutes") or {}).get(str(slot_hour_local.hour), 0)
     return slot_hour_local + dt.timedelta(minutes=off)
 
 

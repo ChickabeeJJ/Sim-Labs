@@ -7,32 +7,32 @@
   },
   "tiktok_local_hours": [
     1,
-    6,
-    10,
+    8,
+    11,
     15,
-    19,
+    18,
     22
   ],
   "youtube_local_hours": [
     1,
-    6,
-    10,
+    8,
+    11,
     15,
-    19,
+    18,
     22
   ],
   "jitter_minutes": {
-    "2d": 3,
-    "3d": 5
+    "2d": 2,
+    "3d": 2
   },
   "lookahead_hours": {
     "2d": [
       1.0,
-      26
+      40
     ],
     "3d": [
       2.0,
-      26
+      40
     ]
   },
   "no_repeat_hours": 48,
@@ -134,8 +134,24 @@
   },
   "title_model": "openai/gpt-4.1-mini",
   "render_3d_quality": "final",
-  "_note_platform_hours": "6 main slots/day from 1 Jan 01:00 SGT (5 3D + 1 elite 2D) plus 1 daily Pokemon Guess the Image at 18:00 SGT = 7 uploads/day total (under YouTube ~10/day API cap, 3-5h gaps for TikTok). Prioritises 3D winners, Pokemon vs Hydraulic Press (all 1025 Pokemon), and high-variety viral 3D templates.",
+  "_note_platform_hours": "7 uploads/day, evenly spread (3h11-3h44 apart): 6 main slots (5 3D + 1 elite 2D) to YouTube + TikTok at 01:37, 08:11, 11:38, 15:22, 18:47, 22:09 SGT, plus Guess the Pokemon (YouTube only) at 04:48 SGT = UK evening, Singapore asleep. YouTube viewers: UK, Indonesia, India, US, Vietnam; TikTok: 60% Singapore. post_slot_minutes = minute inside each slot hour; the 2D slot is 15:22. Under YouTube's ~10/day API cap.",
   "post_slots_local": [
+    1,
+    8,
+    11,
+    15,
+    18,
+    22
+  ],
+  "post_slots_pattern": [
+    "3d",
+    "3d",
+    "3d",
+    "3d",
+    "2d",
+    "3d"
+  ],
+  "post_slots_prev": [
     1,
     6,
     10,
@@ -143,31 +159,16 @@
     19,
     22
   ],
-  "post_slots_pattern": [
-    "3d",
-    "3d",
-    "3d",
-    "2d",
-    "3d",
-    "3d"
-  ],
-  "post_slots_prev": [
-    1,
-    7,
-    11,
-    19,
-    22
-  ],
-  "post_slots_prev_since": "2026-12-16T11:00:00+08:00",
+  "post_slots_prev_since": "2027-01-01T01:00:00+08:00",
   "post_slots_prev_anchor_kind": "3d",
-  "post_slots_since": "2027-01-01T01:00:00+08:00",
+  "post_slots_since": "2027-01-02T22:00:00+08:00",
   "post_slots_anchor_kind": "3d",
   "compilation": {
     "weekday": 6,
-    "hour": 0,
+    "hour": 12,
     "tz": "UTC",
     "max_seconds": 570,
-    "_note": "Sunday 00:00 UTC weekly. ~9.5 min: the best clip per template since the last compilation, ranked by views (a 27 min one was too long)."
+    "_note": "Sunday 12:00 UTC (20:00 SGT, UK midday), clear of the Shorts slots. ~9.5 min: the best clip per template since the last compilation, ranked by views (a 27 min one was too long)."
   },
   "pixel_reveal_pictures": "mine",
   "retired_templates": [
@@ -177,12 +178,23 @@
   ],
   "guess_image": {
     "enabled": true,
-    "platforms": ["youtube"],
+    "platforms": [
+      "youtube"
+    ],
     "_note": "Daily Guess the Pokémon video (ball drop that forms a Pokémon) to YouTube only (owner, 1 Jan 2027: TikTok gave it 2-7 views) at local_hour, separate from the 2D/3D slots. Order and posted days: state/guess_image.json. Day 1 = start_date.",
-    "local_hour": 18,
+    "local_hour": 4,
     "start_date": "2026-12-26",
-    "lookahead_hours": 30,
+    "lookahead_hours": 44,
     "title": "Guess the Pokémon #{day} 🤔",
-    "caption": "Can you guess this Pokémon before the balls finish? 🤔 Comment your answer! New one every day. #guessthepokemon #quiz #satisfying #shorts"
+    "caption": "Can you guess this Pokémon before the balls finish? 🤔 Comment your answer! New one every day. #guessthepokemon #quiz #satisfying #shorts",
+    "local_minute": 48
+  },
+  "post_slot_minutes": {
+    "1": 37,
+    "8": 11,
+    "11": 38,
+    "15": 22,
+    "18": 47,
+    "22": 9
   }
 }

@@ -41,6 +41,7 @@ jobs:
           ./scripts/commit_state.sh "performance weights" || true
       - id: next
         run: |
+          git pull -q --rebase origin main || git rebase --abort   # a queued run may have checked out an old commit
           python -m simlab.pipeline.produce next --kind 3d --job job.json
       - id: mx
         if: steps.next.outputs.has_job == 'true'
