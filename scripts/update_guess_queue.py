@@ -31,7 +31,7 @@ def describe(post):
 
 def preview(url):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", url, "-vf",
-                    "select='eq(n,240)+eq(n,705)',scale=300:-1,tile=2x1", "-frames:v", "1", "-q:v", "6", "p.jpg"], check=True)
+                    "select='eq(n,240)+eq(n,522)+eq(n,532)+eq(n,620)',scale=240:-1,tile=4x1", "-frames:v", "1", "-q:v", "6", "p.jpg"], check=True)
     b = base64.b64encode(open("p.jpg", "rb").read()).decode()
     for i in range(0, len(b), 1000):     # short lines: one huge line makes the Actions log drop the rest
         print("PREVIEW:" + b[i:i + 1000])

@@ -36,7 +36,7 @@ preferred; `ZERNIO_KEY`, `ZERNIO`, `ZERNIO_SECRET`, `API_KEY` also work).
 ## Guess the Pokémon (daily, 18:00 Singapore time)
 A separate daily series, outside the 2D/3D slots: thousands of balls pour into a
 box and the settled pile forms a Pokémon's official artwork (PokeAPI), with a
-type and generation hint, a 3-2-1 and the name reveal. One post a day to
+type and generation hint, then the name reveal. One post a day to
 YouTube only (`guess_image.platforms`), titled "Guess the Pokémon #N".
 - `guess-image.yml` renders and schedules it; `heartbeat.yml` starts it when the
   next day is within `guess_image.lookahead_hours` and not posted yet.

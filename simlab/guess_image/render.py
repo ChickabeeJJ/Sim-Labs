@@ -4,7 +4,7 @@ Thousands of balls pour into a box; the settled pile forms a Pokémon's official
 artwork from PokeAPI. The physics runs once (pymunk) and records every ball's
 position per frame; each ball is then coloured by the artwork under its final
 spot and the recorded motion is drawn. Sound is synthesised here (no music).
-1080x1920, 30 fps, about 25 s.
+1080x1920, 30 fps, about 22 s.
 
   python -m simlab.guess_image.render --id 921 --day 1 --out out/guess
 """
@@ -39,7 +39,6 @@ SPOUT_Y = 430
 T_START = 0.6                 # balls start pouring
 POUR = 15.5                   # seconds of pouring
 SETTLE = 1.5                  # extra seconds for the pile to settle
-CD = 3.0                      # 3-2-1 after it settles
 HOLD = 4.5                    # reveal hold
 SS = 2                        # supersampling for smooth circles
 BG_BALL = (238, 236, 248)     # colour for balls outside the Pokémon
@@ -187,7 +186,7 @@ def simulate(seed):
     n_target = int(area * 0.885 / (math.pi * R * R))
     steps_per_frame, sub = 2, 3
     dt = 1.0 / (FPS * steps_per_frame) / sub
-    total_frames = int((T_START + POUR + SETTLE + CD + HOLD) * FPS)
+    total_frames = int((T_START + POUR + SETTLE + HOLD) * FPS)
     sim_frames = int((T_START + POUR + SETTLE) * FPS)
     pour_steps = int(POUR * FPS * steps_per_frame)
     per_step = n_target / pour_steps
@@ -277,7 +276,7 @@ def ball_colours(final, art):
 
 
 # ---------------------------------------------------------------- audio
-def make_audio(path, dur, reveal, cd_start, pour_end):
+def make_audio(path, dur, reveal, pour_end):
     sr = 44100
     n = int(dur * sr)
     buf = np.zeros(n, np.float32)
@@ -300,8 +299,6 @@ def make_audio(path, dur, reveal, cd_start, pour_end):
         fade = 1.0 if t < pour_end else max(0.0, 1 - (t - pour_end))
         add(t, note(rnd.uniform(1800, 3200), 0.04, 0.05 * fade, 90))
         t += rnd.exponential(1 / 45)
-    for k in range(3):
-        add(cd_start + k, note(1400 if k < 2 else 1800, 0.12, 0.35, 40))
     for k, f in enumerate([523.25, 659.25, 783.99, 1046.5]):
         add(reveal + 0.07 * k, note(f, 1.6, 0.22, 2.5))
     buf = np.clip(buf, -1, 1)
@@ -319,9 +316,7 @@ def render(pid, number, outdir, seed=None):
     frames, total = simulate(seed if seed is not None else pid)
     cols, img_top = ball_colours(frames[-1], art)
 
-    t_settled = T_START + POUR + SETTLE
-    cd_start = t_settled
-    reveal = cd_start + CD
+    reveal = T_START + POUR + SETTLE      # straight to the name once the pile has settled (no countdown, owner)
     dur = total / FPS
 
     bg = make_background((40, 44, 120), (110, 40, 150))
@@ -354,7 +349,7 @@ def render(pid, number, outdir, seed=None):
     slug = f"day{number:04d}_{pid:04d}_{info['name'].lower().replace(' ', '-')}"
     wav = os.path.join(outdir, slug + ".wav")
     mp4 = os.path.join(outdir, slug + ".mp4")
-    make_audio(wav, dur, reveal, cd_start, T_START + POUR)
+    make_audio(wav, dur, reveal, T_START + POUR)
 
     ff = subprocess.Popen([
         "ffmpeg", "-y", "-loglevel", "error",
@@ -410,14 +405,7 @@ def render(pid, number, outdir, seed=None):
                 d.rounded_rectangle([CX - tw / 2 - 34, hy - 46, CX + tw / 2 + 34, hy + 46], 46,
                                     fill=(0, 0, 0, int(al * 0.45)))
                 text_center(d, CX, hy, hint, f_hint, (255, 255, 255, al))
-            if t < cd_start:
-                text_center(d, CX, 300, "Guess before it's done!", f_small, (255, 255, 255), 5, (25, 20, 60))
-            else:
-                num = max(1, 3 - int(t - cd_start))
-                ph = (t - cd_start) % 1.0
-                ps = 1 + 0.25 * max(0.0, 1 - ph * 4)
-                fcd = font(FONT_BLACK, int(64 * ps))
-                text_center(d, CX, 300, f"Reveal in {num}...", fcd, (255, 255, 255), 6, (25, 20, 60))
+            text_center(d, CX, 300, "Guess before it's done!", f_small, (255, 255, 255), 5, (25, 20, 60))
         else:
             tr = t - reveal
             ns = ease_out_back((tr - 0.1) / 0.4)

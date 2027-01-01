@@ -107,7 +107,7 @@ def cmd_run(a):
     Path(a.out, "meta.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
     # a few frames for checking (silhouette building, just before the reveal, reveal)
     import subprocess
-    for t in (11, 19.5, 23.5):
+    for t in (11, 17.3, 20.5):
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(t), "-i", mp4, "-frames:v", "1",
                         "-vf", "scale=360:-1", str(Path(a.out, f"frame_{t}.png"))], check=False)
     if a.dry_run:
