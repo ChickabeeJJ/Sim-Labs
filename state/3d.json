@@ -1370,6 +1370,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798748540286_4cdd868f3baf1e11_video.mp4",
    "asset": "3d-20270102T06.mp4"
+  },
+  {
+   "slot": "2027-01-02T10:00:00+08:00",
+   "when": "2027-01-02T10:00:31+08:00",
+   "template": "zoom_marble",
+   "seed": 1499973594,
+   "sig": "7cb40897ac66b220",
+   "title": "Infinite zoom into a marble fractal",
+   "yt_title": "Infinite zoom into a marble fractal #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 15.27,
+   "created": "2027-01-01T00:33:45Z",
+   "post_id": "6b36f46c18e167b2f4044a46",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798763625341_f2de691564e29981_video.mp4",
+   "asset": "3d-20270102T10.mp4"
   }
  ]
 }
