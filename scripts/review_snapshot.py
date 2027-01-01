@@ -53,6 +53,15 @@ def main():
                                         for y in x.get("platforms", [])]} for x in f.get("posts", [])]
     except Exception as e:
         out["failed_error"] = str(e)[:300]
+    day = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+    try:                             # what really happened to the newest posts, per platform
+        _, res = zernio._req("GET", f"/posts?limit=100&dateFrom={day[:10]}")
+        for x in sorted(res.get("posts", []), key=lambda x: x.get("scheduledFor") or ""):
+            if day[:19] <= (x.get("scheduledFor") or "") <= datetime.now(timezone.utc).isoformat():
+                print("recent", x.get("scheduledFor"), x.get("_id"), [(y.get("platform"), y.get("status"),
+                      y.get("publishedAt"), (y.get("errorMessage") or "")[:120]) for y in x.get("platforms", [])])
+    except Exception as e:
+        print("recent posts:", str(e)[:300])
     for name, aid in acc.items():
         try:
             _, s = zernio._req("GET", f"/posts?status=scheduled&accountId={aid}&limit=100")

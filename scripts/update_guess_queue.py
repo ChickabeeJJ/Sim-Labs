@@ -29,6 +29,14 @@ def describe(post):
             (post.get("mediaItems") or [{}])[0].get("url", "")[-50:])
 
 
+def preview(url):
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", url, "-vf",
+                    "select='eq(n,240)+eq(n,705)',scale=300:-1,tile=2x1", "-frames:v", "1", "-q:v", "6", "p.jpg"], check=True)
+    b = base64.b64encode(open("p.jpg", "rb").read()).decode()
+    for i in range(0, len(b), 1000):     # short lines: one huge line makes the Actions log drop the rest
+        print("PREVIEW:" + b[i:i + 1000])
+
+
 def main(apply):
     want = job.GCFG.get("platforms", ["youtube"])
     todo = []
@@ -40,6 +48,8 @@ def main(apply):
         if editable(post):
             todo.append(rec)
     if not apply:
+        if todo:                     # frames of the file that is really queued, for checking by eye
+            preview(get(todo[0]["post_id"])["mediaItems"][0]["url"])
         return
     for rec in todo:                 # text and platforms first: quick, and covers every queued day
         post = get(rec["post_id"])
@@ -61,16 +71,8 @@ def main(apply):
             raise SystemExit(f"day {rec['day']}: no platform would be left")
         zernio._req("PUT", f"/posts/{rec['post_id']}", {"content": job.caption(), "platforms": plats})
     from simlab.guess_image import render
-    for i, rec in enumerate(todo):
+    for rec in todo:
         mp4, info = render.render(rec["pokemon_id"], rec["day"], "out/guess")
-        if i == 0:                   # small preview in the log, for checking by eye
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mp4, "-vf",
-                            "select='eq(n,240)+eq(n,705)',scale=300:-1,tile=2x1", "-frames:v", "1", "-q:v", "6",
-                            "out/guess/p.jpg"], check=False)
-            try:
-                print("PREVIEW:" + base64.b64encode(open("out/guess/p.jpg", "rb").read()).decode())
-            except OSError as e:
-                print("no preview", e)
         url = zernio.upload(mp4, "video/mp4")
         if not editable(get(rec["post_id"])):
             print("day", rec["day"], "too close to post time, video not swapped")
