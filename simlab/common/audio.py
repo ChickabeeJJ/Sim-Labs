@@ -493,6 +493,33 @@ def v_metal_clang(rng, pitch=None, intensity=1.0):
     return out * (0.35 + 0.65 * intensity)
 
 
+def v_spring_boing(rng, pitch=None, intensity=1.0):
+    """Heavy steel coil spring compression + elastic rebound twang with metallic harmonics."""
+    dur = 0.85
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = pitch or rng.uniform(115, 165)
+    # Rising tension release + damped spring oscillation FM wobble
+    wobble = 1.0 + 0.24 * np.exp(-t / 0.18) * np.sin(2 * np.pi * (9.5 + 3.5 * intensity) * t)
+    glide = 0.72 + 0.34 * (1.0 - np.exp(-t / 0.09))
+    freq = f0 * glide * wobble
+    ph = 2 * np.pi * np.cumsum(freq) / SR
+    # Steel coil metallic overtones (inharmonic helical modes)
+    coil = (
+        1.00 * np.sin(ph) * np.exp(-t / 0.34)
+        + 0.62 * np.sin(ph * 2.18) * np.exp(-t / 0.24)
+        + 0.38 * np.sin(ph * 3.71) * np.exp(-t / 0.17)
+        + 0.22 * np.sin(ph * 5.83) * np.exp(-t / 0.11)
+    )
+    # Crisp initial steel-plate contact click + low punch
+    n0 = int(0.03 * SR)
+    click = _bp(_noise(n0, rng), 1100, 6200) * _env(n0, 0.0004, 0.008) * 0.95
+    y = coil * np.clip(t / 0.003, 0, 1)
+    y[:n0] += click
+    y = np.tanh(y * 1.15)
+    return y * (0.35 + 0.65 * intensity)
+
+
 VOICES = {
     "note": v_note, "metal": v_metal, "glass": v_glass, "wood": v_wood, "thud": v_thud,
     "squish": v_squish, "rubber": v_rubber, "pop": v_pop, "bubble": v_bubble, "shatter": v_shatter,
@@ -501,6 +528,7 @@ VOICES = {
     "teleport": v_teleport, "hydraulic": v_hydraulic, "crunch": v_crunch,
     "heavy_whoosh": v_heavy_whoosh, "sub_boom": v_sub_boom, "glass_stress": v_glass_stress,
     "glass_crash": v_glass_crash, "wood_crash": v_wood_crash, "metal_clang": v_metal_clang,
+    "spring_boing": v_spring_boing,
 }
 
 
@@ -509,7 +537,7 @@ LOUD = {"note": .8, "tick": .35, "wood": .45, "pop": .7, "bubble": .75, "shatter
         "splash": .8, "pour": .45, "zap": .75, "flame": .7, "psychic": .7, "freeze": .75,
         "boom": .92, "teleport": .75, "hydraulic": .45, "crunch": .75,
         "heavy_whoosh": .55, "sub_boom": .98, "glass_stress": .65, "glass_crash": .92,
-        "wood_crash": .85, "metal_clang": .85}
+        "wood_crash": .85, "metal_clang": .85, "spring_boing": .82}
 
 
 # --------------------------------------------------------------------------- beds
