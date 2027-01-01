@@ -1389,6 +1389,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798763625341_f2de691564e29981_video.mp4",
    "asset": "3d-20270102T10.mp4"
+  },
+  {
+   "slot": "2027-01-02T19:00:00+08:00",
+   "when": "2027-01-02T18:58:29+08:00",
+   "template": "perfect_fit",
+   "seed": 2089480308,
+   "sig": "91d5b2730c1a683f",
+   "title": "24 pastel pieces, one perfect fit (watch till the end)",
+   "yt_title": "24 pastel pieces, one perfect fit (watch till the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 18.03,
+   "created": "2027-01-01T09:27:04Z",
+   "post_id": "6b37716956d4d3854009b012",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798795624249_104bc9e672ed9993_video.mp4",
+   "asset": "3d-20270102T19.mp4"
   }
  ]
 }
