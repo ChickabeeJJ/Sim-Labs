@@ -1452,6 +1452,25 @@
    "http": 201,
    "video_url": "https://media.zernio.com/temp/1798800650656_095b7f96fa84c814_video.mp4",
    "asset": "3d-20270103T01.mp4"
+  },
+  {
+   "slot": "2027-01-03T08:00:00+08:00",
+   "when": "2027-01-03T08:10:49+08:00",
+   "template": "step_climber",
+   "seed": 1521196302,
+   "sig": "a88b190a1f31ed6e",
+   "title": "The marble stair lifter (watch till the end)",
+   "yt_title": "The marble stair lifter (watch till the end) #3d #blender #satisfying",
+   "title_source": "offline",
+   "tiktok": true,
+   "youtube": true,
+   "duration": 22.1,
+   "created": "2027-01-01T11:17:31Z",
+   "post_id": "6b378b4c7697a2e66e44fe1d",
+   "status": "scheduled",
+   "http": 201,
+   "video_url": "https://media.zernio.com/temp/1798802251189_c382d789113b416c_video.mp4",
+   "asset": "3d-20270103T08.mp4"
   }
  ]
 }
