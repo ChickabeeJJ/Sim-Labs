@@ -3,6 +3,37 @@
 Each bi-weekly review reads this first, judges the open experiments against the metric named,
 keeps what worked and reverts what did not, then adds its own entries. Newest at the top.
 
+## 2027-01-01 (bi-weekly check-in, 11:23 SGT) - judging + shorter TikTok cut
+
+Data: `state/review_snapshot.json` (new `scripts/review_snapshot.py`, run via maintenance workflow;
+the Zernio connector in the review session now points at another workspace, so the repo key is used).
+Posts 36 h+ old since 16 Dec: YouTube n=78, median 1,073 views (mean 1,741); TikTok n=51, median 154.
+Health: all runs green, every slot 18 Dec - 1 Jan posted on both platforms, 14 upcoming posts queued
+per account, compilation #4 published 27 Dec (567 s). 8 failed posts are stale YouTube quota failures
+from the 7-8 Dec burst: not retried (would re-upload old videos and burn the daily cap).
+
+Judged:
+- #1 TikTok cut: TikTok median 107 -> 154 (+44 %). KEEP. Completion still ~10 % median, and it falls with
+  length: 10-15 s cuts 17.5 %, 15-25 s ~10 %, 25-30 s 7.5 % (hence #17).
+- #2 no TikTok bursts: KEEP. But the daily `guess_image` gets 2-7 views on TikTok (5 of 5 posts; 679 median
+  on YouTube). It lands 1 h before the 19:00 slot. Flagged to the owner, not changed (owner feature).
+- #3/#9 perf boost: YouTube median flat (~1,100 -> 1,073) but hits are bigger (perfect_fit 22.9K, merge_drop 12.8K).
+  Owner raised the cap to 5.0 on 30 Dec; keep. Watch: perfect_fit posted 3x in 60 h (29-31 Dec); the 29 Dec
+  YT copy got 124 views and the 30 Dec TikTok copy 4 - possible fatigue/duplicate throttling.
+- #4 strict alternation, #5 music-first, #7 5-slot hours: superseded by the owner's 30 Dec schedule.
+  For the record, YT median by hour: 19h 1,288 / 11h 1,216 / 22h 1,080 / 01h 1,049 / 07h 980; TikTok flat 147-169.
+  Music templates: marble_music 994 YT / 126 TT (below median) - consistent with the owner zeroing them.
+- #10 auto-retirement: working (brick_breaker 96-139 views, retired). #11 vivid colours: no clean before/after; drop as a tracked experiment.
+- #14-16 (owner, 30-31 Dec): started ~10 h ago, judge on the next run.
+
+17. **TikTok cut TARGET 26 s -> 21 s** (`simlab/pipeline/tiktok_cut.py`; HEAD 4 s / TAIL 7 s at 1x unchanged,
+    MAX_SPEED 2.5 unchanged, so very long videos land ~24 s). Hypothesis: shorter cuts lift completion,
+    which drives TikTok distribution. Metric: TikTok median completion (baseline 10 %) and median views
+    (baseline 154) on cut posts over the next 14 days. Revert if completion does not rise.
+
+Songs: + Swan Lake theme (Tchaikovsky), Gymnopedie No. 1 (Satie) - both TikTok classical staples. Bank 39.
+Note: music templates are at weight 0 since 30 Dec, so songs are on standby only.
+
 ## 2026-12-30 (owner request) - 3D-first 6/day schedule, kill pixel_reveal, Pokemon vs Hydraulic Press, 3 new viral 3D templates
 
 Data (YouTube `@Sim-labz` + `state/boost.json`, 30 Dec): 67 subs, 121 videos, 149K total views, median 1,132 views YT / 150 TT.

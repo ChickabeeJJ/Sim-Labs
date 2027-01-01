@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 HEAD, TAIL = 4.0, 7.0          # seconds kept at 1x at the start and the end
-TARGET = 26.0                  # aim for this total length
+TARGET = 21.0                  # aim for this total length (26 until 1 Jan 2027: 25-30 s cuts kept 7.5 %, 10-15 s kept 17.5 %)
 MAX_SPEED = 2.5
 NO_RAMP = {"marble_music", "marble_xylophone", "pokemon_press", "shape_sorter"}     # preserve comedic/musical timing
 
