@@ -34,6 +34,10 @@ Judged:
 Songs: + Swan Lake theme (Tchaikovsky), Gymnopedie No. 1 (Satie) - both TikTok classical staples. Bank 39.
 Note: music templates are at weight 0 since 30 Dec, so songs are on standby only.
 
+18. **(owner) Guess series is now "Guess the Pokémon", YouTube only.** New on-screen text, title, caption and
+    hashtag, including the videos already queued (day 7 on). TikTok dropped (2-7 views on 5 of 5 posts).
+    Metric: YouTube median views of the series (baseline 679). Owner also confirmed perfect_fit's repeat rate is fine.
+
 ## 2026-12-30 (owner request) - 3D-first 6/day schedule, kill pixel_reveal, Pokemon vs Hydraulic Press, 3 new viral 3D templates
 
 Data (YouTube `@Sim-labz` + `state/boost.json`, 30 Dec): 67 subs, 121 videos, 149K total views, median 1,132 views YT / 150 TT.

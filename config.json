@@ -177,11 +177,12 @@
   ],
   "guess_image": {
     "enabled": true,
-    "_note": "Daily guess-the-image video (ball drop that forms a Pokémon) to YouTube and TikTok at local_hour, separate from the 2D/3D slots. Order and posted days: state/guess_image.json. Day 1 = start_date.",
+    "platforms": ["youtube"],
+    "_note": "Daily Guess the Pokémon video (ball drop that forms a Pokémon) to YouTube only (owner, 1 Jan 2027: TikTok gave it 2-7 views) at local_hour, separate from the 2D/3D slots. Order and posted days: state/guess_image.json. Day 1 = start_date.",
     "local_hour": 18,
     "start_date": "2026-12-26",
     "lookahead_hours": 30,
-    "title": "Guess the Image #{day} 🤔",
-    "caption": "Can you guess this image before the balls finish? 🤔 Comment your answer! New one every day. #guesstheimage #quiz #satisfying #shorts"
+    "title": "Guess the Pokémon #{day} 🤔",
+    "caption": "Can you guess this Pokémon before the balls finish? 🤔 Comment your answer! New one every day. #guessthepokemon #quiz #satisfying #shorts"
   }
 }

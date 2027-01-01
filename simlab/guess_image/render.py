@@ -400,7 +400,7 @@ def render(pid, number, outdir, seed=None):
         if not revealed:
             k = ease_out(t / 0.5)
             y0 = int(-100 + (210 + 100) * k)
-            text_center(d, CX, y0, "GUESS THE IMAGE!", fit_font(FONT_BLACK, "GUESS THE IMAGE!", W - 100, 96),
+            text_center(d, CX, y0, "GUESS THE POKÉMON!", fit_font(FONT_BLACK, "GUESS THE POKÉMON!", W - 100, 96),
                            (255, 214, 64), 8, (25, 20, 60))
             # hint and status line under the box
             if t >= 5.0:
@@ -434,7 +434,7 @@ def render(pid, number, outdir, seed=None):
             if tr > 0.8:
                 al = int(255 * ease_out((tr - 0.8) / 0.4))
                 text_center(d, CX, 1680, "Did you get it? Comment below!", f_small, (255, 255, 255, al), 5, (25, 20, 60))
-                text_center(d, CX, 1760, "New image every day", f_small, (255, 255, 255, al), 5, (25, 20, 60))
+                text_center(d, CX, 1760, "New Pokémon every day", f_small, (255, 255, 255, al), 5, (25, 20, 60))
             if tr < 0.4:
                 frame.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, int(200 * (1 - tr / 0.4)))))
 

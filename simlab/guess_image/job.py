@@ -2,7 +2,7 @@
 
 Day N posts state/guess_image.json "order"[N-1] (all 1025 Pokémon, shuffled once,
 no repeats) on config "guess_image.start_date" + N-1 at "guess_image.local_hour".
-The YouTube title is "Guess the Image #N". Every day that is posted is recorded in
+The YouTube title is "Guess the Pokémon #N". Every day that is posted is recorded in
 state/guess_image.json, so a rerun never posts a day twice.
 
   python -m simlab.guess_image.job open                 -> number of days to schedule now
@@ -65,12 +65,12 @@ def open_days(now=None):
 
 
 def caption():
-    return GCFG.get("caption", "Can you guess this image before the balls finish? \U0001F914 Comment your answer! "
-                    "New one every day. #guesstheimage #quiz #satisfying #shorts")
+    return GCFG.get("caption", "Can you guess this Pokémon before the balls finish? \U0001F914 Comment your answer! "
+                    "New one every day. #guessthepokemon #quiz #satisfying #shorts")
 
 
 def title(day):
-    return GCFG.get("title", "Guess the Image #{day} \U0001F914").format(day=day)
+    return GCFG.get("title", "Guess the Pokémon #{day} \U0001F914").format(day=day)
 
 
 def already_scheduled(zernio, ext_id):
@@ -131,15 +131,16 @@ def cmd_run(a):
             {"platform": "youtube", "accountId": CFG["accounts"]["youtube"],
              "platformSpecificData": {"title": title(day)[:100], "visibility": yt.get("visibility", "public"),
                                       "madeForKids": False, "categoryId": yt.get("categoryId", "28")}},
-            {"platform": "tiktok", "accountId": CFG["accounts"]["tiktok"]},
         ],
         "scheduledFor": when.isoformat(),
         "timezone": str(TZ),
-        "tiktokSettings": {"privacyLevel": "PUBLIC_TO_EVERYONE", "allowComment": True, "allowDuet": True,
-                           "allowStitch": True, "commercialContentType": "none",
-                           "contentPreviewConfirmed": True, "expressConsentGiven": True},
         "externalId": ext,
     }
+    if "tiktok" in GCFG.get("platforms", ["youtube"]):
+        body["platforms"].append({"platform": "tiktok", "accountId": CFG["accounts"]["tiktok"]})
+        body["tiktokSettings"] = {"privacyLevel": "PUBLIC_TO_EVERYONE", "allowComment": True, "allowDuet": True,
+                                  "allowStitch": True, "commercialContentType": "none",
+                                  "contentPreviewConfirmed": True, "expressConsentGiven": True}
     status, res = zernio._req("POST", "/posts", body, headers={"Idempotency-Key": f"simlabz-guess-image-day{day:04d}"})
     post = res.get("post", res)
     rec = {"day": day, "date": when.date().isoformat(), "pokemon_id": pid, "name": info["name"],

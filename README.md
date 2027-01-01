@@ -33,11 +33,11 @@ branch `samples-out`.
 Secret: the Zernio API key is the Actions secret `ZERNIO_API` (`ZERNIO_API_KEY`
 preferred; `ZERNIO_KEY`, `ZERNIO`, `ZERNIO_SECRET`, `API_KEY` also work).
 
-## Guess the Image (daily, 18:00 Singapore time)
+## Guess the Pokémon (daily, 18:00 Singapore time)
 A separate daily series, outside the 2D/3D slots: thousands of balls pour into a
 box and the settled pile forms a Pokémon's official artwork (PokeAPI), with a
-type and generation hint, a 3-2-1 and the name reveal. One post a day to both
-YouTube and TikTok, titled "Guess the Image #N".
+type and generation hint, a 3-2-1 and the name reveal. One post a day to
+YouTube only (`guess_image.platforms`), titled "Guess the Pokémon #N".
 - `guess-image.yml` renders and schedules it; `heartbeat.yml` starts it when the
   next day is within `guess_image.lookahead_hours` and not posted yet.
 - `state/guess_image.json` holds the shuffled order of all 1025 Pokémon (no
