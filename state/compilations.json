@@ -1,9 +1,10 @@
 {
- "count": 4,
+ "count": 5,
  "done": [
   "2026-W50",
   "2026-W51",
-  "2026-W52"
+  "2026-W52",
+  "2026-W53"
  ],
  "posts": [
   {
@@ -179,6 +180,43 @@
    "key": "2026-W52",
    "post_id": "6b2eb4b01e77a22a7c9e43ab",
    "status": "published"
+  },
+  {
+   "n": 5,
+   "week": "2026-W53",
+   "when": "2027-01-03T20:00:00+08:00",
+   "title": "The 23 Most Satisfying Physics Simulations This Week #5",
+   "description": "Compilation #5: the 23 best physics simulations from this week in one video - rigid bodies, soft bodies, liquids, glass and bouncing-ball experiments.\n\n00:00 #1 24 wooden pieces, one perfect fit\n00:18 #2 Planet merge: watch until the SUN \u2600\ufe0f\n00:53 #3 1 cut vs 63 cuts (wait for the end)\n01:18 #4 Can it paint the whole circle? (wait for the end)\n01:46 #5 Rubber + rubber = wood... can they make the CORE?\n02:10 #6 Every bounce makes a new ball. Fill the \ud83d\udc31!\n02:32 #7 0% softness vs 100% softness\n02:50 #8 781 balls vs one spiral funnel\n03:21 #9 Can a steel spring survive 100 Tons? (wait for it)\n03:38 #10 This ball plays a famous song\n04:00 #11 31 rolling cubes, one perfect fit\n04:17 #12 1 Plinko ball became 384\n05:05 #13 10 bricks vs 2,000 bricks... wait for it\n05:24 #14 Last ball inside wins (pick a color now)\n05:59 #15 Pyramid tower: 2 levels to 28 levels\n06:18 #16 3 balls race through 25 spinning rings\n07:05 #17 Shredder vs 4 materials \u2014 DIAMOND broke it\n07:17 #18 200 double pendulums that start almost identical\n07:45 #19 6 levels of spin\n08:06 #20 6 hourglass necks, one amount of sand (watch till the end)\n08:34 #21 How soft does it need to be to fit through the ring?\n08:50 #22 Infinite zoom into a marble fractal\n09:06 #23 Glass balls burst one by one... wait for the gold one\n09:20 Outro\n\nNew short simulations every day on this channel.\n\n#physics #simulation #satisfying",
+   "clips": [
+    "6b3324cdccff465525f46717",
+    "6b3378d7a5e46a60ea991f5a",
+    "6b3230aad419596b41531c72",
+    "6b345a80bb1263386feda096",
+    "6b3082af5496d19c3f9d2ece",
+    "6b31b7b3b4a9adc6493b4395",
+    "6b34316e47f8e1c383b0ab9b",
+    "6b2fb36874dd3334f42e0885",
+    "6b362781afc5806815822ed1",
+    "6b302f9b7f30d7c9bb0fb120",
+    "6b35c15a6025a004191dd8a9",
+    "6b30d85679d0e84a526c9a5d",
+    "6b33a77ed386b170af6dbfcb",
+    "6b35e3ecaffdb05196a219b0",
+    "6b367822a6c9ab67ecda22da",
+    "6b3252be917f6e6c45ac6f74",
+    "6b35b7fdb1a076ff91668b7c",
+    "6b37370257c33fc05ba125c1",
+    "6b2fe1ab4d356c1bff0adf3c",
+    "6b31066ef1de0102d2fdbda1",
+    "6b32803d6958d6ffcf10063d",
+    "6b36f46c18e167b2f4044a46",
+    "6b35b23e6bd169f3be7265ee"
+   ],
+   "duration": 560.4,
+   "clips_until": "2027-01-03T20:00:00+08:00",
+   "key": "2026-W53",
+   "post_id": "6b38973e775a26c6814c9ec0",
+   "status": "scheduled"
   }
  ]
 }
